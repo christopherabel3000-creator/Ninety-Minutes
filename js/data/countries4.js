@@ -27,7 +27,7 @@ export const BATCH4 = [
     tiers: [
       { name: 'K1', size: 12, rr: 3, split: { groups: [[1, 6], [7, 12]], rr: [1, 1], names: ['Final A', 'Final B'] }, down: 1, quality: 61, spread: 4.5 },
       // Simplified: 16 clubs (the real level 2 has 17).
-      { name: 'K2', size: 16, up: 1, relWith: { source: 'pos', pairs: [[11, 2]], legs: 2 }, po: { seeds: [3, 4, 5], template: 'step3', legs: [1, 1], ruleByRound: SEED, relFinal: { upperPos: 10, legs: 2 } }, quality: 52, spread: 3 },
+      { name: 'K2', size: 17, up: 1, relWith: { source: 'pos', pairs: [[11, 2]], legs: 2 }, po: { seeds: [3, 4, 5], template: 'step3', legs: [1, 1], ruleByRound: SEED, relFinal: { upperPos: 10, legs: 2 } }, quality: 52, spread: 3 },
     ],
     feeder: null,
     cups: [{ name: 'Korean Cup', final: [11, 21] }],
@@ -99,8 +99,8 @@ export const BATCH4 = [
   {
     code: 'IRN', name: 'Iran', conf: 'Asia', start: [8, 14], end: [5, 22],
     tiers: [
-      { name: 'Pro League', size: 16, down: 2, quality: 60, spread: 4.5 },
-      { name: 'Azadegan League', size: 18, up: 2, down: 3, quality: 51, spread: 3 },
+      { name: 'Pro League', size: 18, down: 2, quality: 60, spread: 4.5 },
+      { name: 'Azadegan League', size: 16, up: 2, down: 3, quality: 51, spread: 3 },
     ],
     feeder: { size: 8, quality: 45 },
     cups: [{ name: 'Iranian Cup', final: [5, 28] }],

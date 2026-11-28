@@ -47,8 +47,8 @@ export const BATCH2 = [
       // After 26 games: 1st to 4th play for the title, 5th to 8th for a European place, 9th to 14th to stay up,
       // all home and away, keeping their points; the bottom two go down.
       { name: 'Proti Ethniki', size: 14, split: { groups: [[1, 4], [5, 8], [9, 14]], rr: [2, 2, 2], names: ['Championship play-off', 'Europe play-off', 'Relegation play-out'] }, down: 2, quality: 66, spread: 6 },
-      // Simplified: two regional groups, each winner promoted.
-      { name: 'Defteri Ethniki', size: 10, groups: [{ name: 'North Group', lat: 40.6, lon: 22.8 }, { name: 'South Group', lat: 37.9, lon: 23.2 }], up: 1, down: 2, quality: 55, spread: 3 },
+      // From 2026-27 a single league of 16: home and away, the top two up, the bottom four down.
+      { name: 'Defteri Ethniki', size: 16, up: 2, down: 4, quality: 55, spread: 3 },
     ],
     feeder: { size: 10, quality: 49 },
     cups: [{ name: 'Greek Cup', twoLegSemis: true, final: [5, 9] }],
@@ -158,7 +158,7 @@ export const BATCH2 = [
     tiers: [
       // Ten clubs meet four times. 10th goes down; 9th plays 2nd in the level below over two legs.
       { name: 'Prva Liga', size: 10, rr: 4, down: 1, quality: 63, spread: 5 },
-      { name: 'Druga Liga', size: 12, rr: 3, up: 1, down: 2, relWith: { source: 'pos', pairs: [[9, 2]], legs: 2 }, quality: 53, spread: 3 },
+      { name: 'Druga Liga', size: 16, up: 1, down: 3, relWith: { source: 'pos', pairs: [[9, 2]], legs: 2 }, quality: 53, spread: 3 },
     ],
     feeder: { size: 6, quality: 47 },
     cups: [{ name: 'Croatian Cup', lowerHosts: true, final: [5, 20] }],
@@ -169,8 +169,9 @@ export const BATCH2 = [
   {
     code: 'SRB', name: 'Serbia', conf: 'Europe', start: [7, 18], end: [5, 23], breaks: [[12, 21, 2, 7]],
     tiers: [
-      // After 30 games the league splits into top and bottom eight, seven more games each, keeping their points.
-      { name: 'Superliga', size: 16, split: { groups: [[1, 8], [9, 16]], rr: [1, 1], names: ['Championship round', 'Relegation round'] }, down: 2, quality: 61, spread: 5.5 },
+      // 14 clubs in 2026-27: after 26 games the top six play home and away again and the bottom eight once more,
+      // keeping their points. Simplified: two go down (the real season sends four down to reach 12 clubs in 2027-28).
+      { name: 'Superliga', size: 14, split: { groups: [[1, 6], [7, 14]], rr: [2, 1], names: ['Championship round', 'Relegation round'] }, down: 2, quality: 61, spread: 5.5 },
       { name: 'Prva Liga', size: 16, split: { groups: [[1, 8], [9, 16]], rr: [1, 1], names: ['Promotion round', 'Relegation round'] }, up: 2, down: 2, quality: 51, spread: 3 },
     ],
     feeder: { size: 8, quality: 45 },
@@ -185,8 +186,9 @@ export const BATCH2 = [
       // After 30 games: the top six play home and away for the title, the other ten once each, with points
       // halved (rounded up). 15th and 16th go down; 13th and 14th play 4th and 3rd in the level below.
       { name: 'Liga Unu', size: 16, split: { groups: [[1, 6], [7, 16]], rr: [2, 1], names: ['Championship play-off', 'Relegation play-out'], halve: 'up' }, down: 2, quality: 62, spread: 5.5 },
-      // Simplified: 20 clubs in a double round robin (the real level 2 has 22 clubs and its own play-off stage).
-      { name: 'Liga Doi', size: 20, up: 2, down: 4, relWith: { source: 'pos', pairs: [[14, 3], [13, 4]], legs: 2 }, quality: 52, spread: 3 },
+      // 22 clubs play each other once; the top six then play home and away for promotion and the rest play two
+      // play-out groups of eight (simplified: split by table position); the bottom four go down.
+      { name: 'Liga Doi', size: 22, rr: 1, split: { groups: [[1, 6], [7, 14], [15, 22]], rr: [2, 2, 2], names: ['Promotion play-off', 'Play-out group A', 'Play-out group B'] }, up: 2, down: 4, relWith: { source: 'pos', pairs: [[14, 3], [13, 4]], legs: 2 }, quality: 52, spread: 3 },
     ],
     feeder: { size: 10, quality: 46 },
     cups: [{ name: 'Romanian Cup', twoLegSemis: true, final: [5, 13] }],

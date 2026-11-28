@@ -199,6 +199,48 @@ club 1: Kilmarnock / Kilmarnock
 club 1: St Mirren / Paisley
 club 1: Dundee / Dundee
 club 1: St Johnstone / Perth
+club 2: Livingston / Livingston
+club 2: Ross County / Dingwall
+club 2: Partick Thistle / Glasgow
+club 2: Raith Rovers / Kirkcaldy
+club 2: Ayr United / Ayr
+club 2: Dunfermline Athletic / Dunfermline
+club 2: Greenock Morton / Greenock
+club 2: Queen's Park / Glasgow
+club 2: Arbroath / Arbroath
+club 2: Inverness Caledonian Thistle / Inverness
+club 3: Hamilton Academical / Hamilton
+club 3: Airdrieonians / Airdrie
+club 3: Queen of the South / Dumfries
+club 3: Alloa Athletic / Alloa
+club 3: Cove Rangers / Aberdeen
+club 3: Peterhead / Peterhead
+club 3: Montrose / Montrose
+club 3: East Fife / Methil
+club 3: Stenhousemuir / Stenhousemuir
+club 3: East Kilbride / East Kilbride
+club 4: Kelty Hearts / Kelty
+club 4: Annan Athletic / Annan
+club 4: Dumbarton / Dumbarton
+club 4: Stirling Albion / Stirling
+club 4: The Spartans / Edinburgh
+club 4: Edinburgh City / Edinburgh
+club 4: Clyde / Cumbernauld
+club 4: Forfar Athletic / Forfar
+club 4: Elgin City / Elgin
+club 4: Stranraer / Stranraer
+club feeder: Brechin City / Brechin
+club feeder: Buckie Thistle / Buckie
+club feeder: Bonnyrigg Rose / Bonnyrigg
+club feeder: Brora Rangers / Brora
+club feeder: Fraserburgh / Fraserburgh
+club feeder: Formartine United / Pitmedden
+club feeder: Berwick Rangers / Berwick-upon-Tweed
+club feeder: Cowdenbeath / Cowdenbeath
+club feeder: Banks o' Dee / Aberdeen
+club feeder: Albion Rovers / Coatbridge
+club feeder: Auchinleck Talbot / Auchinleck
+club feeder: Huntly / Huntly
 
 country ESP
 league 1: LaLiga
@@ -227,6 +269,98 @@ club 1: Levante / Valencia
 club 1: Deportivo de La Coruña / A Coruña
 club 1: Racing de Santander / Santander
 club 1: Málaga / Málaga
+club 2: Mallorca / Palma
+club 2: Girona / Girona
+club 2: Oviedo / Oviedo
+club 2: Almería / Almería
+club 2: Las Palmas / Las Palmas
+club 2: Valladolid / Valladolid
+club 2: Leganés / Leganés
+club 2: Granada / Granada
+club 2: Sporting Gijón / Gijón
+club 2: Cádiz / Cádiz
+club 2: Eibar / Eibar
+club 2: Burgos / Burgos
+club 2: Albacete / Albacete
+club 2: Castellón / Castellón de la Plana
+club 2: Córdoba / Córdoba
+club 2: Andorra / Andorra la Vella
+club 2: Tenerife / Santa Cruz de Tenerife
+club 2: Ceuta / Ceuta
+club 2: Eldense / Elda
+club 2: Sabadell / Sabadell
+club 2: Real Sociedad B / San Sebastián
+club 2: Celta Fortuna / Vigo
+club 3.1: Mirandés / Miranda de Ebro
+club 3.1: Racing Ferrol / Ferrol
+club 3.1: Cultural Leonesa / León
+club 3.1: Ponferradina / Ponferrada
+club 3.1: Lugo / Lugo
+club 3.1: Barakaldo / Barakaldo
+club 3.1: Unionistas / Salamanca
+club 3.1: Zamora / Zamora
+club 3.1: Bilbao Athletic / Bilbao
+club 3.1: Mérida / Mérida
+club 3.1: Pontevedra / Pontevedra
+club 3.1: UD Ourense / Ourense
+club 3.1: Arenas / Getxo
+club 3.1: Real Unión / Irun
+club 3.1: Cacereño / Cáceres
+club 3.1: Avilés Industrial / Avilés
+club 3.1: Extremadura / Almendralejo
+club 3.1: UD Logroñés / Logroño
+club 3.1: Deportivo Fabril / Abegondo
+club 3.1: Coria / Coria
+club 3.2: Zaragoza / Zaragoza
+club 3.2: Huesca / Huesca
+club 3.2: Cartagena / Cartagena
+club 3.2: Hércules / Alicante
+club 3.2: Murcia / Murcia
+club 3.2: Alcorcón / Alcorcón
+club 3.2: Gimnàstic / Tarragona
+club 3.2: Ibiza / Ibiza
+club 3.2: Algeciras / Algeciras
+club 3.2: Antequera / Antequera
+club 3.2: Real Madrid Castilla / Madrid
+club 3.2: Villarreal B / Villarreal
+club 3.2: Atlético Madrileño / Alcalá de Henares
+club 3.2: Jaén / Jaén
+club 3.2: Teruel / Teruel
+club 3.2: Juventud Torremolinos / Torremolinos
+club 3.2: Sant Andreu / Barcelona
+club 3.2: Europa / Barcelona
+club 3.2: Rayo Majadahonda / Majadahonda
+club 3.2: Águilas / Águilas
+club feeder: Amorebieta / Amorebieta-Etxano
+club feeder: Compostela / Santiago de Compostela
+club feeder: Arosa / Vilagarcía de Arousa
+club feeder: Bergantiños / Carballo
+club feeder: Atlético Astorga / Astorga
+club feeder: Basconia / Basauri
+club feeder: SD Logroñés / Logroño
+club feeder: Barbastro / Barbastro
+club feeder: Manresa / Manresa
+club feeder: Ebro / Zaragoza
+club feeder: Arnedo / Arnedo
+club feeder: Calamocha / Calamocha
+club feeder: Alcoyano / Alcoy
+club feeder: Atlético Baleares / Palma
+club feeder: Intercity / Alicante
+club feeder: Castellonense / Castelló
+club feeder: Cieza / Cieza
+club feeder: Elche Ilicitano / Elche
+club feeder: Badajoz / Badajoz
+club feeder: Atlético Sanluqueño / Sanlúcar de Barrameda
+club feeder: Ciudad de Lucena / Lucena
+club feeder: Don Benito / Don Benito
+club feeder: Atlético Antoniano / Lebrija
+club feeder: Atlético Central / Seville
+club feeder: Alcalá / Alcalá de Henares
+club feeder: Ávila / Ávila
+club feeder: Calvo Sotelo / Puertollano
+club feeder: Atlético Paso / El Paso
+club feeder: Atlético Tordesillas / Tordesillas
+club feeder: Atlético Albacete / Albacete
 
 country GER
 league 1: Bundesliga
@@ -251,6 +385,64 @@ club 1: Hamburger SV / Hamburg
 club 1: Schalke 04 / Gelsenkirchen
 club 1: SC Paderborn / Paderborn
 club 1: SV Elversberg / Spiesen-Elversberg
+club 2: VfL Wolfsburg / Wolfsburg
+club 2: 1. FC Heidenheim / Heidenheim
+club 2: FC St. Pauli / Hamburg
+club 2: Hannover 96 / Hanover
+club 2: 1. FC Kaiserslautern / Kaiserslautern
+club 2: Darmstadt 98 / Darmstadt
+club 2: Hertha BSC / Berlin
+club 2: Karlsruher SC / Karlsruhe
+club 2: 1. FC Nürnberg / Nuremberg
+club 2: Holstein Kiel / Kiel
+club 2: VfL Bochum / Bochum
+club 2: SpVgg Greuther Fürth / Fürth
+club 2: 1. FC Magdeburg / Magdeburg
+club 2: Arminia Bielefeld / Bielefeld
+club 2: Dynamo Dresden / Dresden
+club 2: Eintracht Braunschweig / Braunschweig
+club 2: Energie Cottbus / Cottbus
+club 2: VfL Osnabrück / Osnabrück
+club 3: Fortuna Düsseldorf / Düsseldorf
+club 3: Preußen Münster / Münster
+club 3: Jahn Regensburg / Regensburg
+club 3: Hansa Rostock / Rostock
+club 3: 1. FC Saarbrücken / Saarbrücken
+club 3: MSV Duisburg / Duisburg
+club 3: SC Verl / Verl
+club 3: Waldhof Mannheim / Mannheim
+club 3: Rot-Weiss Essen / Essen
+club 3: Wehen Wiesbaden / Wiesbaden
+club 3: Alemannia Aachen / Aachen
+club 3: FC Ingolstadt / Ingolstadt
+club 3: Viktoria Köln / Cologne
+club 3: VfB Stuttgart II / Aspach
+club 3: TSG Hoffenheim II / Sinsheim
+club 3: SV Meppen / Meppen
+club 3: TSV Havelse / Hanover
+club 3: Würzburger Kickers / Würzburg
+club 3: Sonnenhof Großaspach / Aspach
+club 3: Fortuna Köln / Cologne
+club feeder: 1860 Munich / Munich
+club feeder: Erzgebirge Aue / Aue
+club feeder: SSV Ulm / Ulm
+club feeder: SpVgg Unterhaching / Unterhaching
+club feeder: Hallescher FC / Halle
+club feeder: Chemnitzer FC / Chemnitz
+club feeder: Rot-Weiß Erfurt / Erfurt
+club feeder: Rot-Weiß Oberhausen / Oberhausen
+club feeder: VfB Oldenburg / Oldenburg
+club feeder: 1. FC Schweinfurt / Schweinfurt
+club feeder: Phönix Lübeck / Lübeck
+club feeder: Weiche Flensburg / Flensburg
+club feeder: Sportfreunde Siegen / Siegen
+club feeder: FC Gütersloh / Gütersloh
+club feeder: VfR Aalen / Aalen
+club feeder: SV Drochtersen/Assel / Drochtersen
+club feeder: SGV Heilbronn-Freiberg / Freiberg am Neckar
+club feeder: VfR Mannheim / Mannheim
+club feeder: Westfalia Rhynern / Hamm
+club feeder: FC Memmingen / Memmingen
 
 country ITA
 league 1: Serie A
@@ -280,6 +472,113 @@ club 1: Lecce / Lecce
 club 1: Monza / Monza
 club 1: Venezia / Venice
 club 1: Frosinone / Frosinone
+club 2: Pisa / Pisa
+club 2: Hellas Verona / Verona
+club 2: Cremonese / Cremona
+club 2: Palermo / Palermo
+club 2: Modena / Modena
+club 2: Catanzaro / Catanzaro
+club 2: Empoli / Empoli
+club 2: Cesena / Cesena
+club 2: Juve Stabia / Castellammare di Stabia
+club 2: Sampdoria / Genoa
+club 2: Padova / Padua
+club 2: Südtirol / Bolzano
+club 2: Carrarese / Carrara
+club 2: Avellino / Avellino
+club 2: Mantova / Mantua
+club 2: Virtus Entella / Chiavari
+club 2: Vicenza / Vicenza
+club 2: Arezzo / Arezzo
+club 2: Benevento / Benevento
+club 2: Ascoli / Ascoli Piceno
+club 3.1: Cittadella / Cittadella
+club 3.1: Union Brescia / Brescia
+club 3.1: Novara / Novara
+club 3.1: Lecco / Lecco
+club 3.1: Trento / Trento
+club 3.1: Renate / Renate
+club 3.1: Giana Erminio / Gorgonzola
+club 3.1: Alcione Milano / Milan
+club 3.1: Juventus Next Gen / Turin
+club 3.1: AlbinoLeffe / Zanica
+club 3.1: Lumezzane / Lumezzane
+club 3.1: Pro Vercelli / Vercelli
+club 3.1: Arzignano Valchiampo / Arzignano
+club 3.1: Carpi / Carpi
+club 3.1: Dolomiti Bellunesi / Belluno
+club 3.1: Pergolettese / Crema
+club 3.1: Treviso / Treviso
+club 3.1: Folgore Caratese / Carate Brianza
+club 3.1: Ospitaletto / Ospitaletto
+club 3.1: Desenzano / Desenzano del Garda
+club 3.2: Spezia / La Spezia
+club 3.2: Reggiana / Reggio Emilia
+club 3.2: Pescara / Pescara
+club 3.2: Perugia / Perugia
+club 3.2: Ravenna / Ravenna
+club 3.2: Livorno / Livorno
+club 3.2: Torres / Sassari
+club 3.2: Gubbio / Gubbio
+club 3.2: Vis Pesaro / Pesaro
+club 3.2: Campobasso / Campobasso
+club 3.2: Pineto / Pineto
+club 3.2: Pianese / Piancastagnaio
+club 3.2: Sambenedettese / San Benedetto del Tronto
+club 3.2: Forlì / Forlì
+club 3.2: Guidonia Montecelio / Guidonia Montecelio
+club 3.2: Atalanta U23 / Bergamo
+club 3.2: Grosseto / Grosseto
+club 3.2: Latina / Latina
+club 3.2: Vado / Vado Ligure
+club 3.2: Ostia Mare / Rome
+club 3.3: Bari / Bari
+club 3.3: Salernitana / Salerno
+club 3.3: Catania / Catania
+club 3.3: Cosenza / Cosenza
+club 3.3: Crotone / Crotone
+club 3.3: Audace Cerignola / Cerignola
+club 3.3: Monopoli / Monopoli
+club 3.3: Foggia / Foggia
+club 3.3: Potenza / Potenza
+club 3.3: Casertana / Caserta
+club 3.3: Picerno / Picerno
+club 3.3: Giugliano / Giugliano in Campania
+club 3.3: Cavese / Cava de' Tirreni
+club 3.3: Altamura / Altamura
+club 3.3: Inter Milan U23 / Milan
+club 3.3: Sorrento / Sorrento
+club 3.3: Casarano / Casarano
+club 3.3: Savoia / Torre Annunziata
+club 3.3: Barletta / Barletta
+club 3.3: Scafatese / Scafati
+club feeder: Reggina / Reggio Calabria
+club feeder: Alessandria / Alessandria
+club feeder: Siena / Siena
+club feeder: Piacenza / Piacenza
+club feeder: ChievoVerona / Verona
+club feeder: Pro Patria / Busto Arsizio
+club feeder: Nuova Ternana / Terni
+club feeder: Prato / Prato
+club feeder: Pistoiese / Pistoia
+club feeder: Teramo / Teramo
+club feeder: Virtus Francavilla / Francavilla Fontana
+club feeder: Union Clodiense Chioggia / Chioggia
+club feeder: L'Aquila / L'Aquila
+club feeder: Martina / Martina Franca
+club feeder: Vibonese / Vibo Valentia
+club feeder: Biellese / Biella
+club feeder: Luparense / San Martino di Lupari
+club feeder: Cjarlins Muzane / Carlino
+club feeder: Foligno / Foligno
+club feeder: Trastevere / Rome
+club feeder: Sarnese / Sarno
+club feeder: Gravina / Gravina in Puglia
+club feeder: Lentigione / Brescello
+club feeder: Chisola / Vinovo
+club feeder: Nibbiano & Valtidone / Nibbiano
+club feeder: Monastir / Monastir
+club feeder: Sambiase / Lamezia Terme
 
 country FRA
 league 1: Ligue 1
@@ -304,16 +603,159 @@ club 1: Le Havre / Le Havre
 club 1: Lorient / Lorient
 club 1: Le Mans / Le Mans
 club 1: Troyes / Troyes
+club 2: Nantes / Nantes
+club 2: Metz / Metz
+club 2: Montpellier / Montpellier
+club 2: Saint-Étienne / Saint-Étienne
+club 2: Reims / Reims
+club 2: Guingamp / Guingamp
+club 2: Red Star / Saint-Ouen
+club 2: Annecy / Annecy
+club 2: Pau / Pau
+club 2: Dunkerque / Dunkirk
+club 2: Grenoble / Grenoble
+club 2: Rodez / Rodez
+club 2: Laval / Laval
+club 2: Clermont / Clermont-Ferrand
+club 2: Nancy / Nancy
+club 2: Boulogne / Boulogne-sur-Mer
+club 2: Sochaux / Montbéliard
+club 2: Dijon / Dijon
+club 3: Bastia / Bastia
+club 3: Amiens / Amiens
+club 3: Caen / Caen
+club 3: Valenciennes / Valenciennes
+club 3: Rouen / Rouen
+club 3: Versailles / Versailles
+club 3: Orléans / Orléans
+club 3: Quevilly-Rouen / Le Petit-Quevilly
+club 3: Concarneau / Concarneau
+club 3: Villefranche / Villefranche-sur-Saône
+club 3: Bourg-Péronnas / Bourg-en-Bresse
+club 3: Paris 13 Atletico / Paris
+club 3: Le Puy / Le Puy-en-Velay
+club 3: Fleury / Fleury-Mérogis
+club 3: Aubagne Air Bel / Aubagne
+club 3: Cannes / Cannes
+club 3: La Roche / La Roche-sur-Yon
+club 3: Thionville / Thionville
+club feeder: Sète / Sète
+club feeder: Nîmes / Nîmes
+club feeder: Sedan / Sedan
+club feeder: Châteauroux / Châteauroux
+club feeder: Niort / Niort
+club feeder: Cholet / Cholet
+club feeder: Créteil / Créteil
+club feeder: Avranches / Avranches
+club feeder: Martigues / Martigues
+club feeder: Épinal / Épinal
+club feeder: Dieppe / Dieppe
+club feeder: Angoulême / Angoulême
+club feeder: Les Herbiers / Les Herbiers
+club feeder: Vendée Poiré / Le Poiré-sur-Vie
+club feeder: Rumilly-Vallières / Rumilly
+club feeder: Lusitanos Saint-Maur / Saint-Maur-des-Fossés
+club feeder: Bordeaux / Bordeaux
+club feeder: Ajaccio / Ajaccio
 
 country POR
 league 1: Liga Portugal
 league 2: Liga Portugal 2
 cup cup: Taça de Portugal
+club 1: Porto / Porto
+club 1: Sporting CP / Lisbon
+club 1: Benfica / Lisbon
+club 1: Braga / Braga
+club 1: Famalicão / Vila Nova de Famalicão
+club 1: Gil Vicente / Barcelos
+club 1: Vitória de Guimarães / Guimarães
+club 1: Moreirense / Moreira de Cónegos
+club 1: Arouca / Arouca
+club 1: Estoril Praia / Estoril
+club 1: Santa Clara / Ponta Delgada
+club 1: Rio Ave / Vila do Conde
+club 1: Alverca / Alverca do Ribatejo
+club 1: Nacional / Funchal
+club 1: Estrela da Amadora / Amadora
+club 1: Casa Pia / Lisbon
+club 1: Marítimo / Funchal
+club 1: Académico de Viseu / Viseu
+club 2: Tondela / Tondela
+club 2: AFS / Vila das Aves
+club 2: Chaves / Chaves
+club 2: Farense / Faro
+club 2: Portimonense / Portimão
+club 2: Vizela / Vizela
+club 2: Leixões / Matosinhos
+club 2: Feirense / Santa Maria da Feira
+club 2: Penafiel / Penafiel
+club 2: União de Leiria / Leiria
+club 2: Torreense / Torres Vedras
+club 2: Felgueiras / Felgueiras
+club 2: Benfica B / Seixal
+club 2: Porto B / Vila Nova de Gaia
+club 2: Sporting CP B / Alcochete
+club 2: Académica / Coimbra
+club 2: Lusitânia Lourosa / Lourosa
+club 2: Amarante / Amarante
+club feeder: Paços de Ferreira / Paços de Ferreira
+club feeder: Oliveirense / Oliveira de Azeméis
+club feeder: Varzim / Póvoa de Varzim
+club feeder: Belenenses / Lisbon
+club feeder: Trofense / Trofa
+club feeder: Fafe / Fafe
+club feeder: Leça / Leça da Palmeira
+club feeder: Atlético CP / Lisbon
+club feeder: Vianense / Viana do Castelo
+club feeder: Paredes / Paredes
+club feeder: Marco 09 / Marco de Canaveses
+club feeder: São João de Ver / Santa Maria da Feira
 
 country BEL
 league 1: Jupiler Pro League
 league 2: Challenger Pro League
 cup cup: Belgian Cup
+club 1: Union SG / Brussels
+club 1: Club Brugge / Bruges
+club 1: Anderlecht / Brussels
+club 1: Gent / Ghent
+club 1: Genk / Genk
+club 1: Antwerp / Antwerp
+club 1: Standard Liège / Liège
+club 1: Mechelen / Mechelen
+club 1: Sint-Truiden / Sint-Truiden
+club 1: Charleroi / Charleroi
+club 1: Westerlo / Westerlo
+club 1: OH Leuven / Leuven
+club 1: Cercle Brugge / Bruges
+club 1: Zulte Waregem / Waregem
+club 1: La Louvière / La Louvière
+club 1: Beveren / Beveren
+club 1: Kortrijk / Kortrijk
+club 1: Lommel SK / Lommel
+club 2: Beerschot / Antwerp
+club 2: Dender EH / Denderleeuw
+club 2: Eupen / Eupen
+club 2: RFC Liège / Liège
+club 2: Patro Eisden Maasmechelen / Maasmechelen
+club 2: Lokeren / Lokeren
+club 2: Francs Borains / Boussu
+club 2: Lierse / Lier
+club 2: Seraing / Seraing
+club 2: Virton / Virton
+club 2: Hasselt / Hasselt
+club 2: RSCA Futures / Brussels
+club 2: Club NXT / Bruges
+club 2: Jong Genk / Genk
+club 2: Jong KAA Gent / Ghent
+club feeder: RWD Molenbeek / Brussels
+club feeder: Deinze / Deinze
+club feeder: Lierse SK / Lier
+club feeder: Knokke / Knokke-Heist
+club feeder: Olympic Charleroi / Charleroi
+club feeder: Tubize-Braine / Tubize
+club feeder: Mandel United / Izegem
+club feeder: Thes Sport / Tessenderlo
 
 country USA
 league 1: Major League Soccer
@@ -352,6 +794,44 @@ country NED
 league 1: Eredivisie
 league 2: Eerste Divisie
 cup cup: KNVB Cup
+club 1: PSV Eindhoven / Eindhoven
+club 1: Feyenoord / Rotterdam
+club 1: Ajax / Amsterdam
+club 1: AZ / Alkmaar
+club 1: Twente / Enschede
+club 1: Utrecht / Utrecht
+club 1: N.E.C. / Nijmegen
+club 1: Heerenveen / Heerenveen
+club 1: Groningen / Groningen
+club 1: Sparta Rotterdam / Rotterdam
+club 1: Go Ahead Eagles / Deventer
+club 1: Fortuna Sittard / Sittard
+club 1: PEC Zwolle / Zwolle
+club 1: Excelsior / Rotterdam
+club 1: Telstar / Velsen
+club 1: ADO Den Haag / The Hague
+club 1: Cambuur / Leeuwarden
+club 1: Willem II / Tilburg
+club 2: Heracles Almelo / Almelo
+club 2: NAC Breda / Breda
+club 2: Volendam / Volendam
+club 2: Almere City / Almere
+club 2: RKC Waalwijk / Waalwijk
+club 2: Vitesse / Arnhem
+club 2: Roda JC Kerkrade / Kerkrade
+club 2: De Graafschap / Doetinchem
+club 2: Den Bosch / 's-Hertogenbosch
+club 2: Dordrecht / Dordrecht
+club 2: Eindhoven / Eindhoven
+club 2: Emmen / Emmen
+club 2: Helmond Sport / Helmond
+club 2: MVV Maastricht / Maastricht
+club 2: TOP Oss / Oss
+club 2: VVV-Venlo / Venlo
+club 2: Jong Ajax / Amsterdam
+club 2: Jong PSV / Eindhoven
+club 2: Jong AZ / Alkmaar
+club 2: Jong FC Utrecht / Utrecht
 
 country TUR
 league 1: Süper Lig
@@ -360,71 +840,635 @@ league 3: TFF 2. Lig
 group 3.1: Beyaz Grup
 group 3.2: Kırmızı Grup
 cup cup: Türkiye Kupası
+club 1: Galatasaray / Istanbul
+club 1: Fenerbahçe / Istanbul
+club 1: Beşiktaş / Istanbul
+club 1: Trabzonspor / Trabzon
+club 1: Göztepe / İzmir
+club 1: Samsunspor / Samsun
+club 1: Başakşehir / Istanbul
+club 1: Kasımpaşa / Istanbul
+club 1: Rizespor / Rize
+club 1: Konyaspor / Konya
+club 1: Alanyaspor / Alanya
+club 1: Kocaelispor / İzmit
+club 1: Gaziantep / Gaziantep
+club 1: Eyüpspor / Istanbul
+club 1: Gençlerbirliği / Ankara
+club 1: Erzurumspor / Erzurum
+club 1: Amedspor / Diyarbakır
+club 1: Çorum / Çorum
+club 2: Antalyaspor / Antalya
+club 2: Kayserispor / Kayseri
+club 2: Fatih Karagümrük / Istanbul
+club 2: Bodrum / Bodrum
+club 2: Sivasspor / Sivas
+club 2: Bandırmaspor / Bandırma
+club 2: Pendikspor / Istanbul
+club 2: Iğdır / Iğdır
+club 2: Esenler Erokspor / Istanbul
+club 2: Keçiörengücü / Ankara
+club 2: İstanbulspor / Istanbul
+club 2: Bursaspor / Bursa
+club 2: Boluspor / Bolu
+club 2: Manisa / Manisa
+club 2: Ümraniyespor / Istanbul
+club 2: Sarıyer / Istanbul
+club 2: Vanspor / Van
+club 2: Mardin 1969 / Mardin
+club 2: Batman Petrolspor / Batman
+club 2: Muğlaspor / Muğla
+club 3.1: Hatayspor / Antakya
+club 3.1: Adana Demirspor / Adana
+club 3.1: Şanlıurfaspor / Şanlıurfa
+club 3.1: Elazığspor / Elazığ
+club 3.1: Menemen / İzmir
+club 3.1: Aliağa / İzmir
+club 3.1: Ankaraspor / Ankara
+club 3.1: Isparta 32 / Isparta
+club 3.1: İnegöl Kafkasspor / İnegöl
+club 3.1: Güzide Gebzespor / Gebze
+club 3.1: Somaspor / Soma
+club 3.1: Arnavutköy Belediyespor / Istanbul
+club 3.1: 68 Aksaray Belediyespor / Aksaray
+club 3.1: Çorluspor 1947 / Çorlu
+club 3.1: Kastamonuspor / Kastamonu
+club 3.1: Erbaaspor / Erbaa
+club 3.1: Muşspor / Muş
+club 3.1: Sebatspor / Trabzon
+club 3.2: Sakaryaspor / Sakarya
+club 3.2: Ankaragücü / Ankara
+club 3.2: Adana 01 / Adana
+club 3.2: 52 Orduspor / Ordu
+club 3.2: Erzincanspor / Erzincan
+club 3.2: Ankara Demirspor / Ankara
+club 3.2: 1461 Trabzon / Trabzon
+club 3.2: Kahramanmaraş İstiklalspor / Kahramanmaraş
+club 3.2: Beyoğlu Yeni Çarşı / Istanbul
+club 3.2: 12 Bingölspor / Bingöl
+club 3.2: Karacabey Belediyespor / Karacabey
+club 3.2: Fethiyespor / Fethiye
+club 3.2: Kırklarelispor / Kırklareli
+club 3.2: Kütahyaspor / Kütahya
+club 3.2: Serikspor / Serik
+club 3.2: İnegölspor / İnegöl
+club 3.2: İskenderunspor / İskenderun
+club 3.2: Altınordu / İzmir
+club feeder: Giresunspor / Giresun
+club feeder: Denizlispor / Denizli
+club feeder: Eskişehirspor / Eskişehir
+club feeder: Karşıyaka / İzmir
+club feeder: Malatyaspor / Malatya
+club feeder: Tuzlaspor / Istanbul
+club feeder: Uşakspor / Uşak
+club feeder: Balıkesirspor / Balıkesir
+club feeder: Zonguldak Kömürspor / Zonguldak
+club feeder: Tokat Belediye Plevnespor / Tokat
+club feeder: Nazilli Belediyespor / Nazilli
+club feeder: Bucaspor 1928 / İzmir
 
 country GRE
 league 1: Super League Greece
 league 2: Super League 2
-group 2.1: North Group
-group 2.2: South Group
 cup cup: Greek Football Cup
+club 1: Olympiacos / Piraeus
+club 1: AEK Athens / Athens
+club 1: PAOK / Thessaloniki
+club 1: Panathinaikos / Athens
+club 1: Levadiakos / Livadeia
+club 1: Aris / Thessaloniki
+club 1: OFI / Heraklion
+club 1: Volos / Volos
+club 1: Atromitos / Athens
+club 1: A.E. Kifisia / Athens
+club 1: Asteras Tripolis / Tripoli
+club 1: Panetolikos / Agrinio
+club 1: Iraklis / Thessaloniki
+club 1: Kalamata / Kalamata
+club 2: AEL / Larissa
+club 2: Panserraikos / Serres
+club 2: Panionios / Nea Smyrni
+club 2: Athens Kallithea / Kallithea
+club 2: Niki Volos / Volos
+club 2: Anagennisi Karditsa / Karditsa
+club 2: Marko / Markopoulo
+club 2: Hellas Syros / Ermoupoli
+club 2: Nestos Chrysoupoli / Chrysoupoli
+club 2: Apollon Kalamaria / Kalamaria
+club 2: Panthrakikos / Komotini
+club 2: PAS Pyrgos / Pyrgos
+club 2: Zakynthos / Zakynthos
+club 2: PAOK B / Thessaloniki
+club 2: Olympiacos B / Piraeus
+club 2: Asteras Tripolis B / Tripoli
+club feeder: PAS Giannina / Ioannina
+club feeder: Lamia / Lamia
+club feeder: Chania / Chania
+club feeder: Kavala / Kavala
+club feeder: Egaleo / Aigaleo
+club feeder: Ilioupoli / Ilioupoli
+club feeder: Kampaniakos / Chalastra
+club feeder: Iraklis Larissa / Larissa
+club feeder: Proodeftiki / Nikaia
+club feeder: Doxa Drama / Drama
 
 country AUT
 league 1: Austrian Bundesliga
 league 2: 2. Liga
 cup cup: ÖFB-Cup
+club 1: Red Bull Salzburg / Salzburg
+club 1: Sturm Graz / Graz
+club 1: SK Rapid / Vienna
+club 1: LASK / Linz
+club 1: Austria Wien / Vienna
+club 1: Wolfsberger AC / Wolfsberg
+club 1: TSV Hartberg / Hartberg
+club 1: WSG Tirol / Innsbruck
+club 1: SV Ried / Ried im Innkreis
+club 1: Rheindorf Altach / Altach
+club 1: Grazer AK / Graz
+club 1: Austria Lustenau / Lustenau
+club 2: FC Blau-Weiß Linz / Linz
+club 2: SKN St. Pölten / Sankt Pölten
+club 2: Admira Wacker / Maria Enzersdorf
+club 2: First Vienna FC 1894 / Vienna
+club 2: SKU Amstetten / Amstetten
+club 2: KSV 1919 / Kapfenberg
+club 2: FC Liefering / Salzburg
+club 2: FAC Wien / Vienna
+club 2: Schwarz-Weiß Bregenz / Bregenz
+club 2: SV Austria Salzburg / Salzburg
+club 2: FC Hertha Wels / Wels
+club 2: FC Wacker Innsbruck / Innsbruck
+club 2: ASK Voitsberg / Voitsberg
+club 2: SK Rapid II / Vienna
+club 2: Sturm Graz II / Graz
+club 2: Austria Wien II / Vienna
+club feeder: SV Horn / Horn
+club feeder: SV Lafnitz / Lafnitz
+club feeder: SC Austria Klagenfurt / Klagenfurt
+club feeder: Floridsdorfer AC / Vienna
+club feeder: SC Weiz / Weiz
+club feeder: Union Gurten / Gurten
+club feeder: SV Stripfing / Stripfing
+club feeder: SC Kalsdorf / Kalsdorf
 
 country SUI
 league 1: Swiss Super League
 league 2: Challenge League
 cup cup: Swiss Cup
+club 1: FC Basel / Basel
+club 1: BSC Young Boys / Bern
+club 1: FC Lugano / Lugano
+club 1: Servette FC / Geneva
+club 1: FC St. Gallen / St. Gallen
+club 1: FC Luzern / Lucerne
+club 1: FC Lausanne-Sport / Lausanne
+club 1: FC Sion / Sion
+club 1: FC Zürich / Zurich
+club 1: FC Thun / Thun
+club 1: Grasshopper Club Zürich / Zurich
+club 1: FC Vaduz / Vaduz
+club 2: FC Winterthur / Winterthur
+club 2: FC Aarau / Aarau
+club 2: Yverdon-Sport / Yverdon-les-Bains
+club 2: Neuchâtel Xamax / Neuchâtel
+club 2: Étoile Carouge FC / Carouge
+club 2: FC Stade Lausanne-Ouchy / Lausanne
+club 2: FC Wil 1900 / Wil
+club 2: SC Kriens / Kriens
+club 2: FC Stade Nyonnais / Nyon
+club 2: FC Rapperswil-Jona / Rapperswil-Jona
+club feeder: FC Schaffhausen / Schaffhausen
+club feeder: AC Bellinzona / Bellinzona
+club feeder: FC Biel-Bienne / Biel/Bienne
+club feeder: FC Chiasso / Chiasso
+club feeder: SC Brühl / St. Gallen
+club feeder: FC Baden / Baden
 
 country DEN
 league 1: Danish Superliga
 league 2: Danish 1st Division
 cup cup: Danish Cup
+club 1: Copenhagen / Copenhagen
+club 1: Midtjylland / Herning
+club 1: AGF / Aarhus
+club 1: Brøndby / Brøndby
+club 1: Nordsjælland / Farum
+club 1: Randers / Randers
+club 1: Viborg / Viborg
+club 1: Silkeborg / Silkeborg
+club 1: OB / Odense
+club 1: Sønderjyske / Haderslev
+club 1: Lyngby / Kongens Lyngby
+club 1: Horsens / Horsens
+club 2: Vejle Boldklub / Vejle
+club 2: FC Fredericia / Fredericia
+club 2: AaB / Aalborg
+club 2: Esbjerg fB / Esbjerg
+club 2: Hvidovre IF / Hvidovre
+club 2: Kolding IF / Kolding
+club 2: HB Køge / Køge
+club 2: Hobro IK / Hobro
+club 2: Akademisk Boldklub / Gladsaxe
+club 2: Hillerød Fodbold / Hillerød
+club 2: Vendsyssel FF / Hjørring
+club 2: Aarhus Fremad / Aarhus
+club feeder: B.93 / Copenhagen
+club feeder: FC Roskilde / Roskilde
+club feeder: Næstved BK / Næstved
+club feeder: Middelfart / Middelfart
+club feeder: Fremad Amager / Copenhagen
+club feeder: Helsingør / Helsingør
+club feeder: Thisted FC / Thisted
+club feeder: Skive IK / Skive
 
 country SWE
 league 1: Allsvenskan
 league 2: Superettan
 cup cup: Svenska Cupen
+club 1: Mjällby AIF / Hällevik
+club 1: Hammarby IF / Stockholm
+club 1: GAIS / Gothenburg
+club 1: IFK Göteborg / Gothenburg
+club 1: AIK / Solna
+club 1: Malmö FF / Malmö
+club 1: Djurgårdens IF / Stockholm
+club 1: IF Elfsborg / Borås
+club 1: BK Häcken / Gothenburg
+club 1: IK Sirius / Uppsala
+club 1: Halmstads BK / Halmstad
+club 1: IF Brommapojkarna / Stockholm
+club 1: Degerfors IF / Degerfors
+club 1: Västerås SK / Västerås
+club 1: Kalmar FF / Kalmar
+club 1: Örgryte IS / Gothenburg
+club 2: IFK Norrköping / Norrköping
+club 2: IFK Värnamo / Värnamo
+club 2: Östers IF / Växjö
+club 2: GIF Sundsvall / Sundsvall
+club 2: Helsingborgs IF / Helsingborg
+club 2: Landskrona BoIS / Landskrona
+club 2: Varbergs BoIS / Varberg
+club 2: Örebro SK / Örebro
+club 2: Falkenbergs FF / Falkenberg
+club 2: Östersunds FK / Östersund
+club 2: IK Brage / Borlänge
+club 2: IK Oddevold / Uddevalla
+club 2: Sandvikens IF / Sandviken
+club 2: Norrby IF / Borås
+club 2: Ljungskile SK / Ljungskile
+club 2: Nordic United / Södertälje
+club feeder: Trelleborgs FF / Trelleborg
+club feeder: Utsiktens BK / Gothenburg
+club feeder: Skövde AIK / Skövde
+club feeder: Gefle IF / Gävle
+club feeder: Jönköpings Södra / Jönköping
+club feeder: Dalkurd FF / Uppsala
+club feeder: AFC Eskilstuna / Eskilstuna
+club feeder: Umeå FC / Umeå
 
 country NOR
 league 1: Eliteserien
 league 2: OBOS-ligaen
 cup cup: Norwegian Cup
+club 1: Bodø/Glimt / Bodø
+club 1: Viking / Stavanger
+club 1: Brann / Bergen
+club 1: Tromsø / Tromsø
+club 1: Molde / Molde
+club 1: Rosenborg / Trondheim
+club 1: Sarpsborg / Sarpsborg
+club 1: Fredrikstad / Fredrikstad
+club 1: Vålerenga / Oslo
+club 1: KFUM / Oslo
+club 1: Kristiansund / Kristiansund
+club 1: Sandefjord / Sandefjord
+club 1: HamKam / Hamar
+club 1: Lillestrøm / Lillestrøm
+club 1: Start / Kristiansand
+club 1: Aalesund / Ålesund
+club 2: Strømsgodset / Drammen
+club 2: Haugesund / Haugesund
+club 2: Bryne / Bryne
+club 2: Odd / Skien
+club 2: Stabæk / Bærum
+club 2: Kongsvinger / Kongsvinger
+club 2: Lyn / Oslo
+club 2: Moss / Moss
+club 2: Ranheim / Trondheim
+club 2: Sogndal / Sogndal
+club 2: Raufoss / Raufoss
+club 2: Egersund / Egersund
+club 2: Hødd / Ulsteinvik
+club 2: Åsane / Bergen
+club 2: Sandnes Ulf / Sandnes
+club 2: Strømmen / Strømmen
+club feeder: Mjøndalen / Mjøndalen
+club feeder: Jerv / Grimstad
+club feeder: Skeid / Oslo
+club feeder: Levanger / Levanger
+club feeder: Tromsdalen / Tromsø
+club feeder: Kjelsås / Oslo
+club feeder: Arendal / Arendal
+club feeder: Sotra / Sotra
 
 country POL
 league 1: Ekstraklasa
 league 2: I liga
 cup cup: Puchar Polski
+club 1: Lech Poznań / Poznań
+club 1: Raków Częstochowa / Częstochowa
+club 1: Jagiellonia Białystok / Białystok
+club 1: Legia Warsaw / Warsaw
+club 1: Pogoń Szczecin / Szczecin
+club 1: Górnik Zabrze / Zabrze
+club 1: Cracovia / Kraków
+club 1: Widzew Łódź / Łódź
+club 1: Motor Lublin / Lublin
+club 1: GKS Katowice / Katowice
+club 1: Korona Kielce / Kielce
+club 1: Zagłębie Lubin / Lubin
+club 1: Piast Gliwice / Gliwice
+club 1: Radomiak Radom / Radom
+club 1: Wisła Płock / Płock
+club 1: Wisła Kraków / Kraków
+club 1: Śląsk Wrocław / Wrocław
+club 1: Wieczysta Kraków / Kraków
+club 2: Lechia Gdańsk / Gdańsk
+club 2: Arka Gdynia / Gdynia
+club 2: Bruk-Bet Termalica Nieciecza / Nieciecza
+club 2: Stal Mielec / Mielec
+club 2: Puszcza Niepołomice / Niepołomice
+club 2: Ruch Chorzów / Chorzów
+club 2: Miedź Legnica / Legnica
+club 2: ŁKS Łódź / Łódź
+club 2: Polonia Warsaw / Warsaw
+club 2: Odra Opole / Opole
+club 2: Stal Rzeszów / Rzeszów
+club 2: Chrobry Głogów / Głogów
+club 2: Warta Poznań / Poznań
+club 2: Podbeskidzie Bielsko-Biała / Bielsko-Biała
+club 2: Pogoń Grodzisk Mazowiecki / Grodzisk Mazowiecki
+club 2: Polonia Bytom / Bytom
+club 2: Pogoń Siedlce / Siedlce
+club 2: Unia Skierniewice / Skierniewice
+club feeder: Znicz Pruszków / Pruszków
+club feeder: GKS Tychy / Tychy
+club feeder: Górnik Łęczna / Łęczna
+club feeder: Kotwica Kołobrzeg / Kołobrzeg
+club feeder: Wisła Puławy / Puławy
+club feeder: Zagłębie Sosnowiec / Sosnowiec
+club feeder: Resovia / Rzeszów
+club feeder: Hutnik Kraków / Kraków
+club feeder: Olimpia Grudziądz / Grudziądz
+club feeder: KKS Kalisz / Kalisz
+club feeder: Sandecja Nowy Sącz / Nowy Sącz
+club feeder: Stomil Olsztyn / Olsztyn
 
 country CZE
 league 1: Czech First League
 league 2: Czech National Football League
 cup cup: Czech Cup
+club 1: SK Slavia Prague / Prague
+club 1: AC Sparta Prague / Prague
+club 1: FC Viktoria Plzeň / Plzeň
+club 1: FC Baník Ostrava / Ostrava
+club 1: FK Jablonec / Jablonec nad Nisou
+club 1: SK Sigma Olomouc / Olomouc
+club 1: FC Hradec Králové / Hradec Králové
+club 1: FC Slovan Liberec / Liberec
+club 1: FK Mladá Boleslav / Mladá Boleslav
+club 1: Bohemians 1905 / Prague
+club 1: FK Teplice / Teplice
+club 1: FK Pardubice / Pardubice
+club 1: 1. FC Slovácko / Uherské Hradiště
+club 1: FC Zlín / Zlín
+club 1: FC Zbrojovka Brno / Brno
+club 1: SK Artis Brno / Brno
+club 2: MFK Karviná / Karviná
+club 2: FK Dukla Prague / Prague
+club 2: FK Viagem Ústí nad Labem / Ústí nad Labem
+club 2: FC Silon Táborsko / Tábor
+club 2: FK Příbram / Příbram
+club 2: SFC Opava / Opava
+club 2: FC Vysočina Jihlava / Jihlava
+club 2: FK Viktoria Žižkov / Prague
+club 2: FC Sellier & Bellot Vlašim / Vlašim
+club 2: SK Kladno / Kladno
+club 2: 1. SK Prostějov / Prostějov
+club 2: SK Hanácká Slavia Kroměříž / Kroměříž
+club 2: FK Třinec / Třinec
+club 2: FK Arsenal Česká Lípa / Česká Lípa
+club 2: SK Slavia Prague B / Prague
+club 2: FC Baník Ostrava B / Ostrava
+club feeder: FK Varnsdorf / Varnsdorf
+club feeder: SK Líšeň / Brno
+club feeder: FC MAS Táborsko B / Tábor
+club feeder: SK Benešov / Benešov
+club feeder: FK Chrudim / Chrudim
+club feeder: FC Písek / Písek
+club feeder: FK Ústí nad Orlicí / Ústí nad Orlicí
+club feeder: SK Převýšov / Převýšov
 
 country CRO
 league 1: HNL
 league 2: Prva NL
 cup cup: Croatian Cup
+club 1: Dinamo Zagreb / Zagreb
+club 1: Hajduk Split / Split
+club 1: Rijeka / Rijeka
+club 1: Osijek / Osijek
+club 1: Varaždin / Varaždin
+club 1: Istra 1961 / Pula
+club 1: Lokomotiva / Zagreb
+club 1: Slaven Belupo / Koprivnica
+club 1: Gorica / Velika Gorica
+club 1: Rudeš / Zagreb
+club 2: Cibalia / Vinkovci
+club 2: Dinamo II / Zagreb
+club 2: Orijent / Rijeka
+club 2: Dubrava / Zagreb
+club 2: Sesvete / Sesvete
+club 2: BSK Bijelo Brdo / Bijelo Brdo
+club 2: Jadran Luka Ploče / Ploče
+club 2: Croatia Zmijavci / Zmijavci
+club 2: Dugopolje / Dugopolje
+club 2: Vukovar 1991 / Vukovar
+club 2: Kustošija / Zagreb
+club 2: Segesta / Sisak
+club 2: Karlovac 1919 / Karlovac
+club 2: Opatija / Opatija
+club 2: Hrvace / Hrvace
+club 2: Mladost Ždralovi / Ždralovi
+club feeder: Šibenik / Šibenik
+club feeder: Zadar / Zadar
+club feeder: Inter Zaprešić / Zaprešić
+club feeder: Solin / Solin
+club feeder: Međimurje / Čakovec
+club feeder: Marsonia / Slavonski Brod
 
 country SRB
 league 1: Serbian SuperLiga
 league 2: Serbian First League
 cup cup: Serbian Cup
+club 1: Red Star Belgrade / Belgrade
+club 1: Partizan / Belgrade
+club 1: Vojvodina / Novi Sad
+club 1: Čukarički / Belgrade
+club 1: Novi Pazar / Novi Pazar
+club 1: Radnički 1923 / Kragujevac
+club 1: OFK Beograd / Belgrade
+club 1: Železničar / Pančevo
+club 1: IMT / Belgrade
+club 1: Radnik / Surdulica
+club 1: Mladost / Lučani
+club 1: Radnički Niš / Niš
+club 1: Zemun / Belgrade
+club 1: Mačva / Šabac
+club 2: TSC / Bačka Topola
+club 2: Napredak / Kruševac
+club 2: Spartak ŽK / Subotica
+club 2: Voždovac / Belgrade
+club 2: Javor-Matis / Ivanjica
+club 2: Bor 1919 / Bor
+club 2: Borac 1926 / Čačak
+club 2: Metalac / Gornji Milanovac
+club 2: Dubočica / Leskovac
+club 2: RFK Grafičar / Belgrade
+club 2: Jedinstvo / Ub
+club 2: Loznica / Loznica
+club 2: Proleter 023 / Zrenjanin
+club 2: FK Smederevo / Smederevo
+club 2: OFK Vršac / Vršac
+club 2: Teleoptik / Belgrade
+club feeder: Inđija / Inđija
+club feeder: Kolubara / Lazarevac
+club feeder: Sloboda / Užice
+club feeder: Trayal / Kruševac
+club feeder: Radnički Sremska Mitrovica / Sremska Mitrovica
+club feeder: Novi Sad 1921 / Novi Sad
+club feeder: Sloga / Kraljevo
+club feeder: Mladost GAT / Novi Sad
 
 country ROU
 league 1: SuperLiga
 league 2: Liga II
 cup cup: Cupa României
+club 1: FCSB / Bucharest
+club 1: Universitatea Craiova / Craiova
+club 1: CFR Cluj / Cluj-Napoca
+club 1: Rapid București / Bucharest
+club 1: Dinamo București / Bucharest
+club 1: Universitatea Cluj / Cluj-Napoca
+club 1: Argeș Pitești / Pitești
+club 1: Farul Constanța / Ovidiu
+club 1: UTA Arad / Arad
+club 1: Oțelul Galați / Galați
+club 1: Petrolul Ploiești / Ploiești
+club 1: Botoșani / Botoșani
+club 1: Csíkszereda Miercurea Ciuc / Miercurea Ciuc
+club 1: Sepsi OSK Sfântu Gheorghe / Sfântu Gheorghe
+club 1: Corvinul Hunedoara / Hunedoara
+club 1: Voluntari / Voluntari
+club 2: Unirea Slobozia / Slobozia
+club 2: Metaloglobus București / Bucharest
+club 2: Politehnica Timișoara / Timișoara
+club 2: Chindia Târgoviște / Târgoviște
+club 2: FC Bihor Oradea / Oradea
+club 2: Steaua București / Bucharest
+club 2: Concordia Chiajna / Chiajna
+club 2: CSM Reșița / Reșița
+club 2: FC Bacău / Bacău
+club 2: ASA Târgu Mureș / Târgu Mureș
+club 2: Gloria Bistrița / Bistrița
+club 2: CSC 1599 Șelimbăr / Șelimbăr
+club 2: CSC Dumbrăvița / Dumbrăvița
+club 2: CSM Slatina / Slatina
+club 2: Metalul Buzău / Buzău
+club 2: CS Afumați / Afumați
+club 2: CSL Ștefănești / Ștefăneștii de Jos
+club 2: Cetatea Suceava / Suceava
+club 2: CS Dinamo București / Bucharest
+club 2: Olimpia Satu Mare / Satu Mare
+club 2: SC Popești-Leordeni / Popești-Leordeni
+club 2: SCM Râmnicu Vâlcea / Râmnicu Vâlcea
+club feeder: Gloria Buzău / Buzău
+club feeder: Hermannstadt / Sibiu
+club feeder: Viitorul Pandurii Târgu Jiu / Târgu Jiu
+club feeder: Ceahlăul Piatra Neamț / Piatra Neamț
+club feeder: Dacia Unirea Brăila / Brăila
+club feeder: Jiul Petroșani / Petroșani
+club feeder: CSM Focșani / Focșani
+club feeder: Unirea Dej / Dej
+club feeder: Progresul Spartac / Bucharest
+club feeder: SR Brașov / Brașov
 
 country UKR
 league 1: Ukrainian Premier League
 league 2: Ukrainian First League
 cup cup: Ukrainian Cup
+club 1: Shakhtar Donetsk / Donetsk
+club 1: Dynamo Kyiv / Kyiv
+club 1: Polissya Zhytomyr / Zhytomyr
+club 1: Kryvbas Kryvyi Rih / Kryvyi Rih
+club 1: LNZ Cherkasy / Cherkasy
+club 1: Kolos Kovalivka / Kovalivka
+club 1: Karpaty Lviv / Lviv
+club 1: Zorya Luhansk / Luhansk
+club 1: Veres Rivne / Rivne
+club 1: FC Kudrivka / Kudrivka
+club 1: Obolon Kyiv / Kyiv
+club 1: Epitsentr Kamianets-Podilskyi / Kamianets-Podilskyi
+club 1: Livyi Bereh Kyiv / Kyiv
+club 1: Chornomorets Odesa / Odesa
+club 1: FC Kharkiv / Kharkiv
+club 1: Bukovyna Chernivtsi / Chernivtsi
+club 2: Oleksandriya / Oleksandriya
+club 2: Metalist Kharkiv / Kharkiv
+club 2: Inhulets Petrove / Petrove
+club 2: Nyva Ternopil / Ternopil
+club 2: Prykarpattia-Blaho / Ivano-Frankivsk
+club 2: Chernihiv / Chernihiv
+club 2: Viktoriya Sumy / Sumy
+club 2: SC Poltava / Poltava
+club 2: Ahrobiznes Volochysk / Volochysk
+club 2: Feniks-Mariupol / Mariupol
+club 2: Lokomotyv Kyiv / Kyiv
+club 2: Kulykiv-Bilka / Kulykiv
+club 2: UCSA Tarasivka / Tarasivka
+club 2: Probiy Horodenka / Horodenka
+club 2: Kolos-2 Kovalivka / Kovalivka
+club 2: Polissya-2 Zhytomyr / Zhytomyr
+club feeder: Vorskla Poltava / Poltava
+club feeder: Rukh Lviv / Lviv
+club feeder: Metalist 1925 Kharkiv / Kharkiv
+club feeder: Dnipro / Dnipro
+club feeder: Mynai / Mynai
+club feeder: Hirnyk-Sport Horishni Plavni / Horishni Plavni
+club feeder: Podillya Khmelnytskyi / Khmelnytskyi
+club feeder: Volyn Lutsk / Lutsk
 
 country MEX
 league 1: Liga MX
+club 1: Toluca / Toluca
+club 1: América / Mexico City
+club 1: Cruz Azul / Mexico City
+club 1: Tigres UANL / San Nicolás de los Garza
+club 1: Monterrey / Monterrey
+club 1: Guadalajara / Zapopan
+club 1: Pachuca / Pachuca
+club 1: Pumas UNAM / Mexico City
+club 1: Juárez / Ciudad Juárez
+club 1: Tijuana / Tijuana
+club 1: León / León
+club 1: Atlas / Guadalajara
+club 1: Necaxa / Aguascalientes
+club 1: Atlético San Luis / San Luis Potosí
+club 1: Querétaro / Querétaro
+club 1: Santos Laguna / Torreón
+club 1: Puebla / Puebla
+club 1: Atlante / Mexico City
 
 country ARG
 league 1: Liga Profesional
@@ -432,273 +1476,2043 @@ league 2: Primera Nacional
 group 2.1: Zona A
 group 2.2: Zona B
 cup cup: Copa Argentina
+club 1: River Plate / Buenos Aires
+club 1: Boca Juniors / Buenos Aires
+club 1: Racing Club / Avellaneda
+club 1: Rosario Central / Rosario
+club 1: Estudiantes / La Plata
+club 1: Independiente / Avellaneda
+club 1: Vélez Sarsfield / Buenos Aires
+club 1: Argentinos Juniors / Buenos Aires
+club 1: Lanús / Lanús
+club 1: Talleres / Córdoba
+club 1: Huracán / Buenos Aires
+club 1: San Lorenzo / Buenos Aires
+club 1: Belgrano / Córdoba
+club 1: Newell's Old Boys / Rosario
+club 1: Tigre / Victoria
+club 1: Unión / Santa Fe
+club 1: Defensa y Justicia / Florencio Varela
+club 1: Platense / Vicente López
+club 1: Barracas Central / Buenos Aires
+club 1: Independiente Rivadavia / Mendoza
+club 1: Gimnasia y Esgrima / La Plata
+club 1: Instituto / Córdoba
+club 1: Banfield / Banfield
+club 1: Atlético Tucumán / San Miguel de Tucumán
+club 1: Central Córdoba / Santiago del Estero
+club 1: Sarmiento / Junín
+club 1: Deportivo Riestra / Buenos Aires
+club 1: Aldosivi / Mar del Plata
+club 1: Estudiantes de Río Cuarto / Río Cuarto
+club 1: Gimnasia y Esgrima de Mendoza / Mendoza
+club 2.1: Godoy Cruz / Godoy Cruz
+club 2.1: Colón / Santa Fe
+club 2.1: Ferro Carril Oeste / Buenos Aires
+club 2.1: All Boys / Buenos Aires
+club 2.1: Almirante Brown / Isidro Casanova
+club 2.1: Deportivo Morón / Morón
+club 2.1: Los Andes / Lomas de Zamora
+club 2.1: Deportivo Madryn / Puerto Madryn
+club 2.1: Estudiantes (BA) / Caseros
+club 2.1: San Miguel / Los Polvorines
+club 2.1: Racing de Córdoba / Córdoba
+club 2.1: Defensores de Belgrano / Buenos Aires
+club 2.1: San Telmo / Dock Sud
+club 2.1: Chaco For Ever / Resistencia
+club 2.1: Central Norte / Salta
+club 2.1: Mitre (SdE) / Santiago del Estero
+club 2.1: Acassuso / Boulogne Sur Mer
+club 2.1: Ciudad de Bolívar / San Carlos de Bolívar
+club 2.2: San Martín (SJ) / San Juan
+club 2.2: San Martín (T) / San Miguel de Tucumán
+club 2.2: Quilmes / Quilmes
+club 2.2: Chacarita Juniors / Villa Maipú
+club 2.2: Atlanta / Buenos Aires
+club 2.2: Gimnasia y Esgrima (J) / San Salvador de Jujuy
+club 2.2: Temperley / Temperley
+club 2.2: Patronato / Paraná
+club 2.2: Nueva Chicago / Buenos Aires
+club 2.2: Atlético de Rafaela / Rafaela
+club 2.2: Almagro / José Ingenieros
+club 2.2: Tristán Suárez / Tristán Suárez
+club 2.2: Deportivo Maipú / Maipú
+club 2.2: Agropecuario Argentino / Carlos Casares
+club 2.2: Gimnasia y Tiro / Salta
+club 2.2: Güemes / Santiago del Estero
+club 2.2: Colegiales / Florida Oeste
+club 2.2: Ferrocarril Midland / Libertad
+club feeder: Arsenal de Sarandí / Sarandí
+club feeder: Brown de Adrogué / Adrogué
+club feeder: Deportivo Armenio / Ingeniero Maschwitz
+club feeder: Talleres de Remedios de Escalada / Remedios de Escalada
+club feeder: Excursionistas / Buenos Aires
+club feeder: Comunicaciones / Buenos Aires
+club feeder: Flandria / Jáuregui
+club feeder: Villa Dálmine / Campana
+club feeder: Alvarado / Mar del Plata
+club feeder: Sportivo Italiano / Ciudad Evita
 
 country BRA
 league 1: Série A
 league 2: Série B
 league 3: Série C
 cup cup: Copa do Brasil
+club 1: Flamengo / Rio de Janeiro
+club 1: Palmeiras / São Paulo
+club 1: Cruzeiro / Belo Horizonte
+club 1: Mirassol / Mirassol
+club 1: Fluminense / Rio de Janeiro
+club 1: Botafogo / Rio de Janeiro
+club 1: Bahia / Salvador
+club 1: São Paulo / São Paulo
+club 1: Grêmio / Porto Alegre
+club 1: Red Bull Bragantino / Bragança Paulista
+club 1: Atlético Mineiro / Belo Horizonte
+club 1: Santos / Santos
+club 1: Corinthians / São Paulo
+club 1: Vasco da Gama / Rio de Janeiro
+club 1: Vitória / Salvador
+club 1: Internacional / Porto Alegre
+club 1: Coritiba / Curitiba
+club 1: Athletico Paranaense / Curitiba
+club 1: Chapecoense / Chapecó
+club 1: Remo / Belém
+club 2: Fortaleza / Fortaleza
+club 2: Ceará / Fortaleza
+club 2: Juventude / Caxias do Sul
+club 2: Sport / Recife
+club 2: Goiás / Goiânia
+club 2: Novorizontino / Novo Horizonte
+club 2: Criciúma / Criciúma
+club 2: Cuiabá / Cuiabá
+club 2: Atlético Goianiense / Goiânia
+club 2: América Mineiro / Belo Horizonte
+club 2: Avaí / Florianópolis
+club 2: Vila Nova / Goiânia
+club 2: Operário Ferroviário / Ponta Grossa
+club 2: CRB / Maceió
+club 2: Athletic / São João del-Rei
+club 2: Botafogo-SP / Ribeirão Preto
+club 2: Ponte Preta / Campinas
+club 2: Londrina / Londrina
+club 2: Náutico / Recife
+club 2: São Bernardo / São Bernardo do Campo
+club 3: Paysandu / Belém
+club 3: Amazonas / Manaus
+club 3: Volta Redonda / Volta Redonda
+club 3: Ferroviária / Araraquara
+club 3: Guarani / Campinas
+club 3: Figueirense / Florianópolis
+club 3: Ituano / Itu
+club 3: Botafogo-PB / João Pessoa
+club 3: Caxias / Caxias do Sul
+club 3: Brusque / Brusque
+club 3: Confiança / Aracaju
+club 3: Ypiranga / Erechim
+club 3: Floresta / Fortaleza
+club 3: Maringá / Maringá
+club 3: Santa Cruz / Recife
+club 3: Inter de Limeira / Limeira
+club 3: Itabaiana / Itabaiana
+club 3: Maranhão / São Luís
+club 3: Anápolis / Anápolis
+club 3: Barra / Itajaí
+club feeder: CSA / Maceió
+club feeder: ABC / Natal
+club feeder: Tombense / Tombos
+club feeder: Retrô / Camaragibe
+club feeder: Portuguesa / São Paulo
+club feeder: Sampaio Corrêa / São Luís
+club feeder: Joinville / Joinville
+club feeder: Treze / Campina Grande
+club feeder: Luverdense / Lucas do Rio Verde
+club feeder: Madureira / Rio de Janeiro
+club feeder: América de Natal / Natal
+club feeder: America / Rio de Janeiro
 
 country RUS
 league 1: Russian Premier League
 league 2: Russian First League
 cup cup: Russian Cup
+club 1: Zenit Saint Petersburg / Saint Petersburg
+club 1: Krasnodar / Krasnodar
+club 1: Spartak Moscow / Moscow
+club 1: CSKA Moscow / Moscow
+club 1: Lokomotiv Moscow / Moscow
+club 1: Dynamo Moscow / Moscow
+club 1: Rubin Kazan / Kazan
+club 1: Baltika Kaliningrad / Kaliningrad
+club 1: Rostov / Rostov-on-Don
+club 1: Akhmat Grozny / Grozny
+club 1: Krylia Sovetov Samara / Samara
+club 1: Dynamo Makhachkala / Makhachkala
+club 1: Akron Tolyatti / Tolyatti
+club 1: Orenburg / Orenburg
+club 1: Fakel Voronezh / Voronezh
+club 1: Rodina Moscow / Moscow
+club 2: Nizhny Novgorod / Nizhny Novgorod
+club 2: Sochi / Sochi
+club 2: Ural Yekaterinburg / Yekaterinburg
+club 2: Torpedo Moscow / Moscow
+club 2: Arsenal Tula / Tula
+club 2: Chelyabinsk / Chelyabinsk
+club 2: Ufa / Ufa
+club 2: Rotor Volgograd / Volgograd
+club 2: SKA-Khabarovsk / Khabarovsk
+club 2: Shinnik Yaroslavl / Yaroslavl
+club 2: KAMAZ Naberezhnye Chelny / Naberezhnye Chelny
+club 2: Neftekhimik Nizhnekamsk / Nizhnekamsk
+club 2: Yenisey Krasnoyarsk / Krasnoyarsk
+club 2: Spartak Kostroma / Kostroma
+club 2: Volga Ulyanovsk / Ulyanovsk
+club 2: Veles Moscow / Moscow
+club 2: Tekstilshchik Ivanovo / Ivanovo
+club 2: Leningradets Leningrad Oblast / Vsevolozhsk
+club feeder: Alania Vladikavkaz / Vladikavkaz
+club feeder: Chernomorets Novorossiysk / Novorossiysk
+club feeder: Kuban Krasnodar / Krasnodar
+club feeder: Tom Tomsk / Tomsk
+club feeder: Sokol Saratov / Saratov
+club feeder: Amkar Perm / Perm
+club feeder: Dynamo Barnaul / Barnaul
+club feeder: Mashuk-KMV Pyatigorsk / Pyatigorsk
+club feeder: Torpedo Vladimir / Vladimir
+club feeder: Dynamo Bryansk / Bryansk
 
 country ISR
 league 1: Israeli Premier League
 league 2: Liga Leumit
 cup cup: Israel State Cup
+club 1: Hapoel Be'er Sheva / Be'er Sheva
+club 1: Maccabi Tel Aviv / Tel Aviv
+club 1: Beitar Jerusalem / Jerusalem
+club 1: Maccabi Haifa / Haifa
+club 1: Hapoel Tel Aviv / Tel Aviv
+club 1: Hapoel Haifa / Haifa
+club 1: Maccabi Netanya / Netanya
+club 1: Hapoel Jerusalem / Jerusalem
+club 1: Hapoel Petah Tikva / Petah Tikva
+club 1: Bnei Sakhnin / Sakhnin
+club 1: Ironi Kiryat Shmona / Kiryat Shmona
+club 1: Ironi Tiberias / Tiberias
+club 1: Maccabi Petah Tikva / Petah Tikva
+club 1: Hapoel Ramat Gan / Ramat Gan
+club 2: F.C. Ashdod / Ashdod
+club 2: Maccabi Bnei Reineh / Reineh
+club 2: Bnei Yehuda Tel Aviv / Tel Aviv
+club 2: Hapoel Kfar Saba / Kfar Saba
+club 2: Hapoel Rishon LeZion / Rishon LeZion
+club 2: Hapoel Ra'anana / Ra'anana
+club 2: Hapoel Afula / Afula
+club 2: Maccabi Herzliya / Herzliya
+club 2: Hapoel Acre / Acre
+club 2: Ironi Modi'in / Modi'in
+club 2: F.C. Kafr Qasim / Kafr Qasim
+club 2: Maccabi Jaffa / Tel Aviv
+club 2: Hapoel Kfar Shalem / Tel Aviv
+club 2: Maccabi Akhi Nazareth / Nazareth
+club 2: Maccabi Kiryat Gat / Kiryat Gat
+club 2: F.C. Kiryat Yam / Kiryat Yam
+club feeder: Hapoel Hadera / Hadera
+club feeder: Sektzia Ness Ziona / Ness Ziona
+club feeder: Hapoel Nof HaGalil / Nof HaGalil
+club feeder: Hapoel Umm al-Fahm / Umm al-Fahm
+club feeder: Hapoel Nir Ramat HaSharon / Ramat HaSharon
+club feeder: Beitar Tel Aviv Holon / Holon
+club feeder: Hapoel Ironi Karmiel / Karmiel
+club feeder: Maccabi Ahi Iksal / Iksal
 
 country CYP
 league 1: Cypriot First Division
 league 2: Cypriot Second Division
 cup cup: Cypriot Cup
+club 1: Pafos FC / Paphos
+club 1: AEK Larnaca / Larnaca
+club 1: Omonia Nicosia / Nicosia
+club 1: Aris Limassol / Limassol
+club 1: APOEL / Nicosia
+club 1: Apollon Limassol / Limassol
+club 1: Anorthosis Famagusta / Larnaca
+club 1: AEL Limassol / Limassol
+club 1: Omonia Aradippou / Aradippou
+club 1: Olympiakos Nicosia / Nicosia
+club 1: Krasava / Ypsonas
+club 1: Nea Salamina / Larnaca
+club 1: Karmiotissa / Pano Polemidia
+club 1: Omonia 29M / Nicosia
+club 2: Enosis Neon Paralimni / Paralimni
+club 2: Ethnikos Achna / Achna
+club 2: Akritas Chlorakas / Chloraka
+club 2: Digenis Morphou / Nicosia
+club 2: Doxa Katokopias / Katokopia
+club 2: Ermis Aradippou / Aradippou
+club 2: ASIL Lysi / Larnaca
+club 2: Othellos Athienou / Athienou
+club 2: Spartakos Kitiou / Kiti
+club 2: PO Xylotymbou / Xylotymbou
+club 2: AEZ Zakakiou / Limassol
+club 2: Ayia Napa / Ayia Napa
+club 2: MEAP Nisou / Nisou
+club 2: Iraklis Gerolakkou / Gerolakkos
+club 2: Peyia 2014 / Peyia
+club 2: Achyronas Liopetriou / Liopetri
+club feeder: Alki Oroklini / Oroklini
+club feeder: Chalkanoras Idaliou / Dali
+club feeder: Ethnikos Latsion / Latsia
+club feeder: Elpida Xylofagou / Xylofagou
+club feeder: Kouris Erimis / Erimi
+club feeder: Onisilos Sotira / Sotira
+club feeder: Enosis Kokkinotrimithia / Kokkinotrimithia
+club feeder: APEA Akrotiri / Akrotiri
 
 country HUN
 league 1: Nemzeti Bajnokság I
 league 2: Nemzeti Bajnokság II
 cup cup: Magyar Kupa
+club 1: Ferencváros / Budapest
+club 1: Puskás Akadémia / Felcsút
+club 1: Paks / Paks
+club 1: ETO Győr / Győr
+club 1: Debrecen / Debrecen
+club 1: Zalaegerszeg / Zalaegerszeg
+club 1: Újpest / Budapest
+club 1: MTK / Budapest
+club 1: Nyíregyháza / Nyíregyháza
+club 1: Kisvárda / Kisvárda
+club 1: Kispest Honvéd / Budapest
+club 1: Vasas / Budapest
+club 2: Fehérvár / Székesfehérvár
+club 2: Diósgyőr / Miskolc
+club 2: Kazincbarcika / Kazincbarcika
+club 2: Kecskemét / Kecskemét
+club 2: Mezőkövesd / Mezőkövesd
+club 2: Szeged / Szeged
+club 2: Budafok / Budapest
+club 2: BVSC / Budapest
+club 2: Csákvár / Csákvár
+club 2: Soroksár / Budapest
+club 2: Ajka / Ajka
+club 2: Tatabánya / Tatabánya
+club 2: Békéscsaba / Békéscsaba
+club 2: Kozármisleny / Kozármisleny
+club 2: Szentlőrinc / Szentlőrinc
+club 2: Karcag / Karcag
+club feeder: Pécs / Pécs
+club feeder: Haladás / Szombathely
+club feeder: Dunaújváros / Dunaújváros
+club feeder: Siófok / Siófok
+club feeder: Budaörs / Budaörs
+club feeder: Gyirmót / Győr
+club feeder: Szolnok / Szolnok
+club feeder: Kaposvár / Kaposvár
 
 country SVK
 league 1: Niké liga
 league 2: 2. liga
 cup cup: Slovak Cup
+club 1: Slovan Bratislava / Bratislava
+club 1: Žilina / Žilina
+club 1: DAC Dunajská Streda / Dunajská Streda
+club 1: Spartak Trnava / Trnava
+club 1: Podbrezová / Podbrezová
+club 1: Zemplín Michalovce / Michalovce
+club 1: Trenčín / Trenčín
+club 1: Ružomberok / Ružomberok
+club 1: Dukla Banská Bystrica / Banská Bystrica
+club 1: Košice / Košice
+club 1: Komárno / Komárno
+club 1: Skalica / Skalica
+club 2: Tatran Prešov / Prešov
+club 2: FC ViOn Zlaté Moravce / Zlaté Moravce
+club 2: FK Pohronie / Žiar nad Hronom
+club 2: Liptovský Mikuláš / Liptovský Mikuláš
+club 2: MŠK Považská Bystrica / Považská Bystrica
+club 2: FC Petržalka / Bratislava
+club 2: FC ŠTK 1914 Šamorín / Šamorín
+club 2: FK Inter Bratislava / Bratislava
+club 2: FK Humenné / Humenné
+club 2: MFK Zvolen / Zvolen
+club 2: FC Slovan Galanta / Galanta
+club 2: OFK Malženice / Malženice
+club 2: MFK Bytča / Bytča
+club 2: OFK Baník Lehota pod Vtáčnikom / Lehota pod Vtáčnikom
+club 2: MŠK Žilina B / Žilina
+club 2: Slovan Bratislava B / Bratislava
+club feeder: MFK Dubnica / Dubnica nad Váhom
+club feeder: FK Senica / Senica
+club feeder: FK Púchov / Púchov
+club feeder: Spartak Myjava / Myjava
+club feeder: FK Poprad / Poprad
+club feeder: MFK Rimavská Sobota / Rimavská Sobota
+club feeder: Lokomotíva Košice / Košice
+club feeder: Slavoj Trebišov / Trebišov
 
 country SVN
 league 1: PrvaLiga
 league 2: 2. SNL
 cup cup: Slovenian Cup
+club 1: Celje / Celje
+club 1: Olimpija Ljubljana / Ljubljana
+club 1: Maribor / Maribor
+club 1: Koper / Koper
+club 1: Bravo / Ljubljana
+club 1: Mura / Murska Sobota
+club 1: Radomlje / Radomlje
+club 1: Nafta 1903 / Lendava
+club 1: Aluminij / Kidričevo
+club 1: Brinje Grosuplje / Grosuplje
+club 2: Primorje / Ajdovščina
+club 2: Domžale / Domžale
+club 2: Gorica / Nova Gorica
+club 2: Triglav Kranj / Kranj
+club 2: Rogaška / Rogaška Slatina
+club 2: Tabor Sežana / Sežana
+club 2: Krka / Novo Mesto
+club 2: Jadran Dekani / Dekani
+club 2: Beltinci / Beltinci
+club 2: Ilirija 1911 / Ljubljana
+club 2: Bistrica / Slovenska Bistrica
+club 2: Dravinja / Slovenske Konjice
+club 2: Krško / Krško
+club 2: Fužinar / Ravne na Koroškem
+club 2: Jesenice / Jesenice
+club 2: Rudar Velenje / Velenje
+club feeder: Drava Ptuj / Ptuj
+club feeder: Šampion / Celje
+club feeder: Brežice 1919 / Brežice
+club feeder: Tolmin / Tolmin
+club feeder: Grad / Grad
+club feeder: Zreče / Zreče
+club feeder: Kamnik / Kamnik
+club feeder: Postojna / Postojna
 
 country BUL
 league 1: First Professional Football League
 league 2: Second Professional Football League
 cup cup: Bulgarian Cup
+club 1: Ludogorets / Razgrad
+club 1: Levski / Sofia
+club 1: CSKA Sofia / Sofia
+club 1: Cherno More / Varna
+club 1: CSKA 1948 / Bistritsa
+club 1: Lokomotiv Plovdiv / Plovdiv
+club 1: Arda / Kardzhali
+club 1: Botev Plovdiv / Plovdiv
+club 1: Slavia / Sofia
+club 1: Spartak Varna / Varna
+club 1: Botev Vratsa / Vratsa
+club 1: Septemvri / Sofia
+club 1: Lokomotiv Sofia / Sofia
+club 1: Dunav / Ruse
+club 2: Beroe / Stara Zagora
+club 2: Hebar / Pazardzhik
+club 2: Dobrudzha / Dobrich
+club 2: Montana / Montana
+club 2: Etar / Veliko Tarnovo
+club 2: Pirin / Blagoevgrad
+club 2: Chernomorets / Burgas
+club 2: Fratria / Varna
+club 2: Marek / Dupnitsa
+club 2: Spartak / Pleven
+club 2: Lokomotiv / Gorna Oryahovitsa
+club 2: Yantra / Gabrovo
+club 2: Vihren / Sandanski
+club 2: Sportist / Svoge
+club 2: Nesebar / Nesebar
+club 2: Rilski Sportist / Samokov
+club 2: CSKA II / Sofia
+club 2: Ludogorets II / Razgrad
+club feeder: Minyor / Pernik
+club feeder: Strumska Slava / Radomir
+club feeder: Lokomotiv Mezdra / Mezdra
+club feeder: Belasitsa / Petrich
+club feeder: Sozopol / Sozopol
+club feeder: Litex / Lovech
+club feeder: Svetkavitsa / Targovishte
+club feeder: Maritsa / Plovdiv
 
 country IRL
 league 1: League of Ireland Premier Division
 league 2: League of Ireland First Division
 cup cup: FAI Cup
+club 1: Shamrock Rovers / Dublin
+club 1: Derry City / Derry
+club 1: Shelbourne / Dublin
+club 1: Drogheda United / Drogheda
+club 1: Bohemians / Dublin
+club 1: St Patrick's Athletic / Dublin
+club 1: Sligo Rovers / Sligo
+club 1: Galway United / Galway
+club 1: Waterford / Waterford
+club 1: Dundalk / Dundalk
+club 2: Cork City / Cork
+club 2: UCD / Dublin
+club 2: Treaty United / Limerick
+club 2: Bray Wanderers / Bray
+club 2: Athlone Town / Athlone
+club 2: Cobh Ramblers / Cobh
+club 2: Finn Harps / Ballybofey
+club 2: Wexford / Crossabeg
+club 2: Kerry / Tralee
+club 2: Longford Town / Longford
 
 country NIR
 league 1: NIFL Premiership
 league 2: NIFL Championship
 cup cup: Irish Cup
+club 1: Linfield / Belfast
+club 1: Larne / Larne
+club 1: Glentoran / Belfast
+club 1: Coleraine / Coleraine
+club 1: Cliftonville / Belfast
+club 1: Crusaders / Belfast
+club 1: Dungannon Swifts / Dungannon
+club 1: Portadown / Portadown
+club 1: Ballymena United / Ballymena
+club 1: Carrick Rangers / Carrickfergus
+club 1: Bangor / Bangor
+club 1: Limavady United / Limavady
+club 2: Glenavon / Lurgan
+club 2: Loughgall / Loughgall
+club 2: Ards / Bangor
+club 2: Annagh United / Portadown
+club 2: Institute / Derry
+club 2: Harland & Wolff Welders / Belfast
+club 2: Newry City / Newry
+club 2: Dundela / Belfast
+club 2: Ballinamallard United / Ballinamallard
+club 2: Warrenpoint Town / Warrenpoint
+club 2: Armagh City / Armagh
+club 2: Queen's University / Belfast
+club 2: Newington / Belfast
+club 2: Strabane Athletic / Strabane
+club 2: Moyola Park / Castledawson
+club 2: Rathfriland Rangers / Rathfriland
+club feeder: Knockbreda / Belfast
+club feeder: Ballyclare Comrades / Ballyclare
+club feeder: Lisburn Distillery / Lisburn
+club feeder: PSNI / Belfast
+club feeder: Coagh United / Coagh
+club feeder: Tobermore United / Tobermore
 
 country WAL
 league 1: Cymru Premier
 cup cup: Welsh Cup
+club 1: The New Saints / Oswestry
+club 1: Penybont / Bridgend
+club 1: Connah's Quay Nomads / Connah's Quay
+club 1: Caernarfon Town / Caernarfon
+club 1: Haverfordwest County / Haverfordwest
+club 1: Barry Town United / Barry
+club 1: Colwyn Bay / Colwyn Bay
+club 1: Flint Town United / Flint
+club 1: Cardiff Met / Cardiff
+club 1: Briton Ferry Llansawel / Briton Ferry
+club 1: Airbus UK Broughton / Broughton
+club 1: Llandudno / Llandudno
+club 1: Holywell Town / Holywell
+club 1: Ammanford / Ammanford
+club 1: Cambrian United / Clydach Vale
+club 1: Trefelin BGC / Port Talbot
+club feeder: Newtown / Newtown
+club feeder: Aberystwyth Town / Aberystwyth
+club feeder: Bangor 1876 / Bangor
+club feeder: Pontypridd United / Pontypridd
+club feeder: Carmarthen Town / Carmarthen
+club feeder: Llanelli Town / Llanelli
+club feeder: Denbigh Town / Denbigh
+club feeder: Mold Alexandra / Mold
+club feeder: Guilsfield / Guilsfield
+club feeder: Buckley Town / Buckley
+club feeder: Llantwit Major / Llantwit Major
+club feeder: Afan Lido / Port Talbot
 
 country FIN
 league 1: Veikkausliiga
 league 2: Ykkösliiga
 cup cup: Finnish Cup
+club 1: KuPS / Kuopio
+club 1: HJK / Helsinki
+club 1: Ilves / Tampere
+club 1: FC Inter / Turku
+club 1: SJK / Seinäjoki
+club 1: VPS / Vaasa
+club 1: IF Gnistan / Helsinki
+club 1: AC Oulu / Oulu
+club 1: FF Jaro / Jakobstad
+club 1: IFK Mariehamn / Mariehamn
+club 1: FC Lahti / Lahti
+club 1: TPS / Turku
+club 2: Haka / Valkeakoski
+club 2: KTP / Kotka
+club 2: JäPS / Järvenpää
+club 2: EIF / Raseborg
+club 2: Klubi 04 / Helsinki
+club 2: KäPa / Helsinki
+club 2: MP / Mikkeli
+club 2: PK-35 / Helsinki
+club 2: JIPPO / Joensuu
+club 2: SJK Akatemia / Seinäjoki
+club feeder: HIFK / Helsinki
+club feeder: KPV / Kokkola
+club feeder: RoPS / Rovaniemi
+club feeder: Honka / Espoo
+club feeder: PEPO / Lappeenranta
+club feeder: TPV / Tampere
 
 country ISL
 league 1: Besta deild karla
 league 2: Lengjudeild karla
 cup cup: Icelandic Cup
+club 1: Víkingur Reykjavík / Reykjavík
+club 1: Valur / Reykjavík
+club 1: Stjarnan / Garðabær
+club 1: Breiðablik / Kópavogur
+club 1: FH / Hafnarfjörður
+club 1: Fram / Reykjavík
+club 1: ÍA / Akranes
+club 1: KA / Akureyri
+club 1: ÍBV / Vestmannaeyjar
+club 1: KR / Reykjavík
+club 1: Keflavík / Keflavík
+club 1: Þór Akureyri / Akureyri
+club 2: Afturelding / Mosfellsbær
+club 2: Vestri / Ísafjörður
+club 2: HK / Kópavogur
+club 2: Þróttur Reykjavík / Reykjavík
+club 2: Njarðvík / Njarðvík
+club 2: ÍR / Reykjavík
+club 2: Fylkir / Reykjavík
+club 2: Grindavík / Grindavík
+club 2: Leiknir Reykjavík / Reykjavík
+club 2: Völsungur / Húsavík
+club 2: Grótta / Seltjarnarnes
+club 2: Ægir / Þorlákshöfn
+club feeder: Haukar / Hafnarfjörður
+club feeder: Selfoss / Selfoss
+club feeder: Víkingur Ólafsvík / Ólafsvík
+club feeder: Kári / Akranes
+club feeder: Þróttur Vogum / Vogar
+club feeder: KFA / Fjarðabyggð
 
 country JPN
 league 1: J1 League
 league 2: J2 League
 league 3: J3 League
 cup cup: Emperor's Cup
+club 1: Kashima Antlers / Kashima
+club 1: Kashiwa Reysol / Kashiwa
+club 1: Kyoto Sanga / Kyoto
+club 1: Sanfrecce Hiroshima / Hiroshima
+club 1: Vissel Kobe / Kobe
+club 1: Machida Zelvia / Machida
+club 1: Urawa Red Diamonds / Saitama
+club 1: Kawasaki Frontale / Kawasaki
+club 1: Gamba Osaka / Suita
+club 1: Cerezo Osaka / Osaka
+club 1: FC Tokyo / Chōfu
+club 1: Avispa Fukuoka / Fukuoka
+club 1: Fagiano Okayama / Okayama
+club 1: Shimizu S-Pulse / Shizuoka
+club 1: Yokohama F. Marinos / Yokohama
+club 1: Nagoya Grampus / Nagoya
+club 1: Tokyo Verdy / Tokyo
+club 1: Mito HollyHock / Mito
+club 1: V-Varen Nagasaki / Nagasaki
+club 1: JEF United Chiba / Chiba
+club 2: Yokohama FC / Yokohama
+club 2: Shonan Bellmare / Hiratsuka
+club 2: Albirex Niigata / Niigata
+club 2: Vegalta Sendai / Sendai
+club 2: RB Omiya Ardija / Saitama
+club 2: Júbilo Iwata / Iwata
+club 2: Hokkaido Consadole Sapporo / Sapporo
+club 2: Tokushima Vortis / Naruto
+club 2: Sagan Tosu / Tosu
+club 2: Ventforet Kofu / Kōfu
+club 2: Montedio Yamagata / Tendō
+club 2: Oita Trinita / Ōita
+club 2: Iwaki FC / Iwaki
+club 2: FC Imabari / Imabari
+club 2: Blaublitz Akita / Akita
+club 2: Fujieda MYFC / Fujieda
+club 2: Kataller Toyama / Toyama
+club 2: Tochigi City / Tochigi
+club 2: Vanraure Hachinohe / Hachinohe
+club 2: Tegevajaro Miyazaki / Shintomi
+club 3: Roasso Kumamoto / Kumamoto
+club 3: Renofa Yamaguchi / Yamaguchi
+club 3: Ehime / Matsuyama
+club 3: Kagoshima United / Kagoshima
+club 3: Matsumoto Yamaga / Matsumoto
+club 3: Giravanz Kitakyushu / Kitakyushu
+club 3: FC Osaka / Higashiōsaka
+club 3: Tochigi SC / Utsunomiya
+club 3: FC Gifu / Gifu
+club 3: Thespa Gunma / Maebashi
+club 3: Zweigen Kanazawa / Kanazawa
+club 3: Nagano Parceiro / Nagano
+club 3: Fukushima United / Fukushima
+club 3: Nara Club / Nara
+club 3: Kamatamare Sanuki / Marugame
+club 3: Gainare Tottori / Tottori
+club 3: SC Sagamihara / Sagamihara
+club 3: Ryukyu Okinawa / Okinawa
+club 3: Kochi United / Kōchi
+club 3: Reilac Shiga / Hikone
+club feeder: Iwate Grulla Morioka / Morioka
+club feeder: Azul Claro Numazu / Numazu
+club feeder: YSCC Yokohama / Yokohama
+club feeder: Honda FC / Hamamatsu
+club feeder: Criacao Shinjuku / Tokyo
+club feeder: Veertien Mie / Kuwana
+club feeder: Briobecca Urayasu / Urayasu
+club feeder: Tokyo Musashino United / Musashino
 
 country KOR
 league 1: K League 1
 league 2: K League 2
 cup cup: Korea Cup
+club 1: Jeonbuk Hyundai Motors / Jeonju
+club 1: Daejeon Hana Citizen / Daejeon
+club 1: Gimcheon Sangmu / Gimcheon
+club 1: Pohang Steelers / Pohang
+club 1: FC Seoul / Seoul
+club 1: Gangwon FC / Chuncheon
+club 1: Ulsan HD / Ulsan
+club 1: Gwangju FC / Gwangju
+club 1: FC Anyang / Anyang
+club 1: Jeju SK / Jeju
+club 1: Incheon United / Incheon
+club 1: Bucheon FC 1995 / Bucheon
+club 2: Suwon FC / Suwon
+club 2: Daegu FC / Daegu
+club 2: Suwon Samsung Bluewings / Suwon
+club 2: Seoul E-Land / Seoul
+club 2: Seongnam FC / Seongnam
+club 2: Jeonnam Dragons / Gwangyang
+club 2: Busan IPark / Busan
+club 2: Chungnam Asan / Asan
+club 2: Gimpo FC / Gimpo
+club 2: Gyeongnam FC / Changwon
+club 2: Ansan Greeners / Ansan
+club 2: Hwaseong FC / Hwaseong
+club 2: Chungbuk Cheongju / Cheongju
+club 2: Cheonan City / Cheonan
+club 2: Gimhae FC 2008 / Gimhae
+club 2: Paju Frontier / Paju
+club 2: Yongin FC / Yongin
 
 country KSA
 league 1: Saudi Pro League
 league 2: Saudi First Division League
 cup cup: King's Cup
+club 1: Al-Hilal / Riyadh
+club 1: Al-Nassr / Riyadh
+club 1: Al-Ittihad / Jeddah
+club 1: Al-Ahli / Jeddah
+club 1: Al-Qadsiah / Khobar
+club 1: Al-Taawoun / Buraidah
+club 1: Al-Ettifaq / Dammam
+club 1: Al-Shabab / Riyadh
+club 1: Al-Fateh / Al-Mubarraz
+club 1: Al-Khaleej / Saihat
+club 1: Al-Fayha / Al Majma'ah
+club 1: Al-Kholood / Ar Rass
+club 1: Al-Hazem / Ar Rass
+club 1: Al-Riyadh / Riyadh
+club 1: Neom / Tabuk
+club 1: Al-Faisaly / Harmah
+club 1: Abha / Abha
+club 1: Al-Diriyah / Diriyah
+club 2: Damac / Khamis Mushait
+club 2: Al-Okhdood / Najran
+club 2: Al-Najma / Unaizah
+club 2: Al-Wehda / Mecca
+club 2: Al-Raed / Buraidah
+club 2: Al-Orobah / Sakakah
+club 2: Al-Jabalain / Ha'il
+club 2: Al-Ula / Al-Ula
+club 2: Jeddah / Jeddah
+club 2: Al-Bukiryah / Al Bukayriyah
+club 2: Al-Zulfi / Az Zulfi
+club 2: Al-Adalah / Al-Hulaylah
+club 2: Al-Batin / Hafar Al-Batin
+club 2: Al-Jandal / Dumat al-Jandal
+club 2: Al-Anwar / Hotat Bani Tamim
+club 2: Hajer / Al-Hasa
+club 2: Al-Saqr / Buraidah
+club 2: Al-Jeel / Al-Hasa
+club feeder: Al-Tai / Ha'il
+club feeder: Al-Arabi / Unaizah
+club feeder: Ohod / Medina
+club feeder: Al-Nahda / Dammam
+club feeder: Al-Shoulla / Al-Kharj
+club feeder: Al-Ain / Al Bahah
+club feeder: Al-Qaisumah / Qaisumah
+club feeder: Al-Safa / Safwa
+club feeder: Al-Kawkab / Al-Kharj
+club feeder: Al-Hejaz / Al-Jubail
 
 country CHN
 league 1: Chinese Super League
 league 2: China League One
 cup cup: Chinese FA Cup
+club 1: Shanghai Port / Shanghai
+club 1: Shanghai Shenhua / Shanghai
+club 1: Chengdu Rongcheng / Chengdu
+club 1: Beijing Guoan / Beijing
+club 1: Shandong Taishan / Jinan
+club 1: Tianjin Jinmen Tiger / Tianjin
+club 1: Zhejiang / Hangzhou
+club 1: Yunnan Yukun / Yuxi
+club 1: Qingdao West Coast / Qingdao
+club 1: Henan / Zhengzhou
+club 1: Dalian Yingbo / Dalian
+club 1: Shenzhen Peng City / Shenzhen
+club 1: Wuhan Three Towns / Wuhan
+club 1: Qingdao Hainiu / Qingdao
+club 1: Liaoning Tieren / Shenyang
+club 1: Chongqing Tonglianglong / Chongqing
+club 2: Meizhou Hakka / Wuhua
+club 2: Changchun Yatai / Changchun
+club 2: Guangdong GZ-Power / Guangzhou
+club 2: Yanbian Longding / Yanji
+club 2: Shijiazhuang Gongfu / Shijiazhuang
+club 2: Nantong Zhiyun / Rugao
+club 2: Dalian K'un City / Dalian
+club 2: Shaanxi Union / Xi'an
+club 2: Suzhou Dongwu / Suzhou
+club 2: Nanjing City / Nanjing
+club 2: Jiangxi Dingnan United / Dingnan
+club 2: Ningbo / Ningbo
+club 2: Foshan Nanshi / Foshan
+club 2: Shenzhen Juniors / Shenzhen
+club 2: Guangxi Hengchen / Nanning
+club 2: Wuxi Wugo / Wuxi
+club feeder: Shanghai Jiading Huilong / Shanghai
+club feeder: Qingdao Red Lions / Qingdao
+club feeder: Hubei Istar / Wuhan
+club feeder: Dongguan Guanlian / Dongguan
+club feeder: Xi'an Chongde Ronghai / Xi'an
+club feeder: Hunan Billows / Changsha
+club feeder: Taian Tiankuang / Tai'an
+club feeder: Langfang Glory City / Langfang
 
 country AUS
 league 1: A-League Men
+club 1: Auckland FC / Auckland
+club 1: Melbourne City / Melbourne
+club 1: Western Sydney Wanderers / Sydney
+club 1: Melbourne Victory / Melbourne
+club 1: Adelaide United / Adelaide
+club 1: Sydney FC / Sydney
+club 1: Macarthur FC / Campbelltown
+club 1: Wellington Phoenix / Wellington
+club 1: Central Coast Mariners / Gosford
+club 1: Brisbane Roar / Brisbane
+club 1: Newcastle Jets / Newcastle
+club 1: Perth Glory / Perth
 
 country QAT
 league 1: Qatar Stars League
 cup cup: Emir of Qatar Cup
+club 1: Al Sadd / Doha
+club 1: Al Duhail / Doha
+club 1: Al-Gharafa / Doha
+club 1: Al-Rayyan / Al Rayyan
+club 1: Al-Shamal / Al Shamal
+club 1: Al-Wakrah / Al Wakrah
+club 1: Qatar SC / Doha
+club 1: Al-Arabi / Doha
+club 1: Al Ahli / Doha
+club 1: Al-Sailiya / Doha
+club 1: Al Shahaniya / Al-Shahaniya
+club 1: Lusail / Lusail
+club feeder: Umm Salal / Umm Salal
+club feeder: Al-Khor / Al Khor
+club feeder: Al-Markhiya / Doha
+club feeder: Muaither / Muaither
+club feeder: Al Bidda / Doha
+club feeder: Al-Mesaimeer / Mesaimeer
 
 country UAE
 league 1: UAE Pro League
 cup cup: UAE President's Cup
+club 1: Shabab Al Ahli / Dubai
+club 1: Al Ain / Al Ain
+club 1: Al Wahda / Abu Dhabi
+club 1: Sharjah / Sharjah
+club 1: Al Jazira / Abu Dhabi
+club 1: Al Wasl / Dubai
+club 1: Al-Nasr / Dubai
+club 1: Baniyas / Abu Dhabi
+club 1: Kalba / Kalba
+club 1: Khor Fakkan / Khor Fakkan
+club 1: Ajman / Ajman
+club 1: Al Dhafra / Madinat Zayed
+club 1: Hatta / Hatta
+club 1: United / Dubai
+club feeder: Al Bataeh / Al Bataeh
+club feeder: Dibba Al Fujairah / Dibba
+club feeder: Al Urooba / Mirbah
+club feeder: Fujairah / Fujairah
+club feeder: Emirates Club / Ras Al Khaimah
+club feeder: Al Hamriyah / Al Hamriyah
+club feeder: Al Dhaid / Al Dhaid
+club feeder: Al Arabi / Umm Al Quwain
 
 country IRN
 league 1: Persian Gulf Pro League
 league 2: Azadegan League
 cup cup: Hazfi Cup
+club 1: Tractor / Tabriz
+club 1: Sepahan / Isfahan
+club 1: Persepolis / Tehran
+club 1: Esteghlal / Tehran
+club 1: Foolad / Ahvaz
+club 1: Gol Gohar / Sirjan
+club 1: Chadormalou / Ardakan
+club 1: Zob Ahan / Fooladshahr
+club 1: Malavan / Bandar-e Anzali
+club 1: Esteghlal Khuzestan / Ahvaz
+club 1: Aluminium / Arak
+club 1: Kheybar / Khorramabad
+club 1: Paykan / Tehran
+club 1: Shams Azar / Qazvin
+club 1: Mes Shahr-e Babak / Shahr-e Babak
+club 1: Fajr Sepasi / Shiraz
+club 1: Nassaji / Qaem Shahr
+club 1: Sanat Naft / Abadan
+club 2: Havadar / Tehran
+club 2: Mes Rafsanjan / Rafsanjan
+club 2: Saipa / Tehran
+club 2: Pars Jonoubi / Jam
+club 2: Mes Kerman / Kerman
+club 2: Naft M.I.S / Masjed Soleyman
+club 2: Be'sat / Kermanshah
+club 2: Niroye Zamini / Tehran
+club 2: Palayesh Naft / Bandar Abbas
+club 2: Shahin / Bandar Ameri
+club 2: Kara Gostar / Shabestar
+club 2: Naft Gachsaran / Gachsaran
+club 2: Qeshm CSC / Qeshm
+club 2: Ario / Eslamshahr
+club 2: Fard / Karaj
+club 2: Foolad B / Ahvaz
+club feeder: Machine Sazi / Tabriz
+club feeder: Damash / Rasht
+club feeder: Shahrdari Astara / Astara
+club feeder: Esteghlal Mollasani / Mollasani
+club feeder: Sepidrood / Rasht
+club feeder: Khooshe Talaee / Saveh
+club feeder: Mes Novin / Kerman
+club feeder: Shahrdari Hamedan / Hamedan
 
 country THA
 league 1: Thai League 1
 league 2: Thai League 2
 cup cup: Thai FA Cup
+club 1: Buriram United / Buriram
+club 1: Bangkok United / Pathum Thani
+club 1: BG Pathum United / Pathum Thani
+club 1: Port / Bangkok
+club 1: Ratchaburi / Ratchaburi
+club 1: Chiangrai United / Chiang Rai
+club 1: PT Prachuap / Prachuap Khiri Khan
+club 1: Uthai Thani / Uthai Thani
+club 1: Sukhothai / Sukhothai
+club 1: Lamphun Warriors / Lamphun
+club 1: Rayong / Rayong
+club 1: Chonburi / Chonburi
+club 1: Ayutthaya United / Ayutthaya
+club 1: Sisaket United / Sisaket
+club 1: Pattani / Pattani
+club 1: Rasisalai United / Rasi Salai
+club 2: Muangthong United / Nonthaburi
+club 2: Nakhon Ratchasima / Nakhon Ratchasima
+club 2: Kanchanaburi Power / Kanchanaburi
+club 2: Khonkaen United / Khon Kaen
+club 2: Police Tero / Bangkok
+club 2: Nongbua Pitchaya / Nong Bua Lamphu
+club 2: Chiangmai United / Chiang Mai
+club 2: Pattaya United / Pattaya
+club 2: Chanthaburi / Chanthaburi
+club 2: Kasetsart / Bangkok
+club 2: Nakhon Pathom United / Nakhon Pathom
+club 2: Chainat Hornbill / Chai Nat
+club 2: Phrae United / Phrae
+club 2: Mahasarakham / Maha Sarakham
+club 2: Songkhla / Songkhla
+club 2: PT Satun / Satun
+club 2: Muang Loei United / Loei
+club 2: Uttaradit / Uttaradit
+club feeder: Suphanburi / Suphanburi
+club feeder: Trat / Trat
+club feeder: Lampang / Lampang
+club feeder: Customs United / Samut Prakan
+club feeder: Samut Prakan City / Samut Prakan
+club feeder: Nakhon Si United / Nakhon Si Thammarat
+club feeder: Udon United / Udon Thani
+club feeder: Bangkok FC / Bangkok
 
 country EGY
 league 1: Egyptian Premier League
 league 2: Egyptian Second Division A
 cup cup: Egypt Cup
+club 1: Al Ahly / Cairo
+club 1: Pyramids / New Cairo
+club 1: Zamalek / Giza
+club 1: Al Masry / Port Said
+club 1: Ceramica Cleopatra / 6th of October
+club 1: ZED / Sheikh Zayed City
+club 1: Modern Sport / Cairo
+club 1: National Bank of Egypt / Giza
+club 1: Smouha / Alexandria
+club 1: Petrojet-Suez / Suez
+club 1: ENPPI-Sharkia / Cairo
+club 1: El Gouna / El Gouna
+club 1: Tala'ea El Gaish / Cairo
+club 1: Al Mokawloon Al Arab SC / Cairo
+club 1: Al Ittihad / Alexandria
+club 1: Ghazl El Mahalla / El Mahalla El Kubra
+club 1: Wadi Degla SC / Cairo
+club 1: El Qanah / Ismailia
+club 1: Abou Qir Fertilizers / Abu Qir
+club 1: Asyut Petroleum / Asyut
+club 2: Ismaily / Ismailia
+club 2: Pharco / Alexandria
+club 2: El Dakhleya / Cairo
+club 2: Haras El Hodoud / Alexandria
+club 2: Al Merreikh / Port Said
+club 2: El Sekka El Hadid / Cairo
+club 2: Aswan / Aswan
+club 2: La Viena / Cairo
+club 2: Tersana / Giza
+club 2: Kahraba Ismailia / Ismailia
+club 2: El Mansoura / Mansoura
+club 2: Baladiyat El Mahalla / El Mahalla El Kubra
+club 2: Proxy / Cairo
+club 2: Al Olympi / Alexandria
+club 2: Raya / Cairo
+club 2: Misr Lel Makkasa / Faiyum
+club 2: Tanta / Tanta
+club 2: El Montaser / Cairo
+club 2: Maleyat Kafr El Zayat / Kafr El Zayat
+club 2: Dikernis / Dikirnis
+club feeder: El Shams / Cairo
+club feeder: Gomhoriat Shebin / Shebin El Kom
+club feeder: Sohag / Sohag
+club feeder: Beni Suef / Beni Suef
+club feeder: Al Nasr / Cairo
+club feeder: Telephonat Beni Suef / Beni Suef
+club feeder: Al Hilal Matrouh / Mersa Matruh
+club feeder: Damietta / Damietta
+club feeder: Kafr El Sheikh / Kafr El Sheikh
+club feeder: Minya / Minya
 
 country RSA
 league 1: Premiership
 league 2: Motsepe Foundation Championship
 cup cup: Nedbank Cup
+club 1: Mamelodi Sundowns / Pretoria
+club 1: Orlando Pirates / Johannesburg
+club 1: Kaizer Chiefs / Johannesburg
+club 1: Sekhukhune United / Polokwane
+club 1: Stellenbosch / Stellenbosch
+club 1: AmaZulu / Durban
+club 1: Polokwane City / Polokwane
+club 1: TS Galaxy / Mbombela
+club 1: Durban City / Durban
+club 1: Golden Arrows / Durban
+club 1: Siwelele / Bloemfontein
+club 1: Chippa United / Gqeberha
+club 1: Richards Bay / Richards Bay
+club 1: Marumo Gallants / Bloemfontein
+club 1: Milford / Richards Bay
+club 1: Kruger United / KaNyamazane
+club 2: Magesi / Polokwane
+club 2: Orbit College / Rustenburg
+club 2: Cape Town City / Cape Town
+club 2: Casric Stars / Bushbuckridge
+club 2: Hungry Lions / Postmasburg
+club 2: JDR Stars / Pretoria
+club 2: Leruma United / Pretoria
+club 2: Baroka / Polokwane
+club 2: Highbury / Bloemfontein
+club 2: Upington City / Upington
+club 2: University of Pretoria / Pretoria
+club 2: Pretoria Callies / Pretoria
+club 2: Black Leopards / Thohoyandou
+club 2: Venda / Thohoyandou
+club 2: Gomora United / Johannesburg
+club 2: Sibanye Golden Stars / Carletonville
+club feeder: Royal AM / Pietermaritzburg
+club feeder: Free State Stars / Bethlehem
+club feeder: Moroka Swallows / Johannesburg
+club feeder: Bloemfontein Celtic / Bloemfontein
+club feeder: Platinum Stars / Rustenburg
+club feeder: Jomo Cosmos / Johannesburg
+club feeder: Mpumalanga Black Aces / Mbombela
+club feeder: Santos / Cape Town
 
 country MAR
 league 1: Botola Pro
 league 2: Botola Pro 2
 cup cup: Throne Cup
+club 1: RS Berkane / Berkane
+club 1: AS FAR / Rabat
+club 1: Wydad AC / Casablanca
+club 1: Raja CA / Casablanca
+club 1: FUS Rabat / Rabat
+club 1: MAS Fez / Fez
+club 1: COD Meknès / Meknes
+club 1: IR Tanger / Tangier
+club 1: MA Tétouan / Tetouan
+club 1: DH Jadida / El Jadida
+club 1: HUS Agadir / Agadir
+club 1: UTS Rabat / Rabat
+club 1: RCA Zemamra / Zemamra
+club 1: KAC Marrakech / Marrakech
+club 1: US Amal Tiznit / Tiznit
+club 1: WS Témara / Temara
+club 2: Olympic Safi / Safi
+club 2: Union Yacoub El Mansour / Rabat
+club 2: Chabab Mohammédia / Mohammedia
+club 2: Kawkab Marrakech / Marrakech
+club 2: Mouloudia Oujda / Oujda
+club 2: Ittihad Khemisset / Khemisset
+club 2: Raja Beni Mellal / Beni Mellal
+club 2: Olympique Khouribga / Khouribga
+club 2: Rapide Oued Zem / Oued Zem
+club 2: Chabab Atlas Khénifra / Khenifra
+club 2: Stade Marocain / Rabat
+club 2: Wydad Fès / Fez
+club 2: Racing Casablanca / Casablanca
+club 2: Jeunesse Soualem / Soualem
+club 2: KAC Kénitra / Kenitra
+club 2: Olympique Dcheira / Dcheira El Jihadia
+club feeder: Chabab Rif Al Hoceima / Al Hoceima
+club feeder: Ittihad Sidi Kacem / Sidi Kacem
+club feeder: Union Touarga / Rabat
+club feeder: Chabab Ben Guerir / Ben Guerir
+club feeder: Tihad Athletic Sport / Casablanca
+club feeder: Najm Anza / Agadir
+club feeder: Hilal Tarrast / Inezgane
+club feeder: Raja Agadir / Agadir
 
 country TUN
 league 1: Ligue Professionnelle 1
 cup cup: Tunisian Cup
+club 1: Espérance de Tunis / Tunis
+club 1: Étoile du Sahel / Sousse
+club 1: Club Africain / Tunis
+club 1: CS Sfaxien / Sfax
+club 1: US Monastir / Monastir
+club 1: Stade Tunisien / Tunis
+club 1: US Ben Guerdane / Ben Guerdane
+club 1: CA Bizertin / Bizerte
+club 1: Olympique Béja / Béja
+club 1: AS Marsa / La Marsa
+club 1: ES Zarzis / Zarzis
+club 1: JS El Omrane / Tunis
+club 1: ES Métlaoui / Métlaoui
+club 1: CS Hammam-Lif / Hammam-Lif
+club 1: ES Hammam Sousse / Hammam Sousse
+club 1: PS Sakiet Eddaïer / Sakiet Eddaïer
+club feeder: US Tataouine / Tataouine
+club feeder: AS Soliman / Soliman
+club feeder: EGS Gafsa / Gafsa
+club feeder: JS Kairouan / Kairouan
+club feeder: Stade Gabèsien / Gabès
+club feeder: AS Gabès / Gabès
+club feeder: CS Chebba / Chebba
+club feeder: Olympique Sidi Bouzid / Sidi Bouzid
+club feeder: CS Korba / Korba
+club feeder: AS Kasserine / Kasserine
 
 country ALG
 league 1: Ligue Professionnelle 1
 cup cup: Algerian Cup
+club 1: MC Alger / Algiers
+club 1: CR Belouizdad / Algiers
+club 1: JS Kabylie / Tizi Ouzou
+club 1: USM Alger / Algiers
+club 1: CS Constantine / Constantine
+club 1: ES Sétif / Sétif
+club 1: MC Oran / Oran
+club 1: Olympique Akbou / Akbou
+club 1: ASO Chlef / Chlef
+club 1: JS Saoura / Béchar
+club 1: MB Rouissat / Rouissat
+club 1: US Biskra / Biskra
+club 1: USM Khenchela / Khenchela
+club 1: ES Ben Aknoun / Algiers
+club 1: CR Témouchent / Aïn Témouchent
+club 1: JS El Biar / El Biar
+club feeder: Paradou AC / Algiers
+club feeder: NC Magra / Magra
+club feeder: MC El Bayadh / El Bayadh
+club feeder: USM Annaba / Annaba
+club feeder: RC Kouba / Algiers
+club feeder: MC Saïda / Saïda
+club feeder: NA Hussein Dey / Algiers
+club feeder: CA Batna / Batna
+club feeder: JSM Béjaïa / Béjaïa
+club feeder: USM Bel Abbès / Sidi Bel Abbès
 
 country NGA
 league 1: Nigeria Premier Football League
 cup cup: President Federation Cup
+club 1: Rivers United / Port Harcourt
+club 1: Enyimba / Aba
+club 1: Enugu Rangers / Enugu
+club 1: Ranchers Bees / Kaduna
+club 1: Kano Pillars / Kano
+club 1: Shooting Stars / Ibadan
+club 1: Ikorodu City / Ikorodu
+club 1: Plateau United / Jos
+club 1: Abia Warriors / Umuahia
+club 1: Bendel Insurance / Benin City
+club 1: Kwara United / Ilorin
+club 1: Nasarawa United / Lafia
+club 1: Niger Tornadoes / Minna
+club 1: Katsina United / Katsina
+club 1: Barau / Dambatta
+club 1: Warri Wolves / Warri
+club 1: Doma United / Gombe
+club 1: Kun Khalifat / Owerri
+club 1: Inter Lagos / Lagos
+club 1: Sporting Lagos / Lagos
+club feeder: Remo Stars / Ikenne
+club feeder: Heartland / Owerri
+club feeder: Lobi Stars / Makurdi
+club feeder: Akwa United / Uyo
+club feeder: Sunshine Stars / Akure
+club feeder: El-Kanemi Warriors / Maiduguri
+club feeder: Wikki Tourists / Bauchi
+club feeder: Gombe United / Gombe
+club feeder: Bayelsa United / Yenagoa
+club feeder: Kogi United / Lokoja
+club feeder: Abakaliki / Abakaliki
+club feeder: Beyond Limits / Ikenne
 
 country BIH
 league 1: Premijer Liga BiH
 cup cup: Kup Bosne i Hercegovine
+club 1: Zrinjski Mostar / Mostar
+club 1: Borac Banja Luka / Banja Luka
+club 1: Sarajevo / Sarajevo
+club 1: Željezničar / Sarajevo
+club 1: Velež Mostar / Mostar
+club 1: Široki Brijeg / Široki Brijeg
+club 1: Sloga Doboj / Doboj
+club 1: Posušje / Posušje
+club 1: Radnik Bijeljina / Bijeljina
+club 1: Rudar Prijedor / Prijedor
+club 1: GOŠK Gabela / Gabela
+club 1: Tuzla City / Tuzla
+club feeder: Sloboda Tuzla / Tuzla
+club feeder: Igman Konjic / Konjic
+club feeder: Zvijezda 09 / Bijeljina
+club feeder: Čelik Zenica / Zenica
+club feeder: Travnik / Travnik
+club feeder: Leotar / Trebinje
 
 country ALB
 league 1: Kategoria Superiore
 cup cup: Kupa e Shqipërisë
+club 1: Egnatia / Rrogozhinë
+club 1: Vllaznia / Shkodër
+club 1: Partizani / Tirana
+club 1: Dinamo City / Tirana
+club 1: Tirana / Tirana
+club 1: Elbasani / Elbasan
+club 1: Teuta / Durrës
+club 1: Bylis / Ballsh
+club 1: Flamurtari / Vlorë
+club 1: Vora / Vorë
+club feeder: Laçi / Laç
+club feeder: Skënderbeu / Korçë
+club feeder: Kukësi / Kukës
+club feeder: Besa / Kavajë
+club feeder: Apolonia / Fier
+club feeder: Erzeni / Shijak
 
 country KOS
 league 1: Superliga e Kosovës
 cup cup: Kupa e Kosovës
+club 1: Drita / Gjilan
+club 1: Ballkani / Suva Reka
+club 1: Prishtina / Pristina
+club 1: Llapi / Podujevo
+club 1: Malisheva / Malisheva
+club 1: Dukagjini / Klina
+club 1: Gjilani / Gjilan
+club 1: Ferizaj / Ferizaj
+club 1: Prishtina e Re / Pristina
+club 1: Feronikeli 74 / Drenas
+club feeder: Trepça '89 / Mitrovica
+club feeder: Liria / Prizren
+club feeder: Drenica / Skenderaj
+club feeder: Vushtrria / Vushtrri
+club feeder: Besa Pejë / Peja
+club feeder: Flamurtari / Pristina
 
 country MKD
 league 1: Macedonian First Football League
 cup cup: Macedonian Football Cup
+club 1: Shkendija / Tetovo
+club 1: Struga / Struga
+club 1: Vardar / Skopje
+club 1: Shkupi / Skopje
+club 1: Rabotnički / Skopje
+club 1: Sileks / Kratovo
+club 1: Bashkimi / Kumanovo
+club 1: Tikvesh / Kavadarci
+club 1: Makedonija GP / Skopje
+club 1: Pelister / Bitola
+club 1: Arsimi / Chegrane
+club 1: Voska Sport / Ohrid
+club feeder: Pobeda / Prilep
+club feeder: Bregalnica Štip / Štip
+club feeder: Belasica / Strumica
+club feeder: Gostivar / Gostivar
+club feeder: Akademija Pandev / Strumica
+club feeder: Teteks / Tetovo
 
 country MNE
 league 1: Montenegrin First League
 cup cup: Montenegrin Cup
+club 1: Budućnost / Podgorica
+club 1: Dečić / Tuzi
+club 1: Petrovac / Petrovac
+club 1: Sutjeska / Nikšić
+club 1: Mornar / Bar
+club 1: Jezero / Plav
+club 1: Bokelj / Kotor
+club 1: Arsenal Tivat / Tivat
+club 1: Mladost DG / Podgorica
+club 1: Jedinstvo / Bijelo Polje
+club feeder: Zeta / Golubovci
+club feeder: Rudar Pljevlja / Pljevlja
+club feeder: Iskra / Danilovgrad
+club feeder: Grbalj / Radanovići
+club feeder: Lovćen / Cetinje
+club feeder: OFK Titograd / Podgorica
 
 country GEO
 league 1: Erovnuli Liga
 cup cup: David Kipiani Cup
+club 1: Iberia 1999 / Tbilisi
+club 1: Dila Gori / Gori
+club 1: Torpedo Kutaisi / Kutaisi
+club 1: Dinamo Tbilisi / Tbilisi
+club 1: Dinamo Batumi / Batumi
+club 1: Spaeri / Tbilisi
+club 1: Kolkheti-1913 / Poti
+club 1: Gagra / Tbilisi
+club 1: Samgurali / Tskaltubo
+club 1: Telavi / Telavi
+club feeder: Saburtalo / Tbilisi
+club feeder: Locomotive Tbilisi / Tbilisi
+club feeder: Merani Martvili / Martvili
+club feeder: Samtredia / Samtredia
+club feeder: WIT Georgia / Tbilisi
+club feeder: Rustavi / Rustavi
 
 country ARM
 league 1: Armenian Premier League
 cup cup: Armenian Cup
+club 1: Noah / Yerevan
+club 1: Pyunik / Yerevan
+club 1: Ararat-Armenia / Yerevan
+club 1: Alashkert / Yerevan
+club 1: Urartu / Yerevan
+club 1: Ararat Yerevan / Yerevan
+club 1: Van / Charentsavan
+club 1: Shirak / Gyumri
+club 1: Gandzasar Kapan / Kapan
+club 1: BKMA Yerevan / Yerevan
+club feeder: West Armenia / Yerevan
+club feeder: Lernayin Artsakh / Yerevan
+club feeder: Andranik / Yerevan
+club feeder: Syunik / Kapan
+club feeder: Mika / Ashtarak
+club feeder: Banants / Yerevan
 
 country AZE
 league 1: Azerbaijan Premier League
 cup cup: Azerbaijan Cup
+club 1: Qarabağ / Baku
+club 1: Sabah / Baku
+club 1: Neftçi / Baku
+club 1: Zira / Baku
+club 1: Turan Tovuz / Tovuz
+club 1: Araz-Naxçıvan / Nakhchivan
+club 1: Sumgayit / Sumgayit
+club 1: Kapaz / Ganja
+club 1: Shamakhi / Shamakhi
+club 1: Gabala / Gabala
+club 1: Imishli / Imishli
+club 1: Karvan / Yevlakh
+club feeder: Mingachevir / Mingachevir
+club feeder: Shafa / Baku
+club feeder: Sabail / Baku
+club feeder: Difai Agsu / Agsu
+club feeder: Zaqatala / Zaqatala
+club feeder: Qaradağ Lökbatan / Lökbatan
 
 country KAZ
 league 1: Kazakhstan Premier League
 cup cup: Kazakhstan Cup
+club 1: Kairat / Almaty
+club 1: Astana / Astana
+club 1: Tobol / Kostanay
+club 1: Aktobe / Aktobe
+club 1: Ordabasy / Shymkent
+club 1: Elimai / Semey
+club 1: Shakhter / Karagandy
+club 1: Zhenis / Astana
+club 1: Okzhetpes / Kokshetau
+club 1: Atyrau / Atyrau
+club 1: Kaisar / Kyzylorda
+club 1: Zhetysu / Taldykorgan
+club 1: Kyzylzhar / Petropavl
+club 1: Ulytau / Zhezkazgan
+club 1: Altai / Oskemen
+club 1: Turan / Turkistan
+club feeder: Taraz / Taraz
+club feeder: Ekibastuz / Ekibastuz
+club feeder: Kaspiy / Aktau
+club feeder: Akzhayik / Oral
+club feeder: Irtysh / Pavlodar
+club feeder: Arys / Arys
 
 country BLR
 league 1: Belarusian Premier League
 cup cup: Belarusian Cup
+club 1: Dinamo Minsk / Minsk
+club 1: BATE Borisov / Barysaw
+club 1: Neman Grodno / Grodno
+club 1: Torpedo-BelAZ / Zhodino
+club 1: Dinamo Brest / Brest
+club 1: Isloch / Minsk District
+club 1: Slavia Mozyr / Mozyr
+club 1: Shakhtyor Soligorsk / Salihorsk
+club 1: Gomel / Gomel
+club 1: Vitebsk / Vitebsk
+club 1: MLK Minsk / Minsk
+club 1: Arsenal Dzerzhinsk / Dzyarzhynsk
+club 1: Naftan Novopolotsk / Novopolotsk
+club 1: Slutsk / Slutsk
+club 1: Smorgon / Smarhon
+club 1: Belshina Bobruisk / Babruysk
+club feeder: Dnepr Mogilev / Mogilev
+club feeder: Minsk / Minsk
+club feeder: Lida / Lida
+club feeder: Molodechno / Maladzyechna
+club feeder: Volna Pinsk / Pinsk
+club feeder: Baranovichi / Baranavichy
 
 country MDA
 league 1: Super Liga
 cup cup: Moldovan Cup
+club 1: Sheriff Tiraspol / Tiraspol
+club 1: Petrocub Hîncești / Hîncești
+club 1: Milsami Orhei / Orhei
+club 1: Zimbru Chișinău / Chișinău
+club 1: Dacia Buiucani / Chișinău
+club 1: Spartanii Sportul / Selemet
+club 1: Florești / Florești
+club 1: Real Succes / Chișinău
+club feeder: Bălți / Bălți
+club feeder: Dinamo-Auto / Tiraspol
+club feeder: Sparta Chișinău / Chișinău
+club feeder: Victoria Bardar / Bardar
+club feeder: Iskra Rîbnița / Rîbnița
+club feeder: Tighina / Bender
 
 country LVA
 league 1: Virslīga
 cup cup: Latvian Football Cup
+club 1: Riga FC / Riga
+club 1: RFS / Riga
+club 1: Auda / Ķekava
+club 1: Liepāja / Liepāja
+club 1: Valmiera / Valmiera
+club 1: Jelgava / Jelgava
+club 1: Super Nova / Riga
+club 1: Tukums 2000 / Tukums
+club 1: Grobiņa / Grobiņa
+club 1: Daugavpils / Daugavpils
+club feeder: Metta / Riga
+club feeder: Ogre United / Ogre
+club feeder: Leevon PPK / Saldus
+club feeder: Rēzekne / Rēzekne
+club feeder: Smiltene / Smiltene
+club feeder: JDFS Alberts / Riga
 
 country LTU
 league 1: A Lyga
 cup cup: Lithuanian Football Cup
+club 1: Žalgiris / Vilnius
+club 1: Kauno Žalgiris / Kaunas
+club 1: Hegelmann / Kaunas
+club 1: Sūduva / Marijampolė
+club 1: Panevėžys / Panevėžys
+club 1: Banga / Gargždai
+club 1: Dainava / Alytus
+club 1: Riteriai / Vilnius
+club 1: Šiauliai / Šiauliai
+club 1: TransINVEST / Vilnius
+club feeder: Džiugas / Telšiai
+club feeder: Jonava / Jonava
+club feeder: Ekranas / Panevėžys
+club feeder: Neptūnas / Klaipėda
+club feeder: Atlantas / Klaipėda
+club feeder: Minija / Kretinga
 
 country EST
 league 1: Meistriliiga
 cup cup: Estonian Cup
+club 1: Levadia / Tallinn
+club 1: Flora / Tallinn
+club 1: Paide Linnameeskond / Paide
+club 1: Nõmme Kalju / Tallinn
+club 1: Narva Trans / Narva
+club 1: Kuressaare / Kuressaare
+club 1: Tammeka / Tartu
+club 1: Harju JK Laagri / Laagri
+club 1: Vaprus / Pärnu
+club 1: Kalev / Tallinn
+club feeder: Nõmme United / Tallinn
+club feeder: Tulevik / Viljandi
+club feeder: Welco / Tartu
+club feeder: Legion / Tallinn
+club feeder: Pärnu JK / Pärnu
+club feeder: Elva / Elva
 
 country LUX
 league 1: BGL Ligue
 cup cup: Luxembourg Cup
+club 1: Differdange 03 / Differdange
+club 1: Progrès Niederkorn / Niederkorn
+club 1: Swift Hesperange / Hesperange
+club 1: F91 Dudelange / Dudelange
+club 1: Racing Union / Luxembourg City
+club 1: Union Titus Pétange / Pétange
+club 1: UNA Strassen / Strassen
+club 1: Jeunesse Esch / Esch-sur-Alzette
+club 1: Victoria Rosport / Rosport
+club 1: Mondorf-les-Bains / Mondorf-les-Bains
+club 1: Fola Esch / Esch-sur-Alzette
+club 1: Hostert / Hostert
+club 1: Marisca Mersch / Mersch
+club 1: Rodange 91 / Rodange
+club 1: Wiltz 71 / Wiltz
+club 1: Mamer 32 / Mamer
+club feeder: Etzella Ettelbruck / Ettelbruck
+club feeder: Käerjeng 97 / Bascharage
+club feeder: Bettembourg / Bettembourg
+club feeder: US Esch / Esch-sur-Alzette
+club feeder: Schifflange 95 / Schifflange
+club feeder: Rumelange / Rumelange
 
 country MLT
 league 1: Maltese Premier League
 cup cup: Maltese FA Trophy
+club 1: Hamrun Spartans / Ħamrun
+club 1: Floriana / Floriana
+club 1: Birkirkara / Birkirkara
+club 1: Ħibernians / Paola
+club 1: Marsaxlokk / Marsaxlokk
+club 1: Sliema Wanderers / Sliema
+club 1: Valletta / Valletta
+club 1: Gżira United / Gżira
+club 1: Mosta / Mosta
+club 1: Naxxar Lions / Naxxar
+club 1: Żabbar St. Patrick / Żabbar
+club 1: Tarxien Rainbows / Tarxien
+club feeder: Balzan / Balzan
+club feeder: Gudja United / Gudja
+club feeder: Melita / St. Julian's
+club feeder: Pietà Hotspurs / Pietà
+club feeder: Zejtun Corinthians / Żejtun
+club feeder: Santa Lucia / Santa Luċija
 
 country FRO
 league 1: Betri deildin
 cup cup: Faroe Islands Cup
+club 1: KÍ Klaksvík / Klaksvík
+club 1: Víkingur Gøta / Norðragøta
+club 1: HB Tórshavn / Tórshavn
+club 1: B36 Tórshavn / Tórshavn
+club 1: NSÍ Runavík / Runavík
+club 1: EB/Streymur / Eiði
+club 1: 07 Vestur / Sørvágur
+club 1: B68 Toftir / Toftir
+club 1: TB Tvøroyri / Tvøroyri
+club 1: AB Argir / Argir
+club feeder: ÍF Fuglafjørður / Fuglafjørður
+club feeder: Skála ÍF / Skála
+club feeder: Suðuroy / Vágur
+club feeder: FC Hoyvík / Hoyvík
 
 country AND
 league 1: Primera Divisió
 cup cup: Copa Constitució
-
+club 1: Inter Club d'Escaldes / Escaldes-Engordany
+club 1: Atlètic Club d'Escaldes / Escaldes-Engordany
+club 1: UE Santa Coloma / Santa Coloma
+club 1: FC Santa Coloma / Santa Coloma
+club 1: Pas de la Casa / Encamp
+club 1: Ordino / Ordino
+club 1: Penya Encarnada / Andorra la Vella
+club 1: Esperança d'Andorra / Andorra la Vella
+club feeder: Carroi / Andorra la Vella
+club feeder: Engordany / Escaldes-Engordany
+club feeder: La Massana / La Massana
+club feeder: Rànger's / Andorra la Vella
 
 country COL
 league 1: Liga BetPlay DIMAYOR
 league 2: Torneo BetPlay DIMAYOR
 cup cup: Copa BetPlay DIMAYOR
+club 1: Atlético Nacional / Medellín
+club 1: Junior / Barranquilla
+club 1: Independiente Santa Fe / Bogotá
+club 1: América de Cali / Cali
+club 1: Millonarios / Bogotá
+club 1: Deportes Tolima / Ibagué
+club 1: Independiente Medellín / Medellín
+club 1: Atlético Bucaramanga / Bucaramanga
+club 1: Once Caldas / Manizales
+club 1: Deportivo Cali / Cali
+club 1: Deportivo Pasto / Pasto
+club 1: Fortaleza CEIF / Bogotá
+club 1: Águilas Doradas / Rionegro
+club 1: Deportivo Pereira / Pereira
+club 1: Alianza FC / Valledupar
+club 1: Llaneros / Villavicencio
+club 1: Boyacá Chicó / Tunja
+club 1: Internacional de Bogotá / Bogotá
+club 1: Cúcuta Deportivo / Cúcuta
+club 1: Jaguares de Córdoba / Montería
+club 2: Envigado / Envigado
+club 2: Unión Magdalena / Santa Marta
+club 2: Atlético Huila / Neiva
+club 2: Real Cartagena / Cartagena
+club 2: Deportes Quindío / Armenia
+club 2: Patriotas Boyacá / Tunja
+club 2: Orsomarso / Palmira
+club 2: Tigres FC / Bogotá
+club 2: Leones FC / Itagüí
+club 2: Barranquilla FC / Barranquilla
+club 2: Real Santander / Piedecuesta
+club 2: Bogotá FC / Bogotá
+club 2: Atlético FC / Cali
+club 2: Real Cundinamarca / Bogotá
+club 2: Internacional de Palmira / Palmira
+club 2: Cortuluá / Tuluá
 
 country CHI
 league 1: Liga de Primera
 league 2: Liga de Ascenso
 cup cup: Copa Chile
+club 1: Coquimbo Unido / Coquimbo
+club 1: Universidad Católica / Santiago
+club 1: Universidad de Chile / Santiago
+club 1: Colo-Colo / Santiago
+club 1: O'Higgins / Rancagua
+club 1: Palestino / Santiago
+club 1: Audax Italiano / Santiago
+club 1: Huachipato / Talcahuano
+club 1: Cobresal / El Salvador
+club 1: Everton / Viña del Mar
+club 1: Ñublense / Chillán
+club 1: Unión La Calera / La Calera
+club 1: Deportes La Serena / La Serena
+club 1: Deportes Limache / Limache
+club 1: Universidad de Concepción / Concepción
+club 1: Deportes Concepción / Concepción
+club 2: Unión Española / Santiago
+club 2: Deportes Iquique / Iquique
+club 2: Cobreloa / Calama
+club 2: Deportes Temuco / Temuco
+club 2: Santiago Wanderers / Valparaíso
+club 2: Deportes Antofagasta / Antofagasta
+club 2: Rangers / Talca
+club 2: Deportes Copiapó / Copiapó
+club 2: Magallanes / San Bernardo
+club 2: San Marcos de Arica / Arica
+club 2: Curicó Unido / Curicó
+club 2: Deportes Santa Cruz / Santa Cruz
+club 2: San Luis / Quillota
+club 2: Unión San Felipe / San Felipe
+club 2: Deportes Recoleta / Santiago
+club 2: Deportes Puerto Montt / Puerto Montt
+club feeder: Santiago Morning / Santiago
+club feeder: Deportes Melipilla / Melipilla
+club feeder: Barnechea / Santiago
+club feeder: Deportes Valdivia / Valdivia
+club feeder: Provincial Osorno / Osorno
+club feeder: Deportes Rengo / Rengo
+club feeder: Trasandino / Los Andes
+club feeder: General Velásquez / San Vicente de Tagua Tagua
 
 country URU
 league 1: Liga AUF Uruguaya
 league 2: Segunda División Profesional
 cup cup: Copa AUF Uruguay
+club 1: Nacional / Montevideo
+club 1: Peñarol / Montevideo
+club 1: Liverpool / Montevideo
+club 1: Defensor Sporting / Montevideo
+club 1: Racing / Montevideo
+club 1: Boston River / Florida
+club 1: Danubio / Montevideo
+club 1: Cerro Largo / Melo
+club 1: Montevideo Wanderers / Montevideo
+club 1: Juventud / Las Piedras
+club 1: Progreso / Montevideo
+club 1: Montevideo City Torque / Montevideo
+club 1: Cerro / Montevideo
+club 1: Deportivo Maldonado / Maldonado
+club 1: Central Español / Montevideo
+club 1: Albion / Montevideo
+club 2: River Plate / Montevideo
+club 2: Plaza Colonia / Colonia del Sacramento
+club 2: Miramar Misiones / Montevideo
+club 2: Fénix / Montevideo
+club 2: Rampla Juniors / Montevideo
+club 2: Rentistas / Montevideo
+club 2: Atenas / San Carlos
+club 2: Tacuarembó / Tacuarembó
+club 2: Uruguay Montevideo / Montevideo
+club 2: Colón / Montevideo
+club 2: Oriental / La Paz
+club 2: Sud América / Montevideo
+club 2: Villa Española / Montevideo
+club 2: La Luz / Montevideo
+club feeder: Basáñez / Montevideo
+club feeder: Huracán Buceo / Montevideo
+club feeder: Cooper / Montevideo
+club feeder: Villa Teresa / Montevideo
+club feeder: Bella Vista / Montevideo
+club feeder: Platense / Montevideo
 
 country PAR
 league 1: Primera División (Copa de Primera)
 league 2: División Intermedia
 cup cup: Copa Paraguay
+club 1: Olimpia / Asunción
+club 1: Cerro Porteño / Asunción
+club 1: Libertad / Asunción
+club 1: Guaraní / Asunción
+club 1: Nacional / Asunción
+club 1: Sportivo Luqueño / Luque
+club 1: Sportivo Trinidense / Asunción
+club 1: Sportivo Ameliano / Asunción
+club 1: General Caballero JLM / Juan León Mallorquín
+club 1: Recoleta / Asunción
+club 1: 2 de Mayo / Pedro Juan Caballero
+club 1: Rubio Ñu / Asunción
+club 2: Tacuary / Asunción
+club 2: Sportivo San Lorenzo / San Lorenzo
+club 2: Resistencia / Asunción
+club 2: Sol de América / Villa Elisa
+club 2: 12 de Octubre / Itauguá
+club 2: Independiente FBC / Asunción
+club 2: Deportivo Capiatá / Capiatá
+club 2: Fernando de la Mora / Fernando de la Mora
+club 2: General Díaz / Luque
+club 2: Atlético Colegiales / Lambaré
+club 2: River Plate / Asunción
+club 2: Guaireña / Villarrica
+club 2: Deportivo Santaní / San Estanislao
+club 2: Silvio Pettirossi / Asunción
+club 2: Sportivo Carapeguá / Carapeguá
+club 2: Deportivo Caaguazú / Caaguazú
+club feeder: Martín Ledesma / Capiatá
+club feeder: Atlético Tembetary / Ypané
+club feeder: Benjamín Aceval / Benjamín Aceval
+club feeder: Cristóbal Colón / Ñemby
+club feeder: Pastoreo / Pastoreo
+club feeder: Encarnación FC / Encarnación
 
 country PER
 league 1: Liga 1
 league 2: Liga 2
+club 1: Universitario / Lima
+club 1: Cusco FC / Cusco
+club 1: Sporting Cristal / Lima
+club 1: Alianza Lima / Lima
+club 1: Cienciano / Cusco
+club 1: Melgar / Arequipa
+club 1: Deportivo Garcilaso / Cusco
+club 1: Sport Huancayo / Huancayo
+club 1: Alianza Atlético / Sullana
+club 1: Los Chankas / Andahuaylas
+club 1: ADT / Tarma
+club 1: Atlético Grau / Piura
+club 1: Juan Pablo II College / Chongoyape
+club 1: Sport Boys / Callao
+club 1: Comerciantes Unidos / Cutervo
+club 1: UTC / Cajamarca
+club 1: FC Cajamarca / Cajamarca
+club 1: Deportivo Moquegua / Moquegua
+club 2: Ayacucho FC / Ayacucho
+club 2: Alianza Universidad / Huánuco
+club 2: Carlos A. Mannucci / Trujillo
+club 2: Universidad San Martín / Lima
+club 2: Unión Comercio / Nueva Cajamarca
+club 2: Deportivo Binacional / Juliaca
+club 2: Cultural Santa Rosa / Andahuaylas
+club 2: Santos FC / Nasca
+club 2: Pirata FC / Olmos
+club 2: Juan Aurich / Chiclayo
+club 2: ADA Cajabamba / Cajabamba
+club 2: Deportivo Llacuabamba / Parcoy
+club 2: Estudiantil CNI / Iquitos
+club 2: Bentín Tacna Heroica / Tacna
+club 2: Los Caimanes / Puerto Eten
+club 2: Sport Chavelines / Pacasmayo
+club feeder: Coronel Bolognesi / Tacna
+club feeder: León de Huánuco / Huánuco
+club feeder: Deportivo Municipal / Lima
+club feeder: Unión Huaral / Huaral
+club feeder: Sport Rosario / Huaraz
+club feeder: Deportivo Coopsol / Lima
 
 country ECU
 league 1: LigaPro Serie A
 league 2: LigaPro Serie B
 cup cup: Copa Ecuador
+club 1: Independiente del Valle / Sangolquí
+club 1: LDU Quito / Quito
+club 1: Barcelona SC / Guayaquil
+club 1: Universidad Católica / Quito
+club 1: Emelec / Guayaquil
+club 1: Aucas / Quito
+club 1: Orense / Machala
+club 1: Deportivo Cuenca / Cuenca
+club 1: Macará / Ambato
+club 1: Mushuc Runa / Ambato
+club 1: Técnico Universitario / Ambato
+club 1: Libertad / Loja
+club 1: Delfín / Manta
+club 1: Manta FC / Manta
+club 1: Leones del Norte / Ibarra
+club 1: Guayaquil City / Guayaquil
+club 2: Imbabura / Ibarra
+club 2: El Nacional / Quito
+club 2: Cumbayá / Quito
+club 2: 9 de Octubre / Guayaquil
+club 2: Gualaceo / Gualaceo
+club 2: LDU Portoviejo / Portoviejo
+club 2: Vargas Torres / Esmeraldas
+club 2: Chacaritas / Pelileo
+club 2: Independiente Juniors / Sangolquí
+club 2: América de Quito / Quito
+club feeder: Deportivo Quito / Quito
+club feeder: Olmedo / Riobamba
+club feeder: Fuerza Amarilla / Machala
+club feeder: Deportivo Azogues / Azogues
+club feeder: Club Deportivo Quevedo / Quevedo
+club feeder: Búhos ULVR / Guayaquil
 
 country BOL
 league 1: División Profesional
 cup cup: Copa de la División Profesional
+club 1: Always Ready / El Alto
+club 1: Bolívar / La Paz
+club 1: The Strongest / La Paz
+club 1: Blooming / Santa Cruz de la Sierra
+club 1: Nacional Potosí / Potosí
+club 1: Oriente Petrolero / Santa Cruz de la Sierra
+club 1: San Antonio Bulo Bulo / Bulo Bulo
+club 1: Guabirá / Montero
+club 1: Real Tomayapo / Tarija
+club 1: Independiente Petrolero / Sucre
+club 1: GV San José / Oruro
+club 1: Aurora / Cochabamba
+club 1: Universitario de Vinto / Vinto
+club 1: Totora Real Oruro / Oruro
+club 1: ABB / La Paz
+club 1: Real Potosí / Potosí
+club feeder: Jorge Wilstermann / Cochabamba
+club feeder: Royal Pari / Santa Cruz de la Sierra
+club feeder: Real Santa Cruz / Santa Cruz de la Sierra
+club feeder: Destroyers / Santa Cruz de la Sierra
+club feeder: Universitario de Sucre / Sucre
+club feeder: Petrolero de Yacuiba / Yacuiba
 
 country VEN
 league 1: Liga FUTVE
 cup cup: Copa Venezuela
+club 1: Universidad Central / Caracas
+club 1: Carabobo / Valencia
+club 1: Deportivo Táchira / San Cristóbal
+club 1: Caracas FC / Caracas
+club 1: Metropolitanos / Caracas
+club 1: Deportivo La Guaira / La Guaira
+club 1: Academia Puerto Cabello / Puerto Cabello
+club 1: Monagas / Maturín
+club 1: Zamora / Barinas
+club 1: Estudiantes de Mérida / Mérida
+club 1: Rayo Zuliano / Maracaibo
+club 1: Portuguesa / Acarigua
+club 1: Titanes / Caracas
+club 1: Trujillanos / Valera
+club feeder: Anzoátegui / Puerto La Cruz
+club feeder: Yaracuyanos / San Felipe
+club feeder: Mineros de Guayana / Ciudad Guayana
+club feeder: Deportivo Lara / Barquisimeto
+club feeder: Angostura / Ciudad Bolívar
+club feeder: Hermanos Colmenárez / Barinas
 
 country CRC
 league 1: Liga de Fútbol de Primera División (Liga Promerica)
 cup cup: Copa de Costa Rica
+club 1: Herediano / Heredia
+club 1: Alajuelense / Alajuela
+club 1: Saprissa / San José
+club 1: Cartaginés / Cartago
+club 1: Puntarenas / Puntarenas
+club 1: Sporting FC / San José
+club 1: Pérez Zeledón / San Isidro de El General
+club 1: San Carlos / Ciudad Quesada
+club 1: Inter San Carlos / Ciudad Quesada
+club 1: Escorpiones de Belén / Belén
+club feeder: Liberia / Liberia
+club feeder: Guanacasteca / Nicoya
+club feeder: Santos de Guápiles / Guápiles
+club feeder: Grecia / Grecia
+club feeder: Jicaral / Jicaral
+club feeder: Limón / Limón
 
 country HON
 league 1: Liga Nacional de Fútbol Profesional de Honduras
 cup cup: Copa de Honduras
+club 1: Motagua / Tegucigalpa
+club 1: Olimpia / Tegucigalpa
+club 1: Real España / San Pedro Sula
+club 1: Marathón / San Pedro Sula
+club 1: Olancho FC / Juticalpa
+club 1: Platense / Puerto Cortés
+club 1: Génesis / Comayagua
+club 1: Lobos UPNFM / Tegucigalpa
+club 1: Victoria / La Ceiba
+club 1: Juticalpa / Juticalpa
+club 1: Atlético Independiente / Siguatepeque
+club 1: Estrella Roja / Tela
+club feeder: Vida / La Ceiba
+club feeder: Real Sociedad / Tocoa
+club feeder: Honduras Progreso / El Progreso
+club feeder: Arsenal SAO / Comayagua
+club feeder: Parrillas One / Tela
+club feeder: Real Juventud / Santa Bárbara
 
 country GUA
 league 1: Liga Nacional de Fútbol de Guatemala (Liga Bantrab)
 cup cup: Copa de Guatemala
+club 1: Municipal / Guatemala City
+club 1: Antigua GFC / Antigua Guatemala
+club 1: Deportivo Mixco / Mixco
+club 1: Comunicaciones / Guatemala City
+club 1: Xelajú / Quetzaltenango
+club 1: Cobán Imperial / Cobán
+club 1: Guastatoya / Guastatoya
+club 1: Malacateco / Malacatán
+club 1: Marquense / San Marcos
+club 1: Mictlán / Asunción Mita
+club 1: Aurora / Guatemala City
+club 1: Deportivo Zacapa / Zacapa
+club feeder: Achuapa / El Progreso
+club feeder: Suchitepéquez / Mazatenango
+club feeder: Deportivo Iztapa / Iztapa
+club feeder: Sacachispas / Chiquimula
+club feeder: Coatepeque / Coatepeque
+club feeder: Nueva Concepción / Nueva Concepción
+club feeder: Petapa / San Miguel Petapa
+club feeder: Siquinalá / Siquinalá
 
 country SLV
 league 1: Primera División de Fútbol de El Salvador (Liga GanaPlay)
+club 1: FAS / Santa Ana
+club 1: Alianza / San Salvador
+club 1: Águila / San Miguel
+club 1: Luis Ángel Firpo / Usulután
+club 1: Isidro Metapán / Metapán
+club 1: Municipal Limeño / Santa Rosa de Lima
+club 1: Once Deportivo / Ahuachapán
+club 1: Platense / Zacatecoluca
+club 1: Hércules / San Salvador
+club 1: Fuerte San Francisco / San Francisco Gotera
+club 1: Inter FA / Santa Tecla
+club 1: Cacahuatique / Ciudad Barrios
+club feeder: Atlético Balboa / La Unión
+club feeder: Zacatecoluca / Zacatecoluca
+club feeder: Dragón / San Miguel
+club feeder: Santa Tecla / Santa Tecla
+club feeder: Jocoro / Jocoro
+club feeder: Chalatenango / Chalatenango
 
 country PAN
 league 1: Liga Panameña de Fútbol (LPF)
 cup cup: Copa Panamá
+club 1: Plaza Amador / Panama City
+club 1: Alianza FC / Panama City
+club 1: Independiente / La Chorrera
+club 1: Tauro FC / Panama City
+club 1: San Francisco FC / La Chorrera
+club 1: Umecit FC / Panama City
+club 1: Veraguas United / Santiago de Veraguas
+club 1: Sporting San Miguelito / San Miguelito
+club 1: Árabe Unido / Colón
+club 1: CD Universitario / Penonomé
+club 1: Herrera FC / Chitré
+club 1: Unión Coclé / Penonomé
+club feeder: Costa del Este / Panama City
+club feeder: Atlético Chiriquí / David
+club feeder: Santa Gema / Arraiján
+club feeder: Chorrillo FC / Panama City
+club feeder: Atlético Veragüense / Santiago de Veraguas
+club feeder: Potros del Este / Panama City
 
 country JAM
 league 1: Jamaica Premier League
 cup cup: JFF Champions Cup
+club 1: Portmore United / Portmore
+club 1: Mount Pleasant / Runaway Bay
+club 1: Montego Bay United / Montego Bay
+club 1: Cavalier / Kingston
+club 1: Arnett Gardens / Kingston
+club 1: Waterhouse / Kingston
+club 1: Dunbeholden / Spanish Town
+club 1: Tivoli Gardens / Kingston
+club 1: Molynes United / Kingston
+club 1: Racing United / Spanish Town
+club 1: Chapelton Maroons / Chapelton
+club 1: Treasure Beach / Treasure Beach
+club 1: Humble Lions / Clarendon
+club 1: Tru-Juice / Kingston
+club feeder: Harbour View / Kingston
+club feeder: Spanish Town Police / Spanish Town
+club feeder: Vere United / Clarendon
+club feeder: Lennon / Clarendon
+club feeder: Faulkland / Kingston
+club feeder: Boys' Town / Kingston
 
 country CAN
 league 1: Canadian Premier League
+club 1: Forge FC / Hamilton
+club 1: Atlético Ottawa / Ottawa
+club 1: Cavalry FC / Calgary
+club 1: Vancouver FC / Langley
+club 1: Pacific FC / Langford
+club 1: HFX Wanderers / Halifax
+club 1: Inter Toronto / Toronto
+club 1: FC Supra / Laval

@@ -139,7 +139,7 @@ export const BATCH3 = [
     code: 'BUL', name: 'Bulgaria', conf: 'Europe', start: [7, 18], end: [5, 29], breaks: [[12, 14, 2, 14]],
     tiers: [
       { name: 'Parva Liga', size: 14, split: { groups: [[1, 4], [5, 8], [9, 14]], rr: [2, 2, 1], names: ['Championship group', 'European group', 'Relegation group'] }, down: 1, quality: 60, spread: 5 },
-      { name: 'Vtora Liga', size: 16, up: 1, down: 3, relWith: { source: 'pos', pairs: [[13, 2]], legs: 1 }, quality: 49, spread: 3 },
+      { name: 'Vtora Liga', size: 18, up: 1, down: 3, relWith: { source: 'pos', pairs: [[13, 2]], legs: 1 }, quality: 49, spread: 3 },
     ],
     feeder: { size: 8, quality: 43 },
     cups: [{ name: 'Bulgarian Cup', lowerHosts: true, twoLegSemis: true, final: [5, 20] }],
@@ -165,7 +165,7 @@ export const BATCH3 = [
     tiers: [
       // After 33 games: top and bottom six, five more games each. 12th goes down; 11th plays 2nd in the level below.
       { name: 'Premiership', size: 12, rr: 3, split: { groups: [[1, 6], [7, 12]], rr: [1, 1], names: ['Top six', 'Bottom six'] }, down: 1, quality: 50, spread: 4 },
-      { name: 'Championship', size: 12, rr: 3, up: 1, down: 1, relWith: { source: 'pos', pairs: [[11, 2]], legs: 2 }, quality: 42, spread: 3 },
+      { name: 'Championship', size: 16, up: 1, down: 2, relWith: { source: 'pos', pairs: [[11, 2]], legs: 2 }, quality: 42, spread: 3 },
     ],
     feeder: { size: 6, quality: 37 },
     cups: [{ name: 'Northern Irish Cup', final: [5, 2] }],
@@ -176,8 +176,8 @@ export const BATCH3 = [
   {
     code: 'WAL', name: 'Wales', conf: 'Europe', start: [8, 8], end: [4, 25],
     tiers: [
-      // After 22 games: two groups of six, home and away, keeping their points; the bottom two go down.
-      { name: 'Premier League', size: 12, split: { groups: [[1, 6], [7, 12]], rr: [2, 2], names: ['Championship conference', 'Play-off conference'] }, down: 2, quality: 46, spread: 4 },
+      // Sixteen clubs from 2026-27 (provisional format): home and away, the bottom two go down.
+      { name: 'Premier League', size: 16, down: 2, quality: 46, spread: 4 },
     ],
     feeder: { size: 12, quality: 38 },
     cups: [{ name: 'Welsh Cup', final: [5, 3] }],

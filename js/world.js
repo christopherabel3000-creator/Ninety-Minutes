@@ -11,7 +11,7 @@ import { createLite } from './lite.js';
 import { COUNTRIES } from './data/countries.js';
 const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
-export const SAVE_VERSION = 9;
+export const SAVE_VERSION = 10;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -146,6 +146,14 @@ export function migrate(world) {
     createLite(world);
     world.rng = rngState();
     world.version = 9;
+  }
+  if (world.version === 9) {
+    // League sizes brought in line with the real 2026-27 (2026) seasons: these countries start afresh.
+    seedRng(world.rng);
+    if (world.lite) for (const c of ['GRE', 'SRB', 'ROU', 'CRO', 'BUL', 'NIR', 'WAL', 'KOR', 'IRN']) delete world.lite.c[c];
+    createLite(world);
+    world.rng = rngState();
+    world.version = 10;
   }
   if (world.version === SAVE_VERSION && world.lite && COUNTRY_CODES.some(c => !world.lite.c[c])) {
     // Countries added since the save was made join the world.
