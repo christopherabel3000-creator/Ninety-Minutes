@@ -567,3 +567,75 @@ country NGA
 league 1: Nigeria Premier Football League
 cup cup: President Federation Cup
 
+country BIH
+league 1: Premijer Liga BiH
+cup cup: Kup Bosne i Hercegovine
+
+country ALB
+league 1: Kategoria Superiore
+cup cup: Kupa e Shqipërisë
+
+country KOS
+league 1: Superliga e Kosovës
+cup cup: Kupa e Kosovës
+
+country MKD
+league 1: Macedonian First Football League
+cup cup: Macedonian Football Cup
+
+country MNE
+league 1: Montenegrin First League
+cup cup: Montenegrin Cup
+
+country GEO
+league 1: Erovnuli Liga
+cup cup: David Kipiani Cup
+
+country ARM
+league 1: Armenian Premier League
+cup cup: Armenian Cup
+
+country AZE
+league 1: Azerbaijan Premier League
+cup cup: Azerbaijan Cup
+
+country KAZ
+league 1: Kazakhstan Premier League
+cup cup: Kazakhstan Cup
+
+country BLR
+league 1: Belarusian Premier League
+cup cup: Belarusian Cup
+
+country MDA
+league 1: Super Liga
+cup cup: Moldovan Cup
+
+country LVA
+league 1: Virslīga
+cup cup: Latvian Football Cup
+
+country LTU
+league 1: A Lyga
+cup cup: Lithuanian Football Cup
+
+country EST
+league 1: Meistriliiga
+cup cup: Estonian Cup
+
+country LUX
+league 1: BGL Ligue
+cup cup: Luxembourg Cup
+
+country MLT
+league 1: Maltese Premier League
+cup cup: Maltese FA Trophy
+
+country FRO
+league 1: Betri deildin
+cup cup: Faroe Islands Cup
+
+country AND
+league 1: Primera Divisió
+cup cup: Copa Constitució
+

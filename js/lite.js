@@ -351,7 +351,7 @@ export function zoneFor(L, div, pos, n, id) {
     if (tier.apcl.rel && pos === n) return 'Relegation';
     return div.t === 0 && pos === 1 && tier.apcl.annualTitle ? 'League champions' : '';
   }
-  if (tier.closed && tier.po && tier.po.champion) return pos === 1 ? 'Premiers, finals' : tier.po.seeds.includes(pos) ? 'Finals' : '';
+  if (tier.po && tier.po.champion) return pos === 1 ? 'Premiers, finals' : tier.po.seeds.includes(pos) ? 'Finals' : '';
   if (div.t === 0 && pos === 1) return 'Champions';
   if (div.t > 0 && tier.up && pos <= tier.up) return 'Promotion';
   if (tier.po && tier.po.seeds && tier.po.seeds.includes(pos)) return 'Play-offs';
@@ -769,7 +769,7 @@ function finishSeason(world, L) {
       if (d.t > 0 && tier.up) rows.slice(0, tier.up).forEach(r => { next[r.id] = d.t - 1; notes[r.id] = r.pos === 1 ? 'Champions, promoted' : 'Promoted'; });
       if (tier.down) rows.slice(rows.length - tier.down).forEach(r => { next[r.id] = d.t + 1; notes[r.id] = 'Relegated'; });
     }
-    if (rows[0] && !notes[rows[0].id]) notes[rows[0].id] = d.annual ? (tier.apcl.annualTitle ? 'League champions (overall table)' : 'Top of the overall table') : C.mls ? 'Best regular-season record' : 'Champions';
+    if (rows[0] && !notes[rows[0].id]) notes[rows[0].id] = L.ko.some(K => K.kind === 'mls' && K.t === d.t) && !C.mls ? 'Top of the table' : d.annual ? (tier.apcl.annualTitle ? 'League champions (overall table)' : 'Top of the overall table') : C.mls ? 'Best regular-season record' : 'Champions';
   }
   for (const [id, note] of Object.entries(apclDown)) { next[id] = L.clubs[id].t + 1; notes[id] = note; }
   if (C.mls) {
@@ -807,7 +807,7 @@ function finishSeason(world, L) {
   for (const { d, rows } of tables) {
     review.divisions.push({ name: d.name, t: d.t, champion: rows[0].id,
       promoted: rows.filter(r => next[r.id] < d.t).map(r => r.id), relegated: rows.filter(r => next[r.id] > d.t).map(r => r.id) });
-    if (d.t === 0 && !C.mls && d.g === 0 && (!d.annual || C.tiers[0].apcl.annualTitle)) L.clubs[rows[0].id].hon[0]++;
+    if (d.t === 0 && !C.mls && d.g === 0 && (!d.annual || C.tiers[0].apcl.annualTitle) && !L.ko.some(K => K.kind === 'mls' && K.t === 0)) L.clubs[rows[0].id].hon[0]++;
   }
   // Keep each club's points and games for the average table.
   for (const { d, rows } of tables) if (d.annual) rows.forEach(r => { const c = L.clubs[r.id]; c.pp = [...(c.pp || []), [r.pts, r.p]].slice(-3); });
