@@ -10,6 +10,9 @@ import { dist } from './geo.js';
 import { playFast } from './match.js';
 import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
 import { liteAdvance } from './lite.js';
+import { contAdvance, playContDay, nextContDay, englishContDates, dropGuests } from './continental.js';
+import { clearContClashes } from './cups.js';
+import { intlAdvance, intlBlankDays } from './national.js';
 
 // Fixture row: [day, home, away, homeGoals, awayGoals]; goals are -1 until played.
 const D = 0, H = 1, A = 2, HG = 3, AG = 4;
@@ -74,6 +77,9 @@ export function startSeason(world) {
   world.divisions = [];
   for (const c of Object.values(world.clubs)) c.str = clubStrength(world, c);
   const blank = cupBlankDays(y);
+  // No football in the top two levels on international-window weekends.
+  const iw = intlBlankDays(y);
+  for (const t of [0, 1]) blank[t] = [...(blank[t] || []), ...iw, ...iw.map(d => d + 1)];
   COUNTRY.tiers.forEach((tier, t) => {
     tier.slots.forEach((slot, s) => {
       const clubs = Object.values(world.clubs).filter(c => c.tier === t && c.slot === s).map(c => c.id);
@@ -91,6 +97,7 @@ export function startSeason(world) {
   });
   newSeasonState(world);
   setupCups(world);
+  if (world.cont) clearContClashes(world, englishContDates(world), 'European football');
   world.phase = 'season';
   world.endDay = dayNumber(y + 1, 6, 1);
   world.startDay = null;
@@ -298,6 +305,8 @@ function pendingDay(world) {
   }
   const cd = nextCupDay(world);
   if (cd !== null && cd < best) best = cd;
+  const xd = nextContDay(world);
+  if (xd !== null && xd < best && xd >= world.date) best = xd;
   return best;
 }
 
@@ -313,6 +322,7 @@ export function positionsMap(world) {
 // Time passes up to `day`: recovery, injuries healing, and a week of training for every week gone by.
 export function prepareDay(world, day) {
   if (day <= world.date) return;
+  dropGuests(world);
   passDays(world, day - world.date);
   if (world.nextWeek === undefined) world.nextWeek = world.date + 7;
   while (world.nextWeek <= day) {
@@ -323,13 +333,15 @@ export function prepareDay(world, day) {
   }
   world.date = day;
   liteAdvance(world, day);
+  contAdvance(world, day);
+  intlAdvance(world, day);
 }
 
 // Play everything on the next day that has an event. Returns a report.
 export function advanceDay(world, override = null) {
   const day = nextEventDay(world);
   prepareDay(world, day);
-  const report = { day, results: [], playoffs: [], cups: [], seasonEnded: false, seasonStarted: false };
+  const report = { day, results: [], playoffs: [], cups: [], cont: [], seasonEnded: false, seasonStarted: false };
   if (world.phase === 'offseason') {
     if (day < world.startDay) { report.windowOpened = true; return report; }
     summerDay(world);
@@ -366,6 +378,7 @@ export function advanceDay(world, override = null) {
     }
   }
   playCupsDay(world, day, override, report);
+  playContDay(world, day, override, report);
   if (day >= world.endDay && pendingDay(world) === Infinity) {
     endSeason(world, report);
     report.seasonEnded = true;

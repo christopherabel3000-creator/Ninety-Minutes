@@ -2,11 +2,38 @@
 # For your own use. Load it from the Names screen (paste it in, or choose this file).
 # The game itself only ships made-up names; this file is kept separately and is never loaded automatically.
 # Club lines are listed strongest first at each level, so they rename the game's clubs from the top down.
-# Every country is filled in: league names for every modelled level, cup names, and real clubs for every
+# Every continental and international competition is listed first (competition lines). Then every
+# country is filled in: league names for every modelled level, cup names, and real clubs for every
 # level and for the feeder pool below, in the same numbers as the game, so every club can be renamed.
 # Seasons: 2026-27 (calendar-year leagues: 2026). Where a season's clubs were not published in full, the
 # 2025-26 line-up or the strongest clubs at the level below are used. Feeder lines are clubs from the level
 # just below the lowest modelled one.
+
+# Continental and international competitions
+competition ucl: UEFA Champions League
+competition uel: UEFA Europa League
+competition uecl: UEFA Conference League
+competition usc: UEFA Super Cup
+competition lib: CONMEBOL Libertadores
+competition sud: CONMEBOL Sudamericana
+competition ccc: CONCACAF Champions Cup
+competition cac: CONCACAF Central American Cup
+competition cbc: CONCACAF Caribbean Cup
+competition acle: AFC Champions League Elite
+competition acl2: AFC Champions League Two
+competition cafcl: CAF Champions League
+competition cafcc: CAF Confederation Cup
+competition ic: FIFA Intercontinental Cup
+competition wc: FIFA World Cup
+competition wcq: FIFA World Cup qualification
+competition euro: UEFA European Championship
+competition euroq: UEFA European Championship qualifying
+competition nl: UEFA Nations League
+competition copa: Copa América
+competition gold: CONCACAF Gold Cup
+competition afcon: Africa Cup of Nations
+competition afconq: Africa Cup of Nations qualification
+competition asian: AFC Asian Cup
 
 country ENG
 league 1: Premier League

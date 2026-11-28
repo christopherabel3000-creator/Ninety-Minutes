@@ -9,11 +9,20 @@
 //   club 1: Real Madrid / Madrid      clubs at a level, strongest first; the town after / is optional
 //   club 3.1: ...                     clubs in one group of a level
 //   club feeder: ...                  clubs below the modelled levels
+//   competition ucl: Champions League a continental or international competition (no country line needed)
 // Club lines rename the clubs currently at that level (or group), strongest first, so a list fits any career,
 // best of all one that has just started.
 import { COUNTRY } from './world.js';
 import { CFG } from './lite.js';
 import { ENGLISH_CUPS, CUP_NAMES } from './cups.js';
+import { COMP_NAMES, COMP_DEFAULTS } from './continental.js';
+import { NAT_COMP_NAMES, NAT_COMP_DEFAULTS } from './national.js';
+
+// Every renamable competition key, continental then international, with what it is.
+export const COMPETITIONS = [
+  ...Object.keys(COMP_DEFAULTS).map(k => [k, COMP_DEFAULTS[k], 'club']),
+  ...Object.keys(NAT_COMP_DEFAULTS).filter(k => k !== 'friendly').map(k => [k, NAT_COMP_DEFAULTS[k], 'nation']),
+];
 
 // The game's own names, kept so renames can be undone and a different save can be loaded cleanly.
 const DEFAULTS = {
@@ -27,12 +36,16 @@ const DEFAULTS = {
 
 function store(world) {
   world.names = world.names || { leagues: {}, groups: {}, cups: {} };
+  world.names.comps = world.names.comps || {};
   return world.names;
 }
 
 // Put the save's league, group and cup names into effect.
 export function applyLabels(world) {
   const N = (world && world.names) || { leagues: {}, groups: {}, cups: {} };
+  const cn = N.comps || {};
+  for (const k of Object.keys(COMP_DEFAULTS)) COMP_NAMES[k] = cn[k] || COMP_DEFAULTS[k];
+  for (const k of Object.keys(NAT_COMP_DEFAULTS)) NAT_COMP_NAMES[k] = cn[k] || NAT_COMP_DEFAULTS[k];
   const lg = c => N.leagues[c] || {}, gp = c => N.groups[c] || {}, cp = c => N.cups[c] || {};
   COUNTRY.tiers.forEach((t, i) => { t.name = lg('ENG')[i + 1] || DEFAULTS.ENG.tiers[i]; if (t.slots && t.slots[0]) t.slots[0].name = t.name; });
   ENGLISH_CUPS.forEach((c, i) => { c.name = cp('ENG')[c.key] || DEFAULTS.ENG.cups[i]; CUP_NAMES[c.key] = c.name; });
@@ -67,6 +80,11 @@ export function renameGroup(world, code, key, name) {
   if (name && name.trim()) N.groups[code][key] = name.trim(); else delete N.groups[code][key];
   applyLabels(world);
 }
+export function renameComp(world, key, name) {
+  const N = store(world);
+  if (name && name.trim()) N.comps[key] = name.trim(); else delete N.comps[key];
+  applyLabels(world);
+}
 export function renameCup(world, code, key, name) {
   const N = store(world);
   N.cups[code] = N.cups[code] || {};
@@ -98,7 +116,8 @@ export function renameClub(club, name, town) {
 // Load a names list. Returns a short report.
 export function loadNames(world, text) {
   const N = store(world);
-  let code = null, leagues = 0, cups = 0, clubs = 0, groups = 0;
+  let code = null, leagues = 0, cups = 0, clubs = 0, groups = 0, comps = 0;
+  const known = new Set(COMPETITIONS.map(c => c[0]));
   const bad = [];
   const queues = {};
   for (const raw of text.split(/\r?\n/)) {
@@ -108,6 +127,10 @@ export function loadNames(world, text) {
     if ((m = line.match(/^country\s+([A-Za-z]{3})\b/i))) {
       code = m[1].toUpperCase();
       if (code !== COUNTRY.code && !CFG[code]) { bad.push(`unknown country ${code}`); code = null; }
+      continue;
+    }
+    if ((m = line.match(/^competition\s+(\w+)\s*:\s*(.+)$/i))) {
+      if (known.has(m[1])) { N.comps[m[1]] = m[2].trim(); comps++; } else bad.push(line.slice(0, 40));
       continue;
     }
     if (!code) continue;
@@ -130,12 +153,14 @@ export function loadNames(world, text) {
     list.slice(0, targets.length).forEach((e, i) => { renameClub(targets[i], e.name, e.town); clubs++; });
   }
   applyLabels(world);
-  return { leagues, groups, cups, clubs, bad };
+  return { leagues, groups, cups, clubs, comps, bad };
 }
 
 // The current names as a list, in the same format.
 export function exportNames(world) {
   const out = ['# Ninety Minutes names list', '# Load it from the Names screen. Club lines are strongest first at each level.'];
+  out.push('', '# Continental and international competitions');
+  for (const [k] of COMPETITIONS) out.push(`competition ${k}: ${COMP_NAMES[k] || NAT_COMP_NAMES[k]}`);
   const clubLine = (key, c) => `club ${key}: ${c.name} / ${c.dtown || c.town}`;
   out.push('', `country ${COUNTRY.code}`);
   COUNTRY.tiers.forEach((t, i) => out.push(`league ${i + 1}: ${t.name}`));
@@ -158,7 +183,7 @@ export function exportNames(world) {
 
 // Go back to the game's own names everywhere.
 export function resetNames(world) {
-  world.names = { leagues: {}, groups: {}, cups: {} };
+  world.names = { leagues: {}, groups: {}, cups: {}, comps: {} };
   const undo = c => { if (c.baseName) { c.name = c.baseName; delete c.baseName; } delete c.dtown; };
   Object.values(world.clubs).forEach(undo);
   if (world.lite) Object.values(world.lite.c).forEach(L => Object.values(L.clubs).forEach(undo));

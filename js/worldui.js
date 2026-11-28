@@ -3,7 +3,9 @@ import { COUNTRY, formatDate, shortDate, seasonLabel } from './world.js';
 import { CFG, liteTable, liteRules, liteName, liteKOText, overallDiv, salaryBudget, annualDiv, averages } from './lite.js';
 import { tieText, tieLeg } from './ko.js';
 import { roundRule, ENGLISH_CUPS } from './cups.js';
-import { loadNames, exportNames, renameLeague, renameGroup, renameCup, renameClub, resetNames, countryNames } from './names.js';
+import { loadNames, exportNames, renameLeague, renameGroup, renameCup, renameClub, renameComp, resetNames, countryNames, COMPETITIONS } from './names.js';
+import { COMP_NAMES, compName } from './continental.js';
+import { NAT_COMP_NAMES } from './national.js';
 
 let X = null;
 export function initWorldUI(ctx) { X = ctx; }
@@ -87,7 +89,7 @@ export function liteClubView(arg) {
   return `<h2>${esc(c.name)}</h2>
   <p>${esc(c.dtown || c.town)}, ${esc(C.name)}. Currently ${where}.</p>
   ${clubRenameField(code, id, c)}
-  <p>Playing strength ${Math.round(c.str)} (on the same scale as squad ratings at home). ${C.mls ? 'Cup play-off wins' : 'League titles'}: ${c.hon[0]}.${C.cups && C.cups.length ? ` Cup wins: ${c.hon[1]}.` : ''}</p>
+  <p>Playing strength ${Math.round(c.str)} (on the same scale as squad ratings at home). ${C.mls ? 'Cup play-off wins' : 'League titles'}: ${c.hon[0]}.${C.cups && C.cups.length ? ` Cup wins: ${c.hon[1]}.` : ''}${c.chon && c.chon.length ? ` Continental titles: ${c.chon.map(([l, k]) => `${compName(k)} ${l}`).join(', ')}.` : ''}</p>
   ${C.roster ? `<p>Designated Players: ${c.dp.length} of ${C.roster.dpMax}. U22 Initiative players: ${c.u22} of ${C.roster.u22Max}. Salary budget this season: ${money(salaryBudget(C, L.season))}.</p>` : ''}
   <h3>History</h3>
   ${c.hist.length ? `<table><caption>Season by season</caption><thead><tr><th scope="col">Season</th><th scope="col">Division</th><th scope="col">Finish</th><th scope="col">Points</th><th scope="col">Outcome</th></tr></thead>
@@ -213,6 +215,7 @@ export function namesView(arg) {
   });
   const cups = C ? (C.cups || []).map((c, i) => [i === 0 ? 'cup' : `cup${i + 1}`, c.name]) : ENGLISH_CUPS.map(c => [c.key, c.name]);
   cups.forEach(([k, n], i) => { fields += field('cup', k, `Cup ${i + 1}`, n); });
+  const compFields = COMPETITIONS.map(([k, def, kind]) => `<p><label for="nm-comp-${k}">${esc(def)} (${kind === 'club' ? 'club competition' : 'national teams'})</label> <input type="text" id="nm-comp-${k}" data-rename="comp" data-key="${k}" value="${esc(COMP_NAMES[k] || NAT_COMP_NAMES[k])}"></p>`).join('');
   return `<h2>Names</h2>
   <p>The game uses made-up league, cup and club names. You can rename any of them: leagues and cups here, clubs from their own pages, or everything at once by loading a names list. Clearing a box goes back to the game's own name.</p>
   <h3>Load a names list</h3>
@@ -223,6 +226,8 @@ export function namesView(arg) {
   <h3>Leagues and cups</h3>
   ${sel}
   ${fields}
+  <h3>Continental and international competitions</h3>
+  ${compFields}
   <h3>Your names list</h3>
   <p>Every league, group, cup and club as they are now, in the same format, to keep, share or move to another device.</p>
   <p><label for="names-out">Your list</label><br><textarea id="names-out" rows="6" cols="60" readonly>${esc(exportNames(world))}</textarea></p>
@@ -238,7 +243,7 @@ export async function namesClick(b) {
     if (!text.trim() && f) text = await f.text();
     if (!text.trim()) return 'Paste a list or choose a file first.';
     const r = loadNames(world, text);
-    return `Loaded: ${r.leagues} league names, ${r.groups} group names, ${r.cups} cup names and ${r.clubs} club names.${r.bad.length ? ` ${r.bad.length} lines were not understood.` : ''}`;
+    return `Loaded: ${r.leagues} league names, ${r.groups} group names, ${r.cups} cup names, ${r.comps} competition names and ${r.clubs} club names.${r.bad.length ? ` ${r.bad.length} lines were not understood.` : ''}`;
   }
   if (act === 'copy') {
     try { await navigator.clipboard.writeText(exportNames(world)); return 'List copied.'; } catch { return 'Copying is not allowed here; select the text in the box instead.'; }
@@ -264,6 +269,7 @@ export function namesChange(el) {
   if (d.rename === 'league') renameLeague(world, d.code, +d.key, el.value);
   if (d.rename === 'group') renameGroup(world, d.code, d.key, el.value);
   if (d.rename === 'cup') renameCup(world, d.code, d.key, el.value);
+  if (d.rename === 'comp') renameComp(world, d.key, el.value);
   if (d.rename === 'club') {
     const c = d.code === COUNTRY.code ? world.clubs[+d.key] : world.lite.c[d.code].clubs[+d.key];
     renameClub(c, el.value);

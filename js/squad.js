@@ -28,7 +28,8 @@ export function injuryText(inj) {
   return `${inj.type}, out for ${when}`;
 }
 
-export function available(p) { return !p.inj && !(p.ban > 0); }
+const NAT_LABEL = { ENG: 'England', SCO: 'Scotland', WAL: 'Wales', IRL: 'the Republic of Ireland' };
+export function available(p) { return !p.inj && !(p.ban > 0) && !p.intl; }
 
 export function unavailableSet(world, club) {
   return new Set(club.squad.filter(id => !available(world.players[id])));
@@ -36,6 +37,7 @@ export function unavailableSet(world, club) {
 
 export function availabilityText(p) {
   if (p.inj) return `Injured: ${injuryText(p.inj)}`;
+  if (p.intl) return `Away with ${NAT_LABEL[p.intl] || 'his national team'}`;
   if (p.ban > 0) return `Suspended for ${p.ban} ${p.ban === 1 ? 'match' : 'matches'}`;
   return p.yel ? `Available, ${p.yel} ${p.yel === 1 ? 'booking' : 'bookings'}` : 'Available';
 }

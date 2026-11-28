@@ -8,10 +8,12 @@ import { setupManagers, setAllObjectives } from './manager.js';
 import { setupClubs } from './club.js';
 import { startSeason, tierStrengths } from './season.js';
 import { createLite } from './lite.js';
+import { createCont } from './continental.js';
+import { createIntl } from './national.js';
 import { COUNTRIES } from './data/countries.js';
 const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
-export const SAVE_VERSION = 10;
+export const SAVE_VERSION = 11;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -126,6 +128,8 @@ export function createWorld(seed) {
   startSeason(world);
   setAllObjectives(world);
   createLite(world);
+  createCont(world);
+  createIntl(world);
   world.rng = rngState();
   return world;
 }
@@ -155,6 +159,16 @@ export function migrate(world) {
     world.rng = rngState();
     world.version = 10;
   }
+  if (world.version === 10) {
+    // Continental and international football begins.
+    seedRng(world.rng);
+    createCont(world);
+    createIntl(world);
+    world.rng = rngState();
+    world.version = 11;
+  }
+  // A save made in the middle of a match against a foreign club: take the visiting squad back out.
+  for (const c of Object.values(world.clubs || {})) if (c.guest) { for (const id of c.squad) delete world.players[id]; delete world.clubs[c.id]; }
   if (world.version === SAVE_VERSION && world.lite && COUNTRY_CODES.some(c => !world.lite.c[c])) {
     // Countries added since the save was made join the world.
     seedRng(world.rng);

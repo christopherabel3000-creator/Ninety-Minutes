@@ -178,7 +178,7 @@ To keep a 210-country world fast:
 5. **Manager career (built):** contracts, salary, job market, sacking, qualifications, languages, agent, press.
 6. **Club side (built):** finances, board, staff, youth academy, facilities.
 7. **The world (first batch built):** every country's real structure researched and added, cups, simulation levels. Batch 1: England's cups in full detail, plus eight countries at results level. More batches follow.
-8. **Continental and international:** coefficients, continental competitions, national teams, international breaks.
+8. **Continental and international (built):** coefficients, continental competitions, national teams, international breaks, national team jobs.
 9. **Balance and polish:** long-run world testing (50+ seasons), realism checks, performance.
 10. **App Store preparation:** iPhone wrapper, store materials, review.
 
@@ -387,3 +387,24 @@ One modelled level each (with feeder clubs where a lower level exists): Ghana (1
 
 ### League sizes brought in line with 2026-27
 Greece's second level is a single league of 16 (top two up, four down); Serbia's top flight has 14 (top six and bottom eight after 26 games); Romania's second level has 22 (once each, then a promotion group of six and two play-out groups); Croatia's second level 16; Bulgaria's 18; Northern Ireland's Championship 16; the Welsh top flight 16; South Korea's K2 17; Iran's Pro League 18 and Azadegan League 16. Saves from version 9 recreate these countries.
+
+## 19. Continental and international football (Milestone 8)
+
+### Continental club competitions
+All five confederations, at results level for everyone, with your own club's matches played in full (the foreign club gets a generated squad of its strength for the match only). Generic names; every competition can be renamed (Names screen, or `competition` lines in a names list).
+- Europe: champions' cup, second and third competitions with qualifying rounds in July and August, 36-club league phases (eight matches, or six in the third competition), 1st-8th to the round of 16, 9th-24th in a two-legged knockout play-off, two-legged rounds and a one-off final; the super cup in August. Places come from a five-season country coefficient using the real access pattern (four champions' cup places for the top four countries, three for the fifth, two for the sixth, one for the seventh to the twelfth, champions of the rest through qualifying, two extra places for the countries with the best last season). Russia's clubs are suspended.
+- South America: champions' cup (three qualifying rounds, eight groups of four, two-legged knockouts, one-off final) and second cup (national ties, eight groups, a play-off against the champions' cup third-placed clubs, knockouts, one-off final). Brazil 7 and 6 places, Argentina 6 and 6, the rest 4 and 4, plus the holders.
+- North and Central America: the 27-club champions' cup (Mexico 8, the North American league 9, Canada 1, six from the Central American cup and three from the Caribbean cup; five byes to the round of 16), the Central American cup and the Caribbean cup.
+- Asia: the elite league with West and East league phases of twelve, two-legged regional rounds of 16 and one-off finals at a single venue; the second competition of eight groups of four. Places by coefficient within each region.
+- Africa: champions' and confederation cups, the top twelve countries with two clubs; preliminary rounds, four groups of four, two-legged knockouts and final.
+- The intercontinental cup each December: the African and Asian champions, then the North and South American champions, a challenger match and a final against the European champions.
+- Simplifications: qualifying losers are not passed down, except the last European qualifying round's losers, who go to the next competition's league phase; league-phase opponents are drawn at random avoiding clubs of the same country; the club world cup (every four years) is not played yet.
+- England: the clubs in European competition join the League Cup in the third round; league fixtures on or next to their continental dates move to a free midweek; prize money is paid in full detail.
+
+### International football
+- All 211 nations, with ratings that start from the mid-2026 picture and move with every result (a gentle pull back towards each nation's long-run level keeps them realistic).
+- The cycle: the European Nations League in even-year autumns (quarter-finals the next March, finals that June, promotion and relegation by group position); the European Championship in 2028 and every four years (qualifiers through the previous year, one-off play-offs in March, 24 nations); the World Championship in 2030 (48 nations; the six 2030 hosts qualify) and every four years, with each confederation's real-style qualifying and a six-nation intercontinental play-off; the South American Championship in 2028 with six North and Central American guests; the North American Nations Cup in odd years; the African Nations Cup in 2027 and 2028, then every four years; the Asian Nations Cup in 2027 and every four years.
+- Windows on the 2026-30 calendar: late September to early October (four matches), November, late March and early June (two each). No football in the top two English levels on window weekends; friendlies fill free window dates.
+- Call-ups: England, Scotland, Wales and the Republic of Ireland pick from players in the English game. Called-up players miss club matches during windows and tournaments, earn caps and goals, and can come back tired or injured. England's rating also follows its best eleven.
+- National team jobs: the four home nations change managers from time to time (more often after missing a tournament). With a big enough reputation you can take the job alongside your club job, pick the squad for each call-up (a weaker eleven than your best costs strength), and be judged on qualifying and tournaments. National matches are played as results.
+- Simplifications: the lowest-ranked Asian and North American nations do not enter World Championship qualifying; entry to the North American, South American and Asian tournaments is by rating; youth tournaments are not played yet.

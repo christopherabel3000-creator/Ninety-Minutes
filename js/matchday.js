@@ -7,6 +7,7 @@ import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clo
 import * as sound from './sound.js';
 import { available, availabilityText, moraleWord, unavailableSet } from './squad.js';
 import { userCupMatch } from './cups.js';
+import { userContMatch } from './continental.js';
 
 let X = null; // shared helpers from main.js
 export function initMatchday(ctx) { X = ctx; }
@@ -25,6 +26,8 @@ export function userMatchOn(day) {
   if (!id) return null;
   const cm = userCupMatch(world, day, id);
   if (cm) return cm;
+  const xm = userContMatch(world, day, id);
+  if (xm) return xm;
   const div = divisionOf(world, id);
   if (!div) return null;
   const tier = COUNTRY.tiers[div.t];
@@ -218,8 +221,10 @@ function ourSide() { return live.m.teams[0].club === W().followed ? 0 : 1; }
 
 export function startLive(instant) {
   const world = W();
-  const mi = userMatchOn(X.nextDay());
+  let mi = userMatchOn(X.nextDay());
   X.withRng(() => prepareDay(world, mi.day));
+  // Time has passed: a foreign opponent's squad is loaded again for the match itself.
+  mi = userMatchOn(mi.day) || mi;
   const u = userTeam(mi.tier);
   const side = mi.h === world.followed ? 0 : 1;
   const lineups = {}; lineups[side] = { formation: u.formation, slots: u.slots.map(s => ({ ...s })), bench: u.bench.slice() };

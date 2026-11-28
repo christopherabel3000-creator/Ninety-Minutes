@@ -14,6 +14,7 @@ import { playFast } from './match.js';
 import { afterMatch } from './squad.js';
 import { homeGate } from './club.js';
 import { tieLeg, applyLeg, tieText } from './ko.js';
+import { englishInEurope } from './continental.js';
 
 const SAT = 6, SUN = 0, TUE = 2;
 const R = (name, md, wd, extra = {}) => ({ name, md, wd, ...extra });
@@ -73,6 +74,7 @@ export function setupCups(world) {
     const h = world.clubs[id].hist.slice(-1)[0];
     return { id, k: h && h[0] === y - 1 && h[1] === 0 ? h[3] : 30 - world.clubs[id].rep / 10 };
   }).sort((a, b) => a.k - b.k).map(x => x.id);
+  const europe = englishInEurope(world, y);
   world.cups = ENGLISH_CUPS.map(cfg => {
     const rounds = cfg.rounds.map(rc => {
       const d = snap(y, rc.md, rc.wd);
@@ -80,8 +82,8 @@ export function setupCups(world) {
       let enter = [];
       if (Array.isArray(rc.enter)) enter = tierIds(rc.enter);
       else if (rc.enter === 'q4') enter = [...tierIds([4]), ...feeder.slice(0, 40)];
-      else if (rc.enter === 'pl-rest') enter = plRank.slice(8);
-      else if (rc.enter === 'pl-top') enter = plRank.slice(0, 8);
+      else if (rc.enter === 'pl-rest') enter = europe ? plRank.filter(id => !europe.includes(id)) : plRank.slice(8);
+      else if (rc.enter === 'pl-top') enter = europe ? plRank.filter(id => europe.includes(id)) : plRank.slice(0, 8);
       else if (rc.enter === 'f16') enter = feeder.slice(-16);
       else if (rc.enter === 'f32+4') enter = [...feeder.slice(0, feeder.length - 16), ...tierIds([4])];
       return { name: rc.name, days, enter, ties: [], drawn: false };
@@ -125,8 +127,11 @@ function draw(world, cup) {
 
 // ---------- Fitting league fixtures around the cups ----------
 
+// Other dates a club is busy (continental football), set by continental.js.
+export const busyHook = { fn: null };
+
 function busyDays(world, id) {
-  const days = [];
+  const days = busyHook.fn ? busyHook.fn(world, id) : [];
   for (const div of world.divisions) for (const f of div.fx) if (f[1] === id || f[2] === id) days.push(f[0]);
   for (const cup of world.cups || []) {
     if (cup.done) continue;
@@ -165,6 +170,28 @@ function clearClashes(world, cup) {
       div.fx.sort((a, b) => a[0] - b[0]);
       div.lastDay = Math.max(div.lastDay, div.fx[div.fx.length - 1][0]);
     }
+  }
+}
+
+// League fixtures of English clubs on or next to their continental dates move to a free midweek.
+export function clearContClashes(world, dates, label) {
+  for (const div of world.divisions) {
+    let moved = false;
+    for (const f of div.fx) {
+      if (f[3] >= 0) continue;
+      for (const side of [f[1], f[2]]) {
+        const ds = dates[side];
+        if (!ds || ![...ds].some(d => Math.abs(f[0] - d) <= 1)) continue;
+        const nd = freeMidweek(world, div, f, f[0] + 2);
+        if (world.followed && (f[1] === world.followed || f[2] === world.followed) && nd !== f[0]) {
+          const opp = world.clubs[f[1] === world.followed ? f[2] : f[1]].name;
+          world.news.unshift({ d: world.date, text: `Our league match against ${opp} has moved to ${dateText(nd)} because of ${label}.` });
+        }
+        f[0] = nd; moved = true;
+        break;
+      }
+    }
+    if (moved) { div.fx.sort((a, b) => a[0] - b[0]); div.lastDay = Math.max(div.lastDay, div.fx[div.fx.length - 1][0]); }
   }
 }
 

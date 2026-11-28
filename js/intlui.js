@@ -1,0 +1,219 @@
+// Screens for continental club competitions and international football.
+import { formatDate, shortDate } from './world.js';
+import { CFG } from './lite.js';
+import { stageTable, compDays } from './comp.js';
+import { tieText } from './ko.js';
+import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey } from './continental.js';
+import { natCompName, nationName, natRanking, MODELLED, eloOvr, eligible, natElo, NT_REP, ntApply, ntResign, ntTogglePick } from './national.js';
+import { NATION } from './data/nations.js';
+
+let X = null;
+export function initIntlUI(ctx) { X = ctx; }
+const W = () => X.world();
+const esc = s => X.esc(s);
+
+const countryName = code => code === 'ENG' ? 'England' : (CFG[code] ? CFG[code].name : code);
+const confOrder = ['UEFA', 'CONMEBOL', 'CONCACAF', 'AFC', 'CAF', 'FIFA'];
+const confLabel = c => c === 'FIFA' ? 'Intercontinental' : CONF_NAMES[c];
+
+function sel(id, label, options, value, data = '') {
+  return `<label for="${id}">${label}</label><select id="${id}" data-iv="${id}" ${data}>${options.map(([v, t]) => `<option value="${esc(String(v))}" ${String(v) === String(value) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+}
+
+function tableHtml(rows, caption, nameOf, extra = () => '') {
+  return `<table><caption>${esc(caption)}</caption><thead><tr><th scope="col">Position</th><th scope="col">Team</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th><th scope="col">Goals for</th><th scope="col">Goals against</th><th scope="col">Goal difference</th><th scope="col">Points</th></tr></thead><tbody>${rows.map(r => `<tr${extra(r)}><td>${r.pos}</td><th scope="row">${esc(nameOf(r.key))}</th><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f}</td><td>${r.a}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td>${r.pts}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// Everything in a stage, readable: tables for groups and leagues, ties for knockout rounds.
+function stageHtml(comp, st, nameOf, me, ri) {
+  if (st.type === 'ko') {
+    const i = ri === undefined || ri === null || !st.rounds[ri] ? st.rounds.length - 1 : ri;
+    const R = st.rounds[i];
+    const rsel = st.rounds.length > 1 ? sel('iv-round', 'Round', st.rounds.map((x, k) => [k, x.name]), i, `data-comp="${comp.id}" data-stage="${comp.stages.indexOf(st)}"`) : '';
+    const dates = R.days.map(d => formatDate(d)).join(' and ');
+    const ties = R.ties.map(t => {
+      const mine = me && (t.h === me || t.a === me);
+      let txt;
+      if (t.winner) txt = tieText(nameOf, t);
+      else if (t.legs === 2 && t.l1) txt = `${nameOf(t.h)} against ${nameOf(t.a)}: first leg ${nameOf(t.a)} ${t.l1[1]}, ${nameOf(t.h)} ${t.l1[0]}; second leg to play`;
+      else txt = `${nameOf(t.h)} against ${nameOf(t.a)}${t.neutral ? ', at a neutral venue' : ''}${t.legs === 2 ? ', two legs' : ''}`;
+      return `<li${mine ? ' class="mine"' : ''}>${esc(txt)}${mine ? ' (our tie)' : ''}</li>`;
+    }).join('');
+    return `${rsel}<h4>${esc(R.name)}, ${dates}</h4><ul>${ties}</ul>`;
+  }
+  const out = [];
+  st.groups.forEach((g, gi) => {
+    const rows = stageTable(st, gi);
+    const cap = st.names && st.names[gi] ? `${st.name}: ${st.names[gi]}` : st.name;
+    out.push(tableHtml(rows, cap, nameOf, r => (me && r.key === me ? ' class="mine"' : '')));
+  });
+  const next = st.fx.filter(f => f[3] < 0);
+  if (next.length) {
+    const d = next[0][0];
+    const day = next.filter(f => f[0] === d);
+    out.push(`<h4>Next matches, ${formatDate(d)}</h4><ul>${day.slice(0, 40).map(f => `<li>${esc(nameOf(f[1]))} against ${esc(nameOf(f[2]))}</li>`).join('')}${day.length > 40 ? `<li>and ${day.length - 40} more</li>` : ''}</ul>`);
+  }
+  return out.join('');
+}
+
+// ---------- Continental club competitions ----------
+
+export function continentalView(arg) {
+  const world = W();
+  if (!world.cont) return '<h2>Continental</h2><p>Continental football has not started.</p>';
+  const comps = world.cont.comps;
+  const conf = (arg && arg.conf) || (world.followed && comps.some(c => !c.done && c.entered[ckey('ENG', world.followed)]) ? comps.find(c => !c.done && c.entered[ckey('ENG', world.followed)]).conf : 'UEFA');
+  const list = comps.filter(c => c.conf === conf).sort((a, b) => b.y - a.y || a.id.localeCompare(b.id));
+  const me = world.followed ? ckey('ENG', world.followed) : null;
+  const pick = list.find(c => c.id === (arg && arg.id)) || list.find(c => me && !c.done && c.entered[me]) || list.find(c => !c.done) || list[0];
+  const confSel = sel('iv-conf', 'Confederation', confOrder.map(c => [c, confLabel(c)]), conf);
+  let body = '';
+  if (!pick) body = `<p>No competitions drawn yet.</p>`;
+  else {
+    const nameOf = k => { const [code] = parseKey(k); return `${clubName(world, k)} (${countryName(code)})`; };
+    const compSel = sel('iv-comp', 'Competition', list.map(c => [c.id, `${compName(c.key)} ${c.label}${c.done ? ', finished' : ''}`]), pick.id, `data-conf="${conf}"`);
+    let status;
+    if (pick.done) status = `<p>${esc(nameOf(pick.winner))} won, beating ${esc(nameOf(pick.runnerUp))} in the final.</p>`;
+    else { const d = compDays(pick)[0]; status = d ? `<p>Next matches: ${formatDate(d)}.</p>` : '<p>Waiting for the draw.</p>'; }
+    let mine = '';
+    if (me && pick.entered[me]) {
+      const fx = contFixtures(world, world.followed).filter(f => f.comp === pick.key);
+      mine = `<h3>Our matches</h3><ul>${fx.map(f => `<li>${shortDate(f.d)}, ${esc(f.stage)}: ${esc(f.opp)}${f.home === null ? ', neutral venue' : f.home ? ', home' : ', away'}${f.score ? `, ${f.score[0]}–${f.score[1]}` : ''}</li>`).join('') || '<li>Waiting for the draw.</li>'}</ul>`;
+    }
+    const sIdx = arg && arg.stage !== undefined && pick.stages[arg.stage] ? arg.stage : pick.stages.length - 1;
+    const st = pick.stages[sIdx];
+    const stageSel = pick.stages.length > 1 ? sel('iv-stage', 'Stage', pick.stages.map((s, i) => [i, s.name]), sIdx, `data-comp="${pick.id}"`) : '';
+    body = `${compSel}${status}${mine}${stageSel}${st ? `<h3>${esc(st.name)}</h3>${stageHtml(pick, st, nameOf, me, arg && arg.round)}` : ''}`;
+  }
+  // Coefficients and past winners.
+  let coef = '';
+  if (conf !== 'FIFA') {
+    const y = world.season - 1;
+    const rk = ranking(world, conf, Math.max(...Object.keys(world.cont.coef[conf] || { 0: 0 }).map(Number)));
+    coef = `<h3>Country coefficients</h3><p>Five seasons of results; the ranking decides each country's places.</p><table><caption>${esc(confLabel(conf))} coefficients</caption><thead><tr><th scope="col">Rank</th><th scope="col">Country</th><th scope="col">Five seasons</th><th scope="col">Latest season</th></tr></thead><tbody>${rk.map((r, i) => `<tr${r.code === 'ENG' ? ' class="mine"' : ''}><td>${i + 1}</td><th scope="row">${esc(countryName(r.code))}</th><td>${r.v.toFixed(2)}</td><td>${seasonCoef(world, conf, r.code, Math.max(...Object.keys(world.cont.coef[conf] || { 0: 0 }).map(Number))).toFixed(2)}</td></tr>`).join('')}</tbody></table>`;
+    void y; void confCountries; void coefficient;
+  }
+  const hist = world.cont.hist.filter(h => (pick ? h.key === pick.key : false)).slice(-12).reverse();
+  const past = hist.length ? `<h3>Recent winners</h3><ul>${hist.map(h => `<li>${esc(h.label)}: ${esc(h.wname)} beat ${esc(h.rname)}</li>`).join('')}</ul>` : '';
+  return `<h2>Continental</h2>${confSel}${body}${past}${coef}`;
+}
+
+// ---------- International ----------
+
+export function internationalView(arg) {
+  const world = W();
+  if (!world.intl) return '<h2>International</h2><p>International football has not started.</p>';
+  const tab = (arg && arg.tab) || 'comps';
+  const tabSel = sel('iv-tab', 'Show', [['comps', 'Competitions'], ['rank', 'World ranking'], ['results', 'Recent results'], ['players', 'Our international players'], ['job', 'National team job']], tab);
+  let body = '';
+  if (tab === 'rank') {
+    const rk = natRanking(world);
+    const show = rk.slice(0, 60);
+    const extra = rk.map((r, i) => ({ ...r, i })).filter(r => r.i >= 60 && MODELLED.includes(r.code));
+    body = `<table><caption>World ranking by rating</caption><thead><tr><th scope="col">Rank</th><th scope="col">Nation</th><th scope="col">Confederation</th><th scope="col">Rating</th></tr></thead><tbody>${[...show.map((r, i) => ({ ...r, i })), ...extra].map(r => `<tr${MODELLED.includes(r.code) ? ' class="mine"' : ''}><td>${r.i + 1}</td><th scope="row">${esc(nationName(r.code))}</th><td>${esc(r.conf === 'OFC' ? 'Oceania' : (CONF_NAMES[r.conf] || r.conf))}</td><td>${r.elo}</td></tr>`).join('')}</tbody></table><p>${rk.length} nations in all.</p>`;
+  } else if (tab === 'results') {
+    const rs = world.intl.recent.slice(0, 60);
+    body = `<ul>${rs.map(r => `<li>${shortDate(r[0])}, ${esc(natCompName(r[1]))}: ${esc(nationName(r[2]))} ${r[4]}, ${esc(nationName(r[3]))} ${r[5]}${r[6] ? ` (${esc(nationName(r[6]))} win on penalties)` : ''}</li>`).join('') || '<li>No international matches yet.</li>'}</ul>`;
+  } else if (tab === 'job') {
+    body = jobHtml(world);
+  } else if (tab === 'players') {
+    const me = world.followed;
+    const ps = Object.values(world.players).filter(p => !p.guest && (p.caps || p.intl) && (!me || p.club === me));
+    const top = Object.values(world.players).filter(p => !p.guest && p.caps).sort((a, b) => b.caps - a.caps).slice(0, 20);
+    const line = p => `<li>${esc(`${p.f} ${p.l}`)}, ${esc(nationName(p.nat))}: ${p.caps || 0} caps, ${p.igoals || 0} goals${p.intl ? ', away on international duty' : ''}${world.clubs[p.club] ? `, ${esc(world.clubs[p.club].name)}` : ''}</li>`;
+    body = `${me ? `<h3>Our players</h3><ul>${ps.map(line).join('') || '<li>None of our players has been capped.</li>'}</ul>` : ''}<h3>Most capped players in the English game</h3><ul>${top.map(line).join('') || '<li>No caps yet.</li>'}</ul>
+    <p>The national teams of England, Scotland, Wales and the Republic of Ireland pick from players in the English game. Called-up players miss club matches during international windows and tournaments, and can come back tired or injured.</p>`;
+  } else {
+    const comps = world.intl.comps.slice().sort((a, b) => (a.done - b.done) || a.y - b.y || a.id.localeCompare(b.id));
+    const pick = comps.find(c => c.id === (arg && arg.id)) || comps.find(c => !c.done && c.stages.length) || comps[0];
+    if (!pick) body = '<p>Nothing drawn yet.</p>';
+    else {
+      const title = c => `${natCompName(c.key)} ${c.label}${c.done ? ', finished' : ''}`;
+      const compSel = sel('iv-icomp', 'Competition', comps.map(c => [c.id, title(c)]), pick.id);
+      let status;
+      if (pick.done) status = pick.winner ? `<p>${esc(nationName(pick.winner))} won, beating ${esc(nationName(pick.runnerUp))} in the final.</p>` : `<p>Qualified: ${esc((pick.data.qualified || []).map(nationName).join(', '))}.</p>`;
+      else { const d = compDays(pick)[0]; status = d ? `<p>Next matches: ${formatDate(d)}.</p>` : ''; }
+      const sIdx = arg && arg.stage !== undefined && pick.stages[arg.stage] ? arg.stage : pick.stages.length - 1;
+      const st = pick.stages[sIdx];
+      const stageSel = pick.stages.length > 1 ? sel('iv-istage', 'Stage', pick.stages.map((s, i) => [i, s.name]), sIdx, `data-comp="${pick.id}"`) : '';
+      const ours = MODELLED.filter(c => pick.stages.some(s => s.groups ? s.groups.some(g => g.includes(c)) : s.rounds.some(R => R.ties.some(t => t.h === c || t.a === c))));
+      body = `${compSel}${status}${ours.length ? `<p>Home nations taking part: ${esc(ours.map(nationName).join(', '))}.</p>` : ''}${stageSel}${st ? `<h3>${esc(st.name)}</h3>${stageHtml(pick, st, nationName, null, arg && arg.round)}` : ''}`;
+    }
+    const hist = world.intl.hist.filter(h => h.winner).slice(-12).reverse();
+    if (hist.length) body += `<h3>Recent winners</h3><ul>${hist.map(h => `<li>${esc(natCompName(h.key))} ${esc(h.label)}: ${esc(nationName(h.winner))} beat ${esc(nationName(h.runnerUp))}</li>`).join('')}</ul>`;
+  }
+  void NATION;
+  return `<h2>International</h2>${tabSel}${body}`;
+}
+
+// Change events from the selects on these screens: returns [view, arg] or null.
+export function intlChange(el, current) {
+  const id = el.dataset.ntpick ? 'ntpick' : el.dataset.iv;
+  if (!id) return null;
+  const v = el.value;
+  if (id === 'iv-conf') return ['continental', { conf: v }];
+  if (id === 'iv-comp') return ['continental', { conf: el.dataset.conf, id: v }];
+  if (id === 'iv-stage') { const c = W().cont.comps.find(x => x.id === el.dataset.comp); return ['continental', { conf: c && c.conf, id: el.dataset.comp, stage: +v }]; }
+  if (id === 'iv-round') {
+    const c = W().cont && W().cont.comps.find(x => x.id === el.dataset.comp);
+    if (c) return ['continental', { conf: c.conf, id: c.id, stage: +el.dataset.stage, round: +v }];
+    return ['international', { tab: 'comps', id: el.dataset.comp, stage: +el.dataset.stage, round: +v }];
+  }
+  if (id === 'ntpick') { ntTogglePick(W(), +el.dataset.ntpick); return ['international', { tab: 'job' }]; }
+  if (id === 'iv-tab') return ['international', { tab: v }];
+  if (id === 'iv-icomp') return ['international', { tab: 'comps', id: v }];
+  if (id === 'iv-istage') return ['international', { tab: 'comps', id: el.dataset.comp, stage: +v }];
+  void current;
+  return null;
+}
+
+// For the season review: continental and international winners of the past year.
+export function intlReviewHtml() {
+  const world = W();
+  const since = world.date - 370;
+  const c = world.cont ? world.cont.hist.filter(h => (h.d ?? 0) >= since) : [];
+  const n = world.intl ? world.intl.hist.filter(h => h.winner && (h.d ?? 0) >= since) : [];
+  if (!c.length && !n.length) return '';
+  return `${c.length ? `<h3>Continental winners</h3><ul>${c.map(h => `<li>${esc(compName(h.key))} ${esc(h.label)}: ${esc(h.wname)} beat ${esc(h.rname)}</li>`).join('')}</ul>` : ''}${n.length ? `<h3>International winners</h3><ul>${n.map(h => `<li>${esc(natCompName(h.key))} ${esc(h.label)}: ${esc(nationName(h.winner))} beat ${esc(nationName(h.runnerUp))}</li>`).join('')}</ul>` : ''}`;
+}
+
+function natFixtures(world, code) {
+  const out = [];
+  for (const comp of world.intl.comps) for (const st of comp.stages) {
+    if (st.fx) for (const f of st.fx) if (f[3] < 0 && (f[1] === code || f[2] === code)) out.push([f[0], comp.key, f[1], f[2]]);
+    if (st.rounds) for (const R of st.rounds) if (!R.done) for (const t of R.ties) if (t.h === code || t.a === code) R.days.forEach((d, i) => { if (i >= R.leg) out.push([d, comp.key, i ? t.h : t.a, i ? t.a : t.h]); });
+  }
+  return out.sort((a, b) => a[0] - b[0]).slice(0, 8);
+}
+
+function jobHtml(world) {
+  const m = world.mgr;
+  if (!m) return '<p>Start a career first.</p>';
+  if (m.nt) {
+    const c = m.nt.code, I = world.intl;
+    const picks = I.picks && I.picks[c];
+    const pool = eligible(world, c).slice(0, 60);
+    const auto = new Set(pool.filter(p => p.ovr >= eloOvr(natElo(world, c)) - 6).slice(0, 23).map(p => p.id));
+    const chosen = new Set(picks || [...auto]);
+    const fx = natFixtures(world, c);
+    const sq = I.squads[c];
+    return `<h3>Manager of ${esc(nationName(c))}</h3>
+    <p>Since ${formatDate(m.nt.since)}: won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. You pick the squad for each international window and tournament; a weaker eleven than your best costs the team strength. Matches are played as results.</p>
+    <h4>Next matches</h4><ul>${fx.map(f => `<li>${shortDate(f[0])}, ${esc(natCompName(f[1]))}: ${esc(nationName(f[2]))} against ${esc(nationName(f[3]))}</li>`).join('') || '<li>None drawn yet.</li>'}</ul>
+    ${sq ? `<p>Current squad, called up for the ${esc(sq.why)}: ${sq.pids.length} players.</p>` : ''}
+    <h4>Squad for the next call-up (${chosen.size} chosen, up to 26)</h4>
+    <ul>${pool.map(p => `<li><input type="checkbox" id="ntp-${p.id}" data-ntpick="${p.id}" ${chosen.has(p.id) ? 'checked' : ''}> <label for="ntp-${p.id}">${esc(`${p.f} ${p.l}`)}, ${esc(p.pos)}, rating ${p.ovr}, age ${p.age}, ${esc(world.clubs[p.club] ? world.clubs[p.club].name : '')}${p.inj ? ', injured' : ''}${p.caps ? `, ${p.caps} caps` : ''}</label></li>`).join('')}</ul>
+    <p><button type="button" data-ntresign="1">Resign from the national team</button></p>`;
+  }
+  const v = Object.keys((world.intl.vacant) || {});
+  const list = v.map(c => `<li>${esc(nationName(c))}: they want a manager rated at least ${esc(String(NT_REP[c]))} (yours is ${Math.round(m.rep)}). <button type="button" data-ntapply="${c}">Apply for the ${esc(nationName(c))} job</button></li>`).join('');
+  return `<p>National team jobs with England, Scotland, Wales and the Republic of Ireland come up from time to time, usually in the summer and more often after a team misses a tournament. You can do the job alongside your club job.</p>${list ? `<ul>${list}</ul>` : '<p>No national team jobs are open at the moment.</p>'}${(m.ntHist || []).length ? `<h4>Previous national team jobs</h4><ul>${m.ntHist.map(h => `<li>${esc(nationName(h.code))}: won ${h.w}, drawn ${h.d}, lost ${h.l}</li>`).join('')}</ul>` : ''}`;
+}
+
+// Buttons on the national team job screen: returns a message, or null.
+export function intlClick(b) {
+  const world = W(), d = b.dataset;
+  if (d.ntapply) return ntApply(world, d.ntapply);
+  if (d.ntresign) return ntResign(world);
+  return null;
+}

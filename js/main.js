@@ -13,6 +13,8 @@ import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
+import { compName, contFixtures } from './continental.js';
+import { initIntlUI, continentalView, internationalView, intlChange, intlReviewHtml, intlClick } from './intlui.js';
 import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview, namesView, namesClick, namesChange, clubRenameField } from './worldui.js';
 import { applyLabels } from './names.js';
 import { CUP_NAMES } from './cups.js';
@@ -80,10 +82,10 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
   ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'],
 ];
-const NAV_NO_CLUB = ['home', 'tables', 'cups', 'career', 'review', 'news', 'names', 'saves'];
+const NAV_NO_CLUB = ['home', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves'];
 
 function renderNav() {
   if (!world || !world.mgr || view === 'live' || view === 'report' || view === 'press' || view === 'newcareer') { $nav.hidden = true; return; }
@@ -126,6 +128,8 @@ VIEWS.press = () => pressView();
 VIEWS.talk = () => talkView();
 VIEWS.training = () => trainingView();
 VIEWS.cups = (arg) => cupsView(arg);
+VIEWS.continental = (arg) => continentalView(arg);
+VIEWS.international = (arg) => internationalView(arg);
 VIEWS.names = (arg) => namesView(arg);
 VIEWS.lclub = (arg) => liteClubView(arg);
 
@@ -224,10 +228,12 @@ function nextCupLine(id) {
   return out.length ? `<p>${out.join(' ')}</p>` : '';
 }
 
+// Continental seasons: European, Asian and African competitions run across two years, the rest in one.
+const contLabel = (k, y) => ['lib', 'sud', 'ccc', 'cac', 'cbc', 'ic'].includes(k) ? String(y) : seasonLabel(y);
 function honoursText(id) {
   const c = club(id), list = [];
   c.hist.filter(h => h[1] === 0 && h[3] === 1 && h[2] >= 0).forEach(h => list.push(`${COUNTRY.tiers[0].name} ${seasonLabel(h[0])}`));
-  (c.honours || []).forEach(([y, k]) => list.push(`${CUP_NAMES[k] || k} ${seasonLabel(y)}`));
+  (c.honours || []).forEach(([y, k]) => list.push(`${CUP_NAMES[k] || compName(k)} ${CUP_NAMES[k] ? seasonLabel(y) : contLabel(k, y)}`));
   return list.length ? `<p>Honours: ${list.map(esc).join('; ')}.</p>` : '';
 }
 
@@ -346,8 +352,15 @@ VIEWS.fixtures = () => {
   <thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">Venue</th><th scope="col">Result</th></tr></thead>
   <tbody>${rows}</tbody></table>
   ${mine.length ? `<h3>Play-off matches</h3><ul>${mine.map(t => `<li>${t.winner ? esc(tieText(world, t)) : `${esc(cname(t.h))} against ${esc(cname(t.a))}, to play`}</li>`).join('')}</ul>` : ''}
-  ${cupFixtures(id)}`;
+  ${cupFixtures(id)}
+  ${contFixturesHtml(id)}`;
 };
+
+function contFixturesHtml(id) {
+  const fx = contFixtures(world, id);
+  if (!fx.length) return '';
+  return `<h3>Continental matches</h3><ul>${fx.map(f => `<li>${shortDate(f.d)}, ${esc(compName(f.comp))} ${esc(f.stage.toLowerCase())}: ${esc(f.opp)}${f.home === null ? ', neutral venue' : f.home ? ', home' : ', away'}${f.score ? `, ${f.score[0] > f.score[1] ? 'won' : f.score[0] < f.score[1] ? 'lost' : 'drew'} ${f.score[0]}–${f.score[1]}` : f.done ? ', played' : ''}</li>`).join('')}</ul>`;
+}
 
 function cupFixtures(id) {
   const items = [];
@@ -406,6 +419,7 @@ VIEWS.review = () => {
   });
   void mine;
   html += cupsReview();
+  html += intlReviewHtml();
   html += worldReview();
   return html;
 };
@@ -553,6 +567,7 @@ document.addEventListener('click', async (e) => {
   if (d.ltables) return go('tables', { c: d.ltables });
   if (d.cups) return go('cups', { key: d.cups });
   if (d.names) { const msg = await namesClick(b); if (d.names === 'load' || d.names === 'reset') autosave(); if (msg) { if (d.names !== 'copy' && d.names !== 'download' && !(d.names === 'reset' && b.dataset.sure === 'yes' && msg.startsWith('Press'))) { const keep = viewArg; go('names', keep); } announce(msg); } return; }
+  if (d.ntapply || d.ntresign) { const msg = intlClick(b); autosave(); go('international', { tab: 'job' }); if (msg) announce(msg); return; }
   if (crClick(b)) return;
   if (d.press !== undefined) return pressPick(+d.press);
   if (d.load) return loadSlot(d.load);
@@ -619,6 +634,10 @@ function confirmNew() {
 }
 
 document.addEventListener('change', async (e) => {
+  if (e.target.dataset && (e.target.dataset.iv || e.target.dataset.ntpick)) {
+    const r = intlChange(e.target, viewArg);
+    if (r) { const id = e.target.id; view = r[0]; viewArg = r[1]; render(); const el = document.getElementById(id); if (el) el.focus(); return; }
+  }
   if (e.target.id === 'names-country') { view = 'names'; viewArg = { c: e.target.value }; render(); document.getElementById('names-country').focus(); return; }
   if (e.target.dataset && e.target.dataset.rename) { namesChange(e.target); autosave(); announce('Renamed.'); return; }
   if (mdChange(e.target)) { autosave(); return; }
@@ -671,6 +690,7 @@ initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, 
 initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initWorldUI({ world: () => world, esc, clubButton });
+initIntlUI({ world: () => world, esc });
 
 initCareerUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
