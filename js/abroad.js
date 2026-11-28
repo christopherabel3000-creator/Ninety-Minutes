@@ -6,6 +6,8 @@
 //
 // A full club abroad has abroad: country code; tier is the English level whose standard is closest (used for
 // money, crowds, staff and squad sizes), and slot -1 keeps it out of every English division.
+import { initTraining } from './homegrown.js';
+import { assignDual } from './dual.js';
 import { homeNat, homeNats, roomFor } from './foreign.js';
 import { CFG, liteHooks, liteTable } from './lite.js';
 import { COUNTRY } from './world.js';
@@ -80,6 +82,8 @@ function makeFullClub(world, code, lc) {
     // Foreigners only while the country's quota has room.
     const away = pick(['ESP', 'BRA', 'ARG', 'FRA', 'NGA', 'POR', 'COL', 'SEN', 'GHA', 'URU'].filter(n => !homeNats(code).includes(n)));
     p.nat = rand() < 0.15 && roomFor(world, club, away, p.age, p.pos) ? away : homeNat(code);
+    assignDual(p);
+    initTraining(world, p, club);
     const pl = homeNats(code).includes(p.nat) ? pool : namesFor(p.nat);
     p.f = pick(pl.first); p.l = pick(pl.last);
     club.squad.push(p.id);

@@ -1,4 +1,4 @@
-import { matchLimits, counts } from './foreign.js';
+import { matchLimits, limitCounts } from './foreign.js';
 import { POSITIONS, ratingAt } from './players.js';
 import { pick, rand } from './rng.js';
 
@@ -53,7 +53,7 @@ export function autoPick(world, club, formation, unavailable = new Set(), benchS
   const used = new Set();
   // Foreign-player limits for the matchday squad and the pitch, where the club's country has them.
   const lim = club.id ? matchLimits(world, club) : null;
-  const isF = p => lim && counts(club, p);
+  const isF = p => lim && limitCounts(world, club, p);
   let fOn = 0;
   for (const i of order) {
     let best = null, bestScore = -1;

@@ -1,3 +1,4 @@
+import { trainingYear } from './homegrown.js';
 import { dropNtSides, nextNtDay, ntUserMatch } from './ntplay.js';
 import { residencyYear } from './foreign.js';
 import { rand, normal, shuffle, randInt, chance } from './rng.js';
@@ -100,6 +101,7 @@ export function startSeason(world) {
   });
   newSeasonState(world);
   residencyYear(world);
+  trainingYear(world);
   setupCups(world);
   if (world.cont) clearContClashes(world, englishContDates(world), 'European football');
   world.phase = 'season';

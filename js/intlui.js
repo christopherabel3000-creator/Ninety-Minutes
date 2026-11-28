@@ -4,7 +4,9 @@ import { CFG } from './lite.js';
 import { stageTable, compDays } from './comp.js';
 import { tieText } from './ko.js';
 import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey, englishStatus } from './continental.js';
-import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick, fedOf, fedCost, fedBuild, FED_KINDS } from './national.js';
+import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick, fedOf, fedCost, fedBuild, FED_KINDS, wouldPlayFor, ntObjectiveFor, fedStaff, fedHire, NT_ROLES } from './national.js';
+import { POSITIONS } from './players.js';
+import { ROLES } from './club.js';
 import { money } from './money.js';
 import { ntUserMatch, nextNtDay } from './ntplay.js';
 import { NATION } from './data/nations.js';
@@ -212,18 +214,31 @@ function jobHtml(world) {
   if (m.nt) {
     const c = m.nt.code, I = world.intl;
     const picks = I.picks && I.picks[c];
-    const pool = eligible(world, c).slice(0, 60);
+    const all = eligible(world, c);
+    const pool = all.slice(0, 60);
     const auto = new Set(pool.filter(p => p.ovr >= eloOvr(natElo(world, c)) - 6).slice(0, 23).map(p => p.id));
     const chosen = new Set(picks || [...auto]);
     const fx = natFixtures(world, c);
     const sq = I.squads[c];
+    const obj = m.nt.obj || ntObjectiveFor(world, c);
+    const st = fedStaff(world, c);
+    // The pool by position: the best dozen in each part of the team, and the dual nationals who could join us.
+    const GROUPS = [['GK', 'Goalkeepers', 6], ['DF', 'Defenders', 12], ['MF', 'Midfielders', 12], ['FW', 'Forwards', 10]];
+    const row = p => `<li><input type="checkbox" id="ntp-${p.id}" data-ntpick="${p.id}" ${chosen.has(p.id) ? 'checked' : ''}> <label for="ntp-${p.id}">${esc(`${p.f} ${p.l}`)}, ${esc(p.pos)}, rating ${p.ovr}, age ${p.age}, ${esc(world.clubs[p.club] ? world.clubs[p.club].name : '')}${p.inj ? ', injured' : ''}${p.caps ? `, ${p.caps} caps` : ''}${dualNote(world, p, c)}</label></li>`;
+    const groups = GROUPS.map(([g, name, n]) => { const ps = all.filter(p => POSITIONS[p.pos].group === g).slice(0, n); return `<h5>${name} (${all.filter(p => POSITIONS[p.pos].group === g).length} eligible)</h5><ul>${ps.map(row).join('') || '<li>None.</li>'}</ul>`; }).join('');
+    const duals = all.filter(p => p.nat !== c && !pool.slice(0, 40).includes(p)).slice(0, 10);
     return `<h3>Manager of ${esc(nationName(c))}</h3>
     <p>Since ${formatDate(m.nt.since)}: won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. Salary ${money(m.nt.salary || 0)} a week. You pick the squad for each international window and tournament, and play the matches on the match day screen.</p>
+    <p>The federation want you to ${esc(obj.text)}. They are ${confWord(m.nt.conf ?? 60)} (${Math.round(m.nt.conf ?? 60)} out of 100).</p>
     ${fedHtml(world, c)}
+    <h4>National team staff</h4>
+    <table><caption>Staff, paid by the federation</caption><thead><tr><th scope="col">Role</th><th scope="col">Name</th><th scope="col">Rating</th><th scope="col">Wage a week</th><th scope="col">Change</th></tr></thead><tbody>${NT_ROLES.map(r => `<tr><th scope="row">${esc(ROLES[r])}</th><td>${esc(st[r].name)}</td><td>${st[r].rating}</td><td>${money(st[r].wage)}</td><td><button type="button" data-fedhire="${r}">Look for a better ${esc(ROLES[r].toLowerCase())}</button></td></tr>`).join('')}</tbody></table>
     <h4>Next matches</h4><ul>${fx.map(f => `<li>${shortDate(f[0])}, ${esc(natCompName(f[1]))}: ${esc(nationName(f[2]))} against ${esc(nationName(f[3]))}</li>`).join('') || '<li>None drawn yet.</li>'}</ul>
     ${sq ? `<p>Current squad, called up for the ${esc(sq.why)}: ${sq.pids.length} players.</p>` : ''}
     <h4>Squad for the next call-up (${chosen.size} chosen, up to 26)</h4>
-    <ul>${pool.map(p => `<li><input type="checkbox" id="ntp-${p.id}" data-ntpick="${p.id}" ${chosen.has(p.id) ? 'checked' : ''}> <label for="ntp-${p.id}">${esc(`${p.f} ${p.l}`)}, ${esc(p.pos)}, rating ${p.ovr}, age ${p.age}, ${esc(world.clubs[p.club] ? world.clubs[p.club].name : '')}${p.inj ? ', injured' : ''}${p.caps ? `, ${p.caps} caps` : ''}</label></li>`).join('')}</ul>
+    <p>${all.length} players in the game are eligible for ${esc(nationName(c))}.</p>
+    ${groups}
+    ${duals.length ? `<h5>Dual nationals outside the main list</h5><ul>${duals.map(row).join('')}</ul>` : ''}
     <p><button type="button" data-ntresign="1">Resign from the national team</button></p>`;
   }
   const v = Object.keys((world.intl.vacant) || {}).sort((a, b) => ntRep(world, b) - ntRep(world, a));
@@ -231,6 +246,17 @@ function jobHtml(world) {
   const list = v.map(c => `<li>${esc(nationName(c))}, until ${shortDate(world.intl.vacant[c])}: they want a manager rated at least ${ntRep(world, c)} (yours is ${Math.round(m.rep)}). <button type="button" data-ntapply="${c}">Apply for the ${esc(nationName(c))} job</button></li>`).join('');
   const nations = modelled(world).length;
   return `<p>National team jobs come up from time to time, usually in the summer and more often after a team misses a tournament, with any nation whose players are in the game: England, Scotland, Wales and the Republic of Ireland, and the nations of the countries in full detail (${nations} nations at the moment). A national team job is full-time: you cannot manage a club as well.${leave}</p>${list ? `<ul>${list}</ul>` : '<p>No national team jobs are open at the moment.</p>'}${(m.ntHist || []).length ? `<h4>Previous national team jobs</h4><ul>${m.ntHist.map(h => `<li>${esc(nationName(h.code))}: won ${h.w}, drawn ${h.d}, lost ${h.l}</li>`).join('')}</ul>` : ''}`;
+}
+
+function confWord(v) { return v >= 80 ? 'delighted' : v >= 65 ? 'pleased' : v >= 45 ? 'satisfied' : v >= 28 ? 'concerned' : 'very unhappy'; }
+
+// A dual national in our pool: who else he could play for, and whether he would come.
+function dualNote(world, p, code) {
+  if (!p.nat2 || p.nat2 === p.nat) return '';
+  const other = p.nat === code ? p.nat2 : p.nat;
+  if (p.tied === code) return `, also eligible for ${nationName(other)} but tied to us`;
+  if (p.tied) return `, has played for ${nationName(p.tied)} but can still switch${wouldPlayFor(world, p, code) ? '' : ' (he is not keen)'}`;
+  return `, also eligible for ${nationName(other)}${wouldPlayFor(world, p, code) ? ', would play for us' : `, would rather play for ${nationName(other)}`}`;
 }
 
 // The federation: money and facilities, and building work.
@@ -255,11 +281,12 @@ export function ntHomeView(today) {
   const nd = nextNtDay(world), nm = nd !== null ? ntUserMatch(world, nd) : null;
   const f = fedOf(world, c), sq = world.intl.squads[c];
   const offers = (world.mgrOffers || []).filter(o => !o.renewal).length;
-  const last = world.intl.recent.find(r => r[2] === c || r[3] === c);
+  const last = world.intl.recent.find(r => (r[2] === c || r[3] === c) && !['u21', 'u20', 'u17'].includes(r[1]));
   return `<h2>Manager of ${esc(nationName(c))}</h2>
   <p>Today is ${formatDate(world.date)}. Won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. ${pos ? `${esc(nationName(c))} are ranked ${pos} in the world.` : ''} Reputation ${Math.round(m.rep)}.</p>
   ${last ? `<p>Last match: ${esc(natCompName(last[1]))}, ${esc(nationName(last[2]))} ${last[4]}, ${esc(nationName(last[3]))} ${last[5]}, ${shortDate(last[0])}.</p>` : ''}
   <p>${nm ? `Next match: ${esc(nm.label)}, ${esc(nationName(nm.h))} against ${esc(nationName(nm.a))}, ${formatDate(nd)}.` : 'No match arranged yet.'}</p>
+  <p>The federation want you to ${esc((m.nt.obj || ntObjectiveFor(world, c)).text)}; they are ${confWord(m.nt.conf ?? 60)}.</p>
   <p>${sq ? `${sq.pids.length} players are with the squad (${esc(sq.why)}).` : 'No players are with the squad.'} Federation funds ${money(f.bal)}.</p>
   ${offers ? `<p>You have ${offers} club job ${offers === 1 ? 'offer' : 'offers'} on the Career page (taking one means leaving the national team).</p>` : ''}
   <div class="actions">${today ? `<button type="button" data-nav="matchday">Go to match day: ${esc(nationName(today.hc))} against ${esc(nationName(today.ac))}</button>` : `
@@ -276,6 +303,7 @@ export function ntHomeView(today) {
 export function intlClick(b) {
   const world = W(), d = b.dataset;
   if (d.fedbuild && world.mgr && world.mgr.nt) return fedBuild(world, world.mgr.nt.code, d.fedbuild);
+  if (d.fedhire && world.mgr && world.mgr.nt) return fedHire(world, world.mgr.nt.code, d.fedhire);
   if (d.ntapply) return ntApply(world, d.ntapply);
   if (d.ntresign) return ntResign(world);
   return null;

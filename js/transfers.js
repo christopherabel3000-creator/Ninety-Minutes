@@ -1,5 +1,6 @@
 // The transfer market: windows, contracts, bids, personal terms, loans, free agents, youth intake,
 // and computer-run clubs buying, selling and renewing.
+import { hgNote } from './homegrown.js';
 import { foreignNote, noteArrival, minWageFor } from './foreign.js';
 import { CFG } from './lite.js';
 import { rand, normal, chance, shuffle, randInt, pick } from './rng.js';
@@ -46,9 +47,9 @@ export function loansIn(world, club) { return club.squad.filter(id => world.play
 const HOME = new Set(['ENG', 'SCO', 'WAL', 'NIR', 'IRL']);
 const PERMIT = [68, 64, 61, 58, 56];
 export function permitNote(world, club, p) {
-  if (!club.abroad && !HOME.has(p.nat) && p.ovr < PERMIT[Math.min(club.tier, PERMIT.length - 1)]) return `he would not get a work permit to play for an English club at this level (it needs a rating of about ${PERMIT[Math.min(club.tier, PERMIT.length - 1)]})`;
-  if (club.abroad) return foreignNote(world, club, p);
-  return null;
+  if (!club.abroad && !HOME.has(p.nat) && !HOME.has(p.nat2) && p.ovr < PERMIT[Math.min(club.tier, PERMIT.length - 1)]) return `he would not get a work permit to play for an English club at this level (it needs a rating of about ${PERMIT[Math.min(club.tier, PERMIT.length - 1)]})`;
+  if (club.abroad) { const f = foreignNote(world, club, p); if (f) return f; }
+  return hgNote(world, club, p);
 }
 export function canRegister(world, club, p, isLoan) {
   const permit = permitNote(world, club, p);
@@ -346,7 +347,7 @@ function willMove(world, p, buyer) {
 function candidates(world, club, need, pool) {
   const out = [];
   for (const p of pool) {
-    if (!p || p.club === club.id || p.loan || p.pre) continue;
+    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre) continue;
     if (squadKey(p.pos) !== need.key) continue;
     if (p.ovr < need.q - 2 || p.ovr > need.q + 9 || p.age > 32 || (p.age < 18)) continue;
     if (p.inj && p.inj.days > 21) continue;
@@ -355,14 +356,24 @@ function candidates(world, club, need, pool) {
   return out;
 }
 
+// Players by the country of their club, built once a day for the market.
+let midx = { world: null, date: -1, all: null, byC: null };
+function marketIndex(world) {
+  if (midx.world === world && midx.date === world.date) return midx;
+  const all = Object.values(world.players), byC = {};
+  for (const p of all) { const c = p.club && world.clubs[p.club]; if (!c) continue; const k = c.abroad || 'ENG'; (byC[k] = byC[k] || []).push(p); }
+  midx = { world, date: world.date, all, byC };
+  return midx;
+}
+
 function aiTry(world, club, kind) {
   const need = needFor(world, club);
   if (!need) return;
   const room = roomForWages(world, club);
   const pool = [];
-  const all = Object.values(world.players);
   // Clubs look mostly at home: clubs abroad mostly at their own country's players, English clubs mostly at England's.
-  const home = all.filter(p => { const c = p.club && world.clubs[p.club]; return c ? (c.abroad || 'ENG') === (club.abroad || 'ENG') : false; });
+  const { all, byC } = marketIndex(world);
+  const home = byC[club.abroad || 'ENG'] || [];
   for (let i = 0; i < 160; i++) pool.push(chance(0.8) && home.length ? home[Math.floor(rand() * home.length)] : all[Math.floor(rand() * all.length)]);
   for (const id of world.free) if (chance(0.5)) pool.push(world.players[id]);
   const cands = candidates(world, club, need, pool);
@@ -468,14 +479,19 @@ export function marketWeek(world) {
   const d = new Date(world.date * 86400000);
   const month = d.getUTCMonth() + 1;
   const clubs = shuffle(Object.values(world.clubs).filter(c => c.fin));
+  const wk = Math.floor(world.date / 7);
   for (const club of clubs) {
     if (club.id === world.followed) continue;
-    if (w && chance(w.kind === 'summer' ? 0.55 : 0.3)) aiTry(world, club, 'window');
+    // Partly-detailed clubs abroad do their business every other week, twice as keenly.
+    const slow = club.partial;
+    if (slow && (wk + (+club.id || 0)) % 2) continue;
+    const k = slow ? 2 : 1;
+    if (w && chance(Math.min(0.95, k * (w.kind === 'summer' ? 0.55 : 0.3)))) aiTry(world, club, 'window');
     aiFreeAgent(world, club);
     const tmpl = COUNTRY.tiers[Math.min(club.tier, COUNTRY.tiers.length - 1)].squad;
     if (club.squad.length < tmpl - 1) ensureMinimum(world, club, tmpl - 1, true);
     if (month >= 1 && month <= 5) aiRenewals(world, club);
-    if (w && chance(0.15)) aiLoans(world, club);
+    if (w && chance(0.15 * k)) aiLoans(world, club);
     aiTrim(world, club);
   }
   // Early January: a reminder about our contracts running out this summer.

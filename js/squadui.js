@@ -1,4 +1,6 @@
 // Screens for the squad, a single player, training, and scoring charts.
+import { nationalityText } from './dual.js';
+import { NATION } from './data/nations.js';
 import { POSITIONS, POS_ORDER, ATTRS, OUTFIELD, GK_ATTRS, ratingAt, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
 import { availabilityText, moraleWord, TEAM_FOCUS, INTENSITY, INDIVIDUAL, clubTraining, seasonAverage, injuryText } from './squad.js';
@@ -51,7 +53,7 @@ export function playerView(id) {
   }
   return `<h2>${esc(playerName(p))}</h2>
   <p><button type="button" data-club="${c ? c.id : world.followed}">Back to ${esc(c ? c.name : 'club')}</button></p>
-  <p>${POSITIONS[p.pos].name}, age ${p.age}, ${NAT_NAMES[p.nat]}. ${FOOT[p.foot]} foot${p.foot === 'B' ? 'ed' : ''}. Rating ${p.ovr}${mine ? (p.pot > p.ovr + 2 ? `, could reach about ${Math.round(p.pot / 5) * 5}` : ', close to his best') : ''}.</p>
+  <p>${POSITIONS[p.pos].name}, age ${p.age}, ${esc(nationalityText(world, p, n => NAT_NAMES[n] || (NATION[n] ? NATION[n].name : n)))}${p.caps ? `, ${p.caps} caps and ${p.igoals || 0} international goals` : ''}${p.ycaps ? `, ${p.ycaps} youth caps (${p.ygoals || 0} goals)` : ''}${p.hgC ? `. Homegrown in ${esc(NATION[p.hgC] ? NATION[p.hgC].name : p.hgC)}${c && p.hgK === c.id ? ', trained at the club' : ''}` : ''}. ${FOOT[p.foot]} foot${p.foot === 'B' ? 'ed' : ''}. Rating ${p.ovr}${mine ? (p.pot > p.ovr + 2 ? `, could reach about ${Math.round(p.pot / 5) * 5}` : ', close to his best') : ''}.</p>
   <p>Knows: ${known.map(r => POSITIONS[r].name.toLowerCase()).join(', ')}.</p>
   ${mine ? `<p>Condition ${Math.round(p.cond)}%, match sharpness ${Math.round(p.sharp)}%, morale ${moraleWord(p.mor).toLowerCase()}. ${esc(availabilityText(p))}.</p>` : `<p>${esc(availabilityText(p))}.</p>`}
   <p>This season: ${st.apps} ${st.apps === 1 ? 'game' : 'games'}${st.sub ? ` (${st.sub} as a substitute)` : ''}, ${st.min} minutes, average rating ${seasonAverage(p)}, ${st.y} yellow and ${st.r} red ${st.r === 1 ? 'card' : 'cards'}. Career: ${p.car.apps} games, ${p.car.g} goals.${p.caps ? ` International: ${p.caps} ${p.caps === 1 ? 'cap' : 'caps'}, ${p.igoals || 0} ${p.igoals === 1 ? 'goal' : 'goals'}.` : ''}</p>

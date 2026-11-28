@@ -1373,7 +1373,7 @@ function playOne(world, comp, m, override) {
   const ov = override && override.h === m.hId && override.a === m.aId ? override.result : null;
   let res;
   if (ov) res = ov;
-  else if (isFullKey(world, m.h) && isFullKey(world, m.a)) res = playFast(world, parseKey(m.h)[1], parseKey(m.a)[1], { tier: COUNTRY.tiers[0], neutral: m.neutral, knockout: m.ko });
+  else if (isFullKey(world, m.h) && isFullKey(world, m.a)) res = playFast(world, parseKey(m.h)[1], parseKey(m.a)[1], { tier: COUNTRY.tiers[0], neutral: m.neutral, knockout: m.ko, uefa: comp.conf === 'UEFA' });
   else res = simStr(strOf(world, m.h), strOf(world, m.a), m.neutral, m.ko);
   if (ov || (isFullKey(world, m.h) && isFullKey(world, m.a))) {
     const hId = m.hId, aId = m.aId;
@@ -1471,7 +1471,7 @@ export function userContMatch(world, day, clubId) {
     const st = comp.stages[comp.stages.length - 1];
     let label = `${compName(comp.key)}, ${st.type === 'ko' ? m.round.name.toLowerCase() : st.name.toLowerCase()}`;
     if (st.type === 'ko' && m.tie && m.tie.legs === 2) label += m.round.leg ? ', second leg' : ', first leg';
-    return { day, h: id(m.h), a: id(m.a), neutral: m.neutral, knockout: m.ko ? { ...m.ko } : null, tier: COUNTRY.tiers[0], label, cont: comp.id };
+    return { day, h: id(m.h), a: id(m.a), neutral: m.neutral, knockout: m.ko ? { ...m.ko } : null, tier: COUNTRY.tiers[0], label, cont: comp.id, uefa: comp.conf === 'UEFA' };
   }
   return null;
 }
@@ -1534,7 +1534,7 @@ export function loadGuest(world, key) {
   } else {
     for (const code of squadTemplate(22)) {
       const p = makePlayer(world, id, info.str - 1, code);
-      p.nat = info.code; p.guest = true;
+      p.nat = info.code; p.nat2 = null; p.guest = true;
       club.squad.push(p.id);
     }
   }

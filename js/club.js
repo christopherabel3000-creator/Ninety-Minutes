@@ -283,6 +283,7 @@ export function academyIntake(world) {
       const nat = fed ? (fed.youth - 5) * 0.8 : 0;
       p.pot = Math.min(99, Math.max(p.ovr + 8, Math.round(p.ovr + 14 + rand() * 18 + (fac - 5) * 1.2 + (hoy - 50) / 8 + (c.tier === 0 ? 3 : 0) + nat)));
       p.acad = true;
+      p.tk = { [c.id]: 0 }; p.ty = { [c.abroad || 'ENG']: 0 };
       p.con = null;
       c.academy.push(p.id);
     }
@@ -332,7 +333,11 @@ export function academySummer(world) {
 }
 
 export function academyWeek(world, train) {
-  for (const c of Object.values(world.clubs)) for (const id of c.academy || []) { const p = world.players[id]; if (p) train(world, p, c); }
+  for (const c of Object.values(world.clubs)) {
+    const slow = c.partial && c.id !== world.followed;
+    if (slow && (Math.floor((world.nextWeek || world.date) / 7) + (+c.id || 0)) % 2) continue;
+    for (const id of c.academy || []) { const p = world.players[id]; if (p) train(world, p, c, slow ? 2 : 1); }
+  }
 }
 
 export { POSITIONS };

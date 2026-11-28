@@ -1,5 +1,6 @@
 // Match day: team selection, the live match, and the full-time report.
-import { matchLimits, counts, lineupProblem } from './foreign.js';
+import { matchLimits, limitCounts, lineupProblem } from './foreign.js';
+import { uefaLeftOut } from './homegrown.js';
 import { liteUserMatch } from './abroad.js';
 import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
@@ -25,6 +26,8 @@ const SHOUTS = [['encourage', 'Encourage'], ['demand', 'Demand more'], ['push', 
 // ---------- Finding our next match ----------
 
 // Our side: the club we manage, or the national team (a temporary side for its matches; see ntplay.js).
+// Whether the match being prepared is in a UEFA competition (then only the UEFA list can play).
+let uefaNow = false;
 function ourId() { const w = W(); return w.followed || (w.mgr && w.mgr.nt ? ntClubId(w.mgr.nt.code) : null); }
 function ourClub() { return W().clubs[ourId()]; }
 
@@ -40,6 +43,7 @@ export function userMatchOn(day) {
   const cm = userCupMatch(world, day, id);
   if (cm) return cm;
   const xm = userContMatch(world, day, id);
+  uefaNow = !!(xm && xm.uefa);
   if (xm) return xm;
   const am = liteUserMatch(world, day);
   if (am) return am;
@@ -74,6 +78,8 @@ export function userTeam(tier) {
     u.bench.every(id => inSquad.has(id)) && new Set([...u.slots.map(s => s.pid), ...u.bench]).size === 11 + u.bench.length;
   if (!u) u = world.user = { formation: club.formation || '4-4-2', tactics: defaultTactics(), settings: { speed: 'normal', announce: 'all', sound: true } };
   const out = unavailableSet(world, club);
+  const leftOut = uefaNow ? uefaLeftOut(world, club) : new Set();
+  for (const x of leftOut) out.add(x);
   u.changes = u.changes || [];
   if (!valid) {
     const p = autoPick(world, club, u.formation, out, rules.bench);
@@ -86,7 +92,7 @@ export function userTeam(tier) {
       const cand = club.squad.filter(id => !out.has(id) && !u.slots.some(x => x.pid === id))
         .sort((a, b) => ratingAt(P(b), s.role) - ratingAt(P(a), s.role))[0];
       if (cand) {
-        u.changes.push(`${playerName(P(s.pid))} is ${P(s.pid).inj ? 'injured' : 'suspended'}; ${playerName(P(cand))} comes in.`);
+        u.changes.push(`${playerName(P(s.pid))} is ${P(s.pid).inj ? 'injured' : leftOut.has(s.pid) ? 'not on the UEFA list' : 'suspended'}; ${playerName(P(cand))} comes in.`);
         u.bench = u.bench.filter(x => x !== cand);
         s.pid = cand;
       }
@@ -106,16 +112,18 @@ export function userTeam(tier) {
 function foreignLine(u) {
   const world = W(), club = ourClub(), L = matchLimits(world, club);
   if (!L) return '';
-  const f = id => id && counts(club, P(id));
+  const f = id => id && limitCounts(world, club, P(id));
   const on = u.slots.filter(s => f(s.pid)).length, all = on + u.bench.filter(f).length;
   const lims = [L.squad < Infinity ? `${L.squad} in the matchday squad` : '', L.pitch < L.squad ? `${L.pitch} on the pitch` : ''].filter(Boolean).join(' and ');
-  return `<p>Foreign players: ${on} starting, ${all} in the squad (at most ${lims}).</p>`;
+  return `<p>${L.hg ? 'Players who are not homegrown' : 'Foreign players'}: ${on} starting, ${all} in the squad (at most ${lims}).</p>`;
 }
 
 function pickBest(tier) {
   const world = W(), u = userTeam(tier);
   const club = ourClub();
-  const p = autoPick(world, club, u.formation, unavailableSet(world, club), benchRules(tier).bench);
+  const out = unavailableSet(world, club);
+  if (uefaNow) for (const x of uefaLeftOut(world, club)) out.add(x);
+  const p = autoPick(world, club, u.formation, out, benchRules(tier).bench);
   u.slots = p.slots; u.bench = p.bench;
 }
 

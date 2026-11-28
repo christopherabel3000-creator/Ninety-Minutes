@@ -1,5 +1,6 @@
 // Foreign-player rules by country (data in data/rules.js): who counts as foreign, whether a club can register
 // another one, and the matchday squad and on-pitch limits.
+import { hgRule, homegrownIn } from './homegrown.js';
 import { RULES, HOME_OF } from './data/rules.js';
 import { NATION } from './data/nations.js';
 import { rand } from './rng.js';
@@ -18,30 +19,39 @@ export const ruleText = club => { const r = ruleFor(club); return r ? r.text : n
 // `who` is a player (whose residency can exempt him) or a nationality code.
 export function counts(club, who) {
   const r = ruleFor(club), code = countryOf(club);
-  const nat = typeof who === 'string' ? who : who && who.nat;
-  if (!r || homeNats(code).includes(nat)) return false;
-  if (typeof who === 'object' && who.res === code) return false;
-  if (r.exempt && r.exempt.includes(nat)) return false;
-  if (r.exemptConf && NATION[nat] && r.exemptConf.includes(NATION[nat].conf)) return false;
-  return true;
+  if (!r) return false;
+  const nats = typeof who === 'string' ? [who] : who ? (who.nat2 && who.nat2 !== who.nat ? [who.nat, who.nat2] : [who.nat]) : [];
+  if (typeof who === 'object' && who && who.res === code) return false;
+  // A player counts as foreign only if none of his nationalities is at home or exempt (an EU passport, say).
+  return !nats.some(nat => homeNats(code).includes(nat) || (r.exempt && r.exempt.includes(nat)) || (r.exemptConf && NATION[nat] && r.exemptConf.includes(NATION[nat].conf)));
 }
 
 const year = world => new Date(world.date * 86400000).getUTCFullYear();
 function arrivals(world, club) { return club.arr && club.arr.y === world.season ? club.arr : { y: world.season, n: 0, brit: 0 }; }
 const fromAbroad = (world, club, p) => !p.club || !world.clubs[p.club] || countryOf(world.clubs[p.club]) !== countryOf(club);
 
+// The club's players who count as foreign (cached while its squad is unchanged).
+const fcache = new WeakMap();
+function foreignIn(world, club) {
+  const c = fcache.get(club);
+  if (c && c.sq === club.squad && c.len === club.squad.length && c.date === world.date) return c.list;
+  const list = club.squad.map(id => world.players[id]).filter(x => x && counts(club, x));
+  fcache.set(club, { sq: club.squad, len: club.squad.length, date: world.date, list });
+  return list;
+}
+
 // Why the club cannot register this player, or null.
 export function foreignNote(world, club, p) {
   const r = ruleFor(club);
   if (!r) return null;
   const code = countryOf(club), name = (NATION[code] && NATION[code].name) || code;
-  if (r.permit && !homeNats(code).includes(p.nat)) {
+  if (r.permit && !homeNats(code).includes(p.nat) && !homeNats(code).includes(p.nat2)) {
     const need = r.permit[Math.min(club.lt ?? club.tier ?? 0, r.permit.length - 1)];
     if (p.ovr < need) return `he would not get a work permit to play in Scotland at this level (it needs a rating of about ${need})`;
   }
   if (!counts(club, p)) return null;
   if (r.noGK && p.pos === 'GK') return `clubs in ${name} cannot register foreign goalkeepers`;
-  const others = club.squad.map(id => world.players[id]).filter(x => x && x.id !== p.id && counts(club, x));
+  const others = foreignIn(world, club).filter(x => x.id !== p.id);
   if (r.reg !== undefined) {
     const lim = r.young ? r.young.maxAge : -1;
     const senior = others.filter(x => x.age > lim).length + (p.age > lim ? 1 : 0);
@@ -70,6 +80,8 @@ export function noteArrival(world, club, p) {
 
 // Matchday limits: { squad, pitch } (either may be Infinity), or null.
 export function matchLimits(world, club) {
+  const hr = hgRule(club);
+  if (hr && hr.hgSquad) return { squad: hr.hgSquad, pitch: hr.hgSquad, hg: true };
   const r = ruleFor(club);
   if (!r || (r.squad === undefined && r.pitch === undefined)) return null;
   let squad = r.squad ?? Infinity;
@@ -77,14 +89,21 @@ export function matchLimits(world, club) {
   return { squad, pitch: Math.min(r.pitch ?? Infinity, squad) };
 }
 
+// Does the player count against the club's matchday limit (foreign players, or in Sweden non-homegrown ones)?
+export function limitCounts(world, club, p) {
+  const hr = hgRule(club);
+  if (hr && hr.hgSquad) return !!p && !homegrownIn(p, countryOf(club));
+  return counts(club, p);
+}
 // A problem with a chosen line-up, or null.
 export function lineupProblem(world, club, slots, bench) {
   const L = matchLimits(world, club);
   if (!L) return null;
-  const f = id => id && world.players[id] && counts(club, world.players[id]);
+  const what = L.hg ? 'players who are not homegrown' : 'foreign players';
+  const f = id => id && world.players[id] && limitCounts(world, club, world.players[id]);
   const on = slots.filter(s => f(s.pid)).length, all = on + bench.filter(f).length;
-  if (on > L.pitch) return `You can start only ${L.pitch} foreign players here, and you have picked ${on}.`;
-  if (all > L.squad) return `You can name only ${L.squad} foreign players in the matchday squad here, and you have ${all}.`;
+  if (on > L.pitch) return `You can start only ${L.pitch} ${what} here, and you have picked ${on}.`;
+  if (all > L.squad) return `You can name only ${L.squad} ${what} in the matchday squad here, and you have ${all}.`;
   return null;
 }
 

@@ -33,12 +33,12 @@ export const RULES = {
   POL: { text: 'No limit on players from outside the European Union.' },
   NED: { minWage: { wage: 9000, young: 4500, youngAge: 20 }, exempt: [...EEA, 'SUI'], text: 'No limit, but a player from outside the European Economic Area and Switzerland must be paid at least 150% of the league\'s average wage (75% up to age 20): here about £9,000 a week, or £4,500.' },
   POR: { text: 'No limit on foreign players (EU and Portuguese law rule out nationality quotas).' },
-  BEL: { text: 'No nationality limit modelled (the real rule asks for eight Belgian-trained players in the squad).' },
+  BEL: { text: 'No nationality limit; top-division squads need eight Belgian-trained players (see homegrown players).' },
   AUT: { text: 'No limit (the league pays clubs that field mostly Austrian-eligible players, which is not modelled).' },
-  DEN: { text: 'No limit (the real rule asks for eight homegrown players, and players from outside the EU need work permits; not modelled).' },
-  SWE: { text: 'No limit on players from outside the EU since 2008 (homegrown rules are not modelled).' },
+  DEN: { text: 'No nationality limit; top-division squads need eight homegrown players (see homegrown players). Work permits for players from outside the EU are not modelled.' },
+  SWE: { text: 'No limit on players from outside the EU since 2008; matchday squads may include at most nine players who are not homegrown (see homegrown players).' },
   CRO: { text: 'No limit (the federation pays clubs for young Croatian players\' minutes, which is not modelled).' },
-  SVN: { text: 'No nationality limit modelled (the real rule asks for homegrown players).' },
+  SVN: { text: 'No nationality limit; top-division squads need eight homegrown players (see homegrown players).' },
   HUN: { text: 'No limit modelled (Hungary rewards clubs for playing Hungarian players).' },
   ROU: { text: 'No limit modelled: the rule requiring Romanian players on the pitch was struck down by the Court of Arbitration for Sport in June 2026, and a law to bring one back was still pending.' },
   IRL: { text: 'No limit (players from outside the European Economic Area need employment permits; not modelled).' },
@@ -65,14 +65,28 @@ export const RULES = {
   TUN: { reg: 6, squad: 6, pitch: 4, text: 'At most six foreign players (North Africans included), six on the team sheet and four on the pitch.' },
   CAN: { reg: 7, pitch: 5, text: 'At most seven international players, and at least six Canadians in the starting eleven (so at most five foreign).' },
   ZIM: { reg: 8, text: 'At most eight foreign players registered in a season (from 2026).' },
+  SRB: { pitch: 4, exempt: EU, text: 'At most four foreign players on the pitch at once, with no limit on the team sheet; players with a passport from a European Union country do not count (2025-26). From 2026-27 half of the 30-man list must be Serbian, which is not modelled.' },
+  SUI: { text: 'No limit on foreign players since 2004 (Switzerland\'s agreement with the EU rules out quotas).' },
+  NOR: { text: 'No limit on foreign players (the European Economic Area rules out quotas).' },
+  AZE: { text: 'No limit since 2025-26 (clubs pay a fee per foreign player and earn bonuses for fielding local players; not modelled).' },
+  CYP: { nonEU: 7, exempt: EEA, text: 'At most seven players from outside the European Union (the rule for locally trained players is not modelled).' },
+  KAZ: { pitch: 8, exempt: ['RUS', 'BLR', 'ARM', 'KGZ'], text: 'At most eight foreign players at once, falling to five by 2028; players from the Eurasian Economic Union (Russia, Belarus, Armenia, Kyrgyzstan) count as domestic.' },
+  UZB: { reg: 4, text: 'At most four foreign players per squad, one of them from an Asian country (from 2026; the Asian place is not modelled).' },
+  IRN: { reg: 8, text: 'At most eight foreign players per club, one place being for a player from an Asian country (the Asian place is not modelled).' },
+  IRQ: { reg: 7, pitch: 5, noGK: true, text: 'At most seven foreign players and five on the pitch, and no foreign goalkeepers (2026-27).' },
+  JOR: { reg: 4, noGK: true, text: 'At most four non-Jordanian players in the first team, and no foreign goalkeepers (one Palestinian may count as domestic; not modelled).' },
+  SGP: { reg: 9, squad: 7, text: 'At most nine foreign players registered and seven in a match (2025-26).' },
+  HKG: { squad: 7, pitch: 6, text: 'Any number of foreign players can be registered, but at most seven on the team sheet and six on the pitch at once.' },
+  URU: { pitch: 5, text: 'At most five foreign players on the pitch together.' },
+  BOL: { reg: 6, text: 'At most six foreign players per club.' },
+  GHA: { reg: 5, pitch: 3, text: 'At most five non-Ghanaian players registered and three in a match (the rule as reported in 2024).' },
+  FIN: { squad: 5, text: 'At most five foreign players in a matchday squad (from a secondary source; not confirmed by the league).' },
   SCO: { permit: [62, 58, 56, 54], text: 'Clubs in Scotland need a work permit for players from outside Britain and Ireland, as in England (here a lower standard than English clubs need at the same level).' },
 };
-// Leagues whose current rules could not be confirmed (none modelled): Switzerland, Norway, Serbia (EU passport
-// holders no longer count as foreign, but the number allowed was not found), Slovakia, Cyprus, Finland, Iceland,
-// Northern Ireland, Wales, Iran, Uruguay, Bolivia, Venezuela, Jamaica, Trinidad and Tobago, Haiti, the Dominican
-// Republic, Suriname, Belize, Nigeria, Ghana, Senegal, Ivory Coast, Cameroon, Kenya, Tanzania, Uganda, Zambia,
-// DR Congo, Angola, Ethiopia, Uzbekistan, Jordan, Iraq, Kuwait, Bahrain, Oman, Singapore, Hong Kong, San Marino,
-// the OFC Pro League and the USL (its green cards are modelled).
+// Leagues whose current rules could not be confirmed (none modelled): Slovakia, Iceland, Northern Ireland, Wales,
+// Venezuela, Jamaica, Trinidad and Tobago, Haiti, the Dominican Republic, Suriname, Belize, Nigeria, Senegal, Ivory
+// Coast, Cameroon, Kenya, Tanzania, Uganda, Zambia, DR Congo, Angola, Ethiopia, Kuwait, Bahrain, Oman, San Marino,
+// the Balkan and Baltic leagues without an entry above, the OFC Pro League and the USL (its green cards are modelled).
 export const UNVERIFIED = 'SUI NOR SRB SVK CYP FIN ISL NIR WAL IRN URU BOL VEN JAM TRI HAI DOM SUR BLZ NGA GHA SEN CIV CMR KEN TAN UGA ZAM COD ANG ETH UZB JOR IRQ KUW BHR OMA SGP HKG SMR OPL'.split(' ');
 // Countries whose players count as home players for a league that covers more than one nation.
 export const HOME_OF = { USA: ['USA', 'CAN'], USL: ['USA'], AUS: ['AUS', 'NZL'], OPL: ['FIJ', 'SOL', 'VAN', 'NCL', 'TAH', 'PNG', 'SAM', 'TGA', 'NZL'], ENG: ['ENG', 'SCO', 'WAL', 'NIR', 'IRL'], SCO: ['ENG', 'SCO', 'WAL', 'NIR', 'IRL'] };

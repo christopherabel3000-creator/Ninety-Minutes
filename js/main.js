@@ -662,7 +662,7 @@ document.addEventListener('click', async (e) => {
   if (d.ltables) return go('tables', { c: d.ltables });
   if (d.cups) return go('cups', { key: d.cups });
   if (d.names) { const msg = await namesClick(b); if (d.names === 'load' || d.names === 'reset') autosave(); if (msg) { if (d.names !== 'copy' && d.names !== 'download' && !(d.names === 'reset' && b.dataset.sure === 'yes' && msg.startsWith('Press'))) { const keep = viewArg; go('names', keep); } announce(msg); } return; }
-  if (d.ntapply || d.ntresign || d.fedbuild) { const msg = intlClick(b); autosave(); go('international', { tab: 'job' }); if (msg) announce(msg); return; }
+  if (d.ntapply || d.ntresign || d.fedbuild || d.fedhire) { const msg = intlClick(b); autosave(); go('international', { tab: 'job' }); if (msg) announce(msg); return; }
   if (crClick(b)) return;
   if (d.press !== undefined) return pressPick(+d.press);
   if (d.load) return loadSlot(d.load);
@@ -809,7 +809,7 @@ initMatchday({
   go: (v, arg, focus = true) => go(v, arg, focus),
   nextDay: () => nextEventDay(world),
   afterMatch: (rep, res) => {
-    if (res && world.followed) {
+    if (res && (world.followed || (world.mgr && world.mgr.nt))) {
       pendingPress = { ...withRng(() => makePress(world, res)), rep };
       go('press');
       return;

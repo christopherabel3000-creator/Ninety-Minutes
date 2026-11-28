@@ -81,26 +81,33 @@ const MENTAL = ['vis', 'pos', 'cmp', 'wor'];
 const r1 = v => Math.round(v * 10) / 10;
 
 // One week of training and natural development for one player.
-export function trainWeek(world, p, club) {
+// `wk` weeks at once (clubs abroad that are only partly in detail train every other week, twice as much).
+export function trainWeek(world, p, club, wk = 1) {
   const tr = clubTraining(club);
   const focus = TEAM_FOCUS[tr.focus] || TEAM_FOCUS.balanced, inten = INTENSITY[tr.intensity] || INTENSITY.normal;
   if (p.inj) return;
   const drift = world.devAdj ? (world.devAdj[Math.min(club.tier, world.devAdj.length - 1)] || 0) : 0;
-  const trend = (yearlyTrend(p) + drift) / 52;
+  const trend = (yearlyTrend(p) + drift) / 52 * wk;
   const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
   const indiv = p.train === 'gk' ? GK_ATTRS : p.train ? [p.train] : [];
   const growthF = (focus.growth ?? 1) * inten.growth;
   // Away with his national team, a player trains at its training centre when that is better than his club's.
   const fed = p.intl && world.intl && world.intl.fed && world.intl.fed[p.intl];
-  const tc = fed && fed.train > ((club.facilities && club.facilities.train) || 0) ? { ...club, facilities: { ...club.facilities, train: fed.train } } : club;
+  let tc = club;
+  if (fed) {
+    // ...and with its coaches, where they are better.
+    const staff = { ...(club.staff || {}) };
+    for (const [r, x] of Object.entries(fed.staff || {})) if (!staff[r] || x.rating > staff[r].rating) staff[r] = x;
+    tc = { ...club, staff, facilities: { ...club.facilities, train: Math.max(fed.train, (club.facilities && club.facilities.train) || 0) } };
+  }
   for (const k of keys) {
     let mult = 1;
     if (focus.attrs.length) mult = focus.attrs.includes(k) ? 1.5 : 0.85;
     if (indiv.length) mult *= indiv.includes(k) ? 2.2 : 0.9;
     let d = trend > 0 ? trend * mult * growthF * trainingFactor(tc, k) : trend * (focus.attrs.includes(k) ? 0.85 : 1) / trainingFactor(tc, k);
-    if (p.age >= 29 && PHYS.includes(k)) d -= (1 + (p.age - 29) * 0.4) / 52 * (tr.focus === 'fitness' ? 0.7 : 1);
-    if (p.age >= 27 && MENTAL.includes(k)) d += 0.6 / 52;
-    d += normal() * 0.06;
+    if (p.age >= 29 && PHYS.includes(k)) d -= (1 + (p.age - 29) * 0.4) / 52 * wk * (tr.focus === 'fitness' ? 0.7 : 1);
+    if (p.age >= 27 && MENTAL.includes(k)) d += 0.6 / 52 * wk;
+    d += normal() * 0.06 * Math.sqrt(wk);
     p.a[k] = Math.max(1, Math.min(99, r1(p.a[k] + d)));
   }
   // An individual focus on a skill the player lacks also lifts it beyond his position's usual set.
@@ -108,7 +115,7 @@ export function trainWeek(world, p, club) {
   recomputeOvr(p);
   // Learning a new position takes a few months, quicker for players who read the game well.
   if (p.learn) {
-    p.learn.prog = Math.min(100, p.learn.prog + (4 + p.a.vis / 25 + p.a.pos / 25) * (inten.growth));
+    p.learn.prog = Math.min(100, p.learn.prog + (4 + p.a.vis / 25 + p.a.pos / 25) * (inten.growth) * wk);
     if (p.learn.prog >= 100) {
       p.extra = p.extra || [];
       if (!p.extra.includes(p.learn.role)) p.extra.push(p.learn.role);
@@ -118,7 +125,7 @@ export function trainWeek(world, p, club) {
     }
   }
   // Training injuries.
-  if (!p.acad && chance(0.006 * p.prone * inten.injury * injuryRiskFactor(club))) {
+  if (!p.acad && chance(0.006 * wk * p.prone * inten.injury * injuryRiskFactor(club))) {
     p.inj = makeInjury(p);
     p.inj.days = Math.max(2, Math.round(p.inj.days * 0.8));
     if (club.id === world.followed) world.news.unshift({ d: world.date, text: `${playerName(p)} was hurt in training: ${injuryText(p.inj)}.` });
@@ -233,8 +240,14 @@ export function newSeasonState(world) {
   for (const c of Object.values(world.clubs)) c.lp = 0;
 }
 
+// Partly-detailed clubs (top divisions abroad, scouted clubs) take their week every other week, doubled.
+export function slowWeek(world, club) { return !!club.partial && club.id !== world.followed; }
+export function onSlowTurn(world, club) { return (Math.floor((world.nextWeek || world.date) / 7) + (+club.id || 0)) % 2 === 0; }
 export function weekTick(world) {
-  for (const club of Object.values(world.clubs)) for (const id of club.squad) trainWeek(world, world.players[id], club);
+  for (const club of Object.values(world.clubs)) {
+    if (slowWeek(world, club)) { if (!onSlowTurn(world, club)) continue; for (const id of club.squad) trainWeek(world, world.players[id], club, 2); continue; }
+    for (const id of club.squad) trainWeek(world, world.players[id], club);
+  }
 }
 
 export function seasonAverage(p) { return p.st.apps ? (p.st.rs / p.st.apps).toFixed(2) : '–'; }

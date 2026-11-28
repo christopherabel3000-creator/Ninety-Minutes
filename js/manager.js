@@ -3,7 +3,8 @@
 import { rand, normal, chance, pick, shuffle } from './rng.js';
 import { COUNTRY, formatDate, dayNumber, seasonLabel } from './world.js';
 import { NAMES } from './data/names.js';
-import { ntResign, ntHooks } from './national.js';
+import { ntResign } from './national.js';
+import { hooks } from './hooks.js';
 import { money } from './money.js';
 
 // ---------- Coaching badges (FA / UEFA pathway) ----------
@@ -362,4 +363,4 @@ export function startLanguage(world, lang) {
 
 export { LESSON_COST };
 
-ntHooks.leaveClub = world => leaveJob(world, 'resigned');
+hooks.leaveClub = world => leaveJob(world, 'resigned');

@@ -1,3 +1,5 @@
+import { backfillTraining } from './homegrown.js';
+import { backfillDual } from './dual.js';
 import { seedRng, rngState, rand, normal, shuffle, pick } from './rng.js';
 import { ENGLAND, TOWNS, BLOCKED_NAMES } from './data/england.js';
 import { allocate, dist } from './geo.js';
@@ -136,6 +138,8 @@ export function createWorld(seed) {
 
 // Older saves: add the other countries (and, from next season, the cups).
 export function migrate(world) {
+  backfillDual(world);
+  backfillTraining(world);
   // Players made for clubs in multi-nation leagues once took the league's code as their nationality.
   if (world.players) for (const p of Object.values(world.players)) if (p.nat === 'USL') p.nat = 'USA'; else if (p.nat === 'OPL') p.nat = 'FIJ';
   // Temporary national sides are never kept.

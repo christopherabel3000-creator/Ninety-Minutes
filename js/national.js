@@ -17,12 +17,16 @@ import { dayNumber } from './world.js';
 import { NATIONS, NATION, BANNED_NATIONS } from './data/nations.js';
 import { onDay, simStr, rrStage, koRound, koStage, seededPairs, stageTable, rankRows, compDays, matchesOn, settle, tieSummary } from './comp.js';
 import { makeInjury } from './squad.js';
+import { makeStaff } from './club.js';
 import { homeNats } from './foreign.js';
+import { hooks } from './hooks.js';
+import { eligibleFor, prefers, canSwitch, noteCap } from './dual.js';
 
 export const NAT_COMP_DEFAULTS = {
   wc: 'World Championship', wcq: 'World Championship qualifying', euro: 'European Championship', euroq: 'European Championship qualifying',
   nl: 'European Nations League', cnl: 'North American Nations League', copa: 'South American Championship', gold: 'North American Nations Cup',
   afcon: 'African Nations Cup', afconq: 'African Nations Cup qualifying', asian: 'Asian Nations Cup', friendly: 'Friendly',
+  u21: 'European Under-21 Championship', u20: 'Under-20 World Championship', u17: 'Under-17 World Championship',
 };
 export const NAT_COMP_NAMES = { ...NAT_COMP_DEFAULTS };
 export function natCompName(key) { return NAT_COMP_NAMES[key] || NAT_COMP_DEFAULTS[key] || key; }
@@ -63,6 +67,7 @@ function natStr(world, code) {
   // The national training centre.
   const fed = world.intl.fed && world.intl.fed[code];
   if (fed) s += (fed.train - 5) * 0.35;
+  if (fed && fed.staff) s += (NT_ROLES.reduce((t, r) => t + (fed.staff[r] ? fed.staff[r].rating : 40), 0) / NT_ROLES.length - 50) / 25;
   const job = world.mgr && world.mgr.nt;
   const sq = world.intl.squads && world.intl.squads[code];
   if (job && job.code === code && sq && sq.auto) {
@@ -183,7 +188,7 @@ function finishComp(world, comp, t) {
   ntVerdict(world, comp);
   comp.stages[comp.stages.length - 1].done = true;
   world.intl.hist.push({ d: world.date, id: comp.id, key: comp.key, label: comp.label, winner: t.winner, runnerUp: t.loser, final: tieSummary(nationName, t) });
-  const big = { wc: 30e6, euro: 20e6 }[comp.key] || 8e6;
+  const big = comp.youth ? 5e5 : { wc: 30e6, euro: 20e6 }[comp.key] || 8e6;
   fedPrize(world, t.winner, big, `winning the ${natCompName(comp.key)}`);
   fedPrize(world, t.loser, big / 2, `reaching the final of the ${natCompName(comp.key)}`);
   const fw = followedNations(world);
@@ -230,6 +235,10 @@ function schedule(y) {
   if (y + 1 === 2028) at([8, 15], `afconq-2028`, w => afconQual(w, 2028));
   if (isAfcon(y)) at([4, 1], `afcon-${y}`, w => afconFinals(w, y));
   if (isAsian(y + 1)) at([12, 1], `asian-${y + 1}`, w => asianFinals(w, y + 1));
+  // Youth tournaments (qualifying is not played: places go by youth strength within each confederation).
+  if (y % 2 === 1) at([5, 1], `u21-${y}`, w => youthFinals(w, 'u21', y));
+  if (y % 2 === 1) at([8, 1], `u20-${y}`, w => youthFinals(w, 'u20', y));
+  at([10, 1], `u17-${y}`, w => youthFinals(w, 'u17', y));
   return out;
 }
 
@@ -662,12 +671,13 @@ function natResult(world, h, a, neutral, ko) {
   return simStr(natStr(world, h), natStr(world, a), neutral, ko);
 }
 function playNat(world, comp, m, day) {
+  if (comp.youth) return playYouth(world, comp, m, day);
   const res = natResult(world, m.h, m.a, m.neutral, m.ko);
   ntResult(world, m.h, m.a, res, comp.key, day);
   m.apply(res);
   eloUpdate(world, m.h, m.a, res, m.neutral, K_FACTOR[comp.kind] || 40);
   record(world, comp.key, m.h, m.a, res, day);
-  capsFor(world, m.h, m.a, res);
+  capsFor(world, m.h, m.a, res, true, comp.kind === 'finals');
   // Prize money for wins at a finals tournament.
   if (comp.kind === 'finals' && res.winner !== null && res.winner !== undefined) fedPrize(world, res.winner === 0 ? m.h : m.a, comp.key === 'wc' ? 1.5e6 : 1e6, `a win at the ${natCompName(comp.key)}`);
 }
@@ -706,12 +716,29 @@ function friendlies(world, day, busy) {
 
 // ---------- Call-ups ----------
 
+// Players of a nationality in the full-detail world, best first (an index built once per day).
+let elig = { world: null, date: -1, n: 0, map: null };
 export function eligible(world, code) {
-  return Object.values(world.players).filter(p => p.nat === code && !p.guest && p.club && world.clubs[p.club]).sort((a, b) => b.ovr - a.ovr);
+  const n = Object.keys(world.players).length;
+  if (elig.world !== world || elig.date !== world.date || elig.n !== n) {
+    const map = {};
+    for (const p of Object.values(world.players)) {
+      if (p.guest || !p.club || !world.clubs[p.club] || world.clubs[p.club].ntTemp) continue;
+      (map[p.nat] = map[p.nat] || []).push(p);
+      if (p.nat2 && p.nat2 !== p.nat) (map[p.nat2] = map[p.nat2] || []).push(p);
+    }
+    for (const k of Object.keys(map)) map[k].sort((a, b) => b.ovr - a.ovr);
+    elig = { world, date: world.date, n, map };
+  }
+  return (elig.map[code] || []).filter(p => eligibleFor(world, p, code));
+}
+// A dual national who is not yet tied picks the nation he would rather play for.
+export function wouldPlayFor(world, p, code) {
+  return prefers(world, p, c => natElo(world, c), c => eloOvr(natElo(world, c))) === code || (p.tied === code && !canSwitch(world, p));
 }
 function callUp(world, code, why, until) {
   const threshold = eloOvr(natElo(world, code)) - (code === 'ENG' ? 7 : 6);
-  const pool = eligible(world, code).filter(p => !p.inj);
+  const pool = eligible(world, code).filter(p => !p.inj && (!p.intl || p.intl === code) && wouldPlayFor(world, p, code));
   // The best players up to the nation's standard; a nation with few players in the full-detail world fills the
   // squad with the next best, down to a point.
   let auto = pool.filter(p => p.ovr >= threshold).slice(0, 23);
@@ -720,7 +747,10 @@ function callUp(world, code, why, until) {
   const job = world.mgr && world.mgr.nt;
   const picks = world.intl.picks && world.intl.picks[code];
   if (job && job.code === code && picks && picks.length) {
-    const chosen = picks.map(id => world.players[id]).filter(p => p && !p.inj && p.nat === code && world.clubs[p.club]);
+    const all = picks.map(id => world.players[id]).filter(p => p && !p.inj && eligibleFor(world, p, code) && world.clubs[p.club]);
+    const chosen = all.filter(p => wouldPlayFor(world, p, code) && (!p.intl || p.intl === code));
+    const no = all.filter(p => !chosen.includes(p));
+    if (no.length) world.news.unshift({ d: world.date, text: `${no.map(p => `${p.f} ${p.l}`).join(', ')} turned down the call-up: ${no.length === 1 ? 'he would' : 'they would'} rather play for ${no.map(p => nationName(p.tied && p.tied !== code ? p.tied : p.nat === code ? p.nat2 : p.nat)).filter((x, i, a) => a.indexOf(x) === i).join(' or ')}.` });
     ps = [...chosen, ...pool.filter(p => !chosen.includes(p))].slice(0, Math.max(chosen.length, Math.min(23, chosen.length)));
     if (ps.length < 11) ps = [...ps, ...pool.filter(p => !ps.includes(p))].slice(0, 11);
   }
@@ -744,7 +774,8 @@ function releaseSquads(world, comp) {
 }
 
 // A modelled nation's match: caps, goals, tiredness and the odd injury for the players picked.
-function capsFor(world, h, a, res) {
+function capsFor(world, h, a, res, competitive = false, finals = false) {
+  const tie = (p, code) => { const msg = noteCap(world, p, code, competitive, finals); if (msg) world.news.unshift({ d: world.date, text: msg }); };
   for (const [code, side] of [[h, 0], [a, 1]]) {
     const s = world.intl.squads[code];
     if (!s) continue;
@@ -753,7 +784,7 @@ function capsFor(world, h, a, res) {
       for (const x of res.players.filter(x => x.side === side)) {
         const p = world.players[x.id];
         if (!p || p.guest) continue;
-        p.caps = (p.caps || 0) + 1; p.igoals = (p.igoals || 0) + (x.g || 0);
+        p.caps = (p.caps || 0) + 1; p.igoals = (p.igoals || 0) + (x.g || 0); tie(p, code);
         p.cond = Math.max(50, (p.cond ?? 100) - 14 * Math.min(1, x.min / 90));
         if (x.inj) { p.inj = makeInjury(p); p.intl = null; }
       }
@@ -762,7 +793,7 @@ function capsFor(world, h, a, res) {
     const ps = s.pids.map(id => world.players[id]).filter(p => p && !p.inj);
     const xi = ps.slice(0, 11).concat(shuffle(ps.slice(11)).slice(0, 3));
     const goals = side === 0 ? res.hg : res.ag;
-    for (const p of xi) { p.caps = (p.caps || 0) + 1; p.cond = Math.max(55, (p.cond ?? 100) - 12); if (chance(0.025)) { p.inj = makeInjury(p); p.intl = null; } }
+    for (const p of xi) { p.caps = (p.caps || 0) + 1; tie(p, code); p.cond = Math.max(55, (p.cond ?? 100) - 12); if (chance(0.025)) { p.inj = makeInjury(p); p.intl = null; } }
     // Goals from the players picked, weighted by position; some go to players outside the full-detail world.
     const weight = p => ({ ST: 5, RW: 2.5, LW: 2.5, AM: 2.5, CM: 1, RM: 1.5, LM: 1.5, DM: 0.5, CB: 0.4 }[p.pos] || 0.2);
     const tot = xi.reduce((t, p) => t + weight(p), 0) * 1.6;
@@ -790,7 +821,7 @@ function windowTicks(world, day) {
   }
   // Finals tournaments: squads from the first match until the nation is out.
   for (const comp of world.intl.comps) {
-    if (comp.kind !== 'finals' || comp.done) continue;
+    if (comp.kind !== 'finals' || comp.done || comp.youth) continue;
     const first = comp.stages[0].fx[0][0];
     if (day < first - 7) continue;
     const ko = comp.stages[1];
@@ -800,7 +831,7 @@ function windowTicks(world, day) {
       const inIt = comp.stages[0].groups.some(g => g.includes(c));
       if (!inIt) continue;
       const s = world.intl.squads[c];
-      if (alive(c) && mod.includes(c) && (!s || s.why !== natCompName(comp.key))) { if (s) release(world, c); callUp(world, c, natCompName(comp.key), null); }
+      if (alive(c) && mod.includes(c) && (!s || s.why !== natCompName(comp.key))) { if (s) release(world, c); callUp(world, c, natCompName(comp.key), null); camp(world, c); }
       if (!alive(c) && s && s.why === natCompName(comp.key)) release(world, c);
     }
   }
@@ -815,7 +846,7 @@ function arrangeFriendlies(world, w) {
   world.intl.ntFriendly = world.intl.ntFriendly || {};
   for (const d of w.days) {
     if (d < world.date || world.intl.ntFriendly[d]) continue;
-    const busy = world.intl.comps.some(c => !c.done && matchesOn(c, d).some(m => m.h === code || m.a === code));
+    const busy = world.intl.comps.some(c => !c.done && !c.youth && matchesOn(c, d).some(m => m.h === code || m.a === code));
     if (busy || !chance(0.75)) continue;
     const e = natElo(world, code);
     const opts = FIFA_CODES().filter(c => c !== code && Math.abs(natElo(world, c) - e) < 180 && NATION[c].conf === NATION[code].conf || c !== code && Math.abs(natElo(world, c) - e) < 120);
@@ -829,6 +860,68 @@ function arrangeFriendlies(world, w) {
 export function ensureSquad(world, code) {
   if (!world.intl.squads[code]) callUp(world, code, 'international window', world.date + 10);
   return world.intl.squads[code];
+}
+
+// ---------- Youth tournaments ----------
+// The European Under-21 Championship (odd years, June: 16 teams), the Under-20 World Championship (odd years,
+// September-October: 24 teams) and the Under-17 World Championship (every November: 48 teams). Each team's
+// strength comes from its senior rating, its national academy, and, for nations whose players are in the game,
+// how good its young players actually are. Those players get youth caps and goals (they stay with their clubs).
+const YOUTH = {
+  u21: { age: 21, gap: 8, n: 16, conf: { UEFA: 16 }, groups: 4, thirds: 0, start: [6, 12], ko: [['Quarter-finals', [6, 24]], ['Semi-finals', [6, 27]], ['Final', [6, 30]]] },
+  u20: { age: 20, gap: 10, n: 24, conf: { UEFA: 5, CONMEBOL: 4, CONCACAF: 4, AFC: 4, CAF: 4, OFC: 2 }, groups: 6, thirds: 4, start: [9, 20], ko: [['Round of 16', [10, 2]], ['Quarter-finals', [10, 6]], ['Semi-finals', [10, 9]], ['Final', [10, 12]]] },
+  u17: { age: 17, gap: 16, n: 48, conf: { UEFA: 11, CAF: 10, AFC: 9, CONCACAF: 8, CONMEBOL: 7, OFC: 3 }, groups: 12, thirds: 8, start: [11, 3], ko: [['Round of 32', [11, 15]], ['Round of 16', [11, 19]], ['Quarter-finals', [11, 23]], ['Semi-finals', [11, 26]], ['Final', [11, 29]]] },
+};
+function youthStrength(world, code, key) {
+  const Y = YOUTH[key];
+  let s = eloStr(natElo(world, code)) - 1.5 + normal() * 1.2;
+  const fed = world.intl.fed && world.intl.fed[code];
+  if (fed) s += (fed.youth - 5) * 0.3;
+  if (modelled(world).includes(code)) {
+    const young = eligible(world, code).filter(p => p.age <= Y.age).slice(0, 11);
+    if (young.length >= 11) {
+      const avg = young.reduce((t, p) => t + p.ovr, 0) / 11;
+      s += Math.max(-2.5, Math.min(2.5, (avg - (eloOvr(natElo(world, code)) - Y.gap)) * 0.25));
+    }
+  }
+  return s;
+}
+function youthFinals(world, key, y) {
+  const Y = YOUTH[key];
+  const str = {};
+  const teams = [];
+  for (const [conf, n] of Object.entries(Y.conf)) {
+    const cands = confNations(conf).map(c => { str[c] = youthStrength(world, c, key); return c; }).sort((a, b) => str[b] - str[a]);
+    teams.push(...cands.slice(0, n));
+  }
+  const g = [D(y, Y.start), D(y, Y.start) + 3, D(y, Y.start) + 6];
+  const comp = finalsComp(world, key, String(y), y, teams.slice(0, Y.n), Y.groups, g, Y.ko.map(([n, md]) => [n, D(y, md)]), Y.thirds);
+  comp.youth = true; comp.data.str = str;
+  // Squads for the nations whose players are in the game.
+  comp.data.ysq = {};
+  for (const c of teams) if (modelled(world).includes(c)) {
+    const ps = eligible(world, c).filter(p => p.age <= Y.age && !p.inj).slice(0, 21);
+    if (ps.length >= 11) comp.data.ysq[c] = ps.map(p => p.id);
+  }
+  const ours = world.mgr && world.mgr.nt && comp.data.ysq[world.mgr.nt.code];
+  if (ours) world.news.unshift({ d: world.date, text: `${nationName(world.mgr.nt.code)} are in the ${natCompName(key)}. The squad: ${ours.slice(0, 6).map(id => world.players[id]).filter(Boolean).map(p => `${p.f} ${p.l}`).join(', ')} and others.` });
+  const mine = world.followed ? Object.values(comp.data.ysq).flat().map(id => world.players[id]).filter(p => p && p.club === world.followed) : [];
+  if (mine.length) world.news.unshift({ d: world.date, text: `${mine.map(p => `${p.f} ${p.l}`).join(', ')} ${mine.length === 1 ? 'is' : 'are'} in the squad for the ${natCompName(key)}.` });
+}
+function playYouth(world, comp, m, day) {
+  const st = c => (comp.data.str && comp.data.str[c] !== undefined ? comp.data.str[c] : eloStr(natElo(world, c)) - 2);
+  const res = simStr(st(m.h), st(m.a), true, m.ko);
+  m.apply(res);
+  record(world, comp.key, m.h, m.a, res, day);
+  for (const [code, side] of [[m.h, 0], [m.a, 1]]) {
+    const ids = comp.data.ysq && comp.data.ysq[code];
+    if (!ids) continue;
+    const ps = ids.map(id => world.players[id]).filter(p => p && !p.inj).slice(0, 14);
+    for (const p of ps) p.ycaps = (p.ycaps || 0) + 1;
+    const goals = side === 0 ? res.hg + (res.et ? res.et[0] : 0) : res.ag + (res.et ? res.et[1] : 0);
+    const att = ps.filter(p => ['ST', 'RW', 'LW', 'AM'].includes(p.pos));
+    for (let g = 0; g < goals; g++) { const p = (att.length && chance(0.7) ? att : ps)[Math.floor(rand() * (att.length && chance(0.7) ? att.length : ps.length))]; if (p) p.ygoals = (p.ygoals || 0) + 1; }
+  }
 }
 
 // ---------- Federations ----------
@@ -852,6 +945,37 @@ export function fedOf(world, code) {
   }
   return f;
 }
+// National team staff, as at a club: they work with the squad when it is together.
+export const NT_ROLES = ['assistant', 'attack', 'defence', 'fitness', 'gk', 'physio'];
+export function fedStaff(world, code) {
+  const f = fedOf(world, code);
+  if (!f.staff) {
+    f.staff = {};
+    const base = 35 + (natElo(world, code) - 1300) / 15;
+    for (const r of NT_ROLES) f.staff[r] = makeStaff(world, r, base + normal() * 8, 0);
+  }
+  return f.staff;
+}
+// Replace a member of staff with the best better one in the staff pool the federation can pay for.
+export function fedHire(world, code, role) {
+  const f = fedOf(world, code), st = fedStaff(world, code), cur = st[role];
+  const pool = (world.staffPool || []).filter(x => x.role === role && x.rating > cur.rating && x.wage * 52 * 2 <= f.bal).sort((a, b) => b.rating - a.rating);
+  if (!pool.length) return 'No better candidate the federation can afford is available.';
+  const x = pool[0];
+  world.staffPool = world.staffPool.filter(y => y !== x);
+  world.staffPool.push(cur);
+  st[role] = x;
+  return `${x.name} (rated ${x.rating}) is the new ${role === 'gk' ? 'goalkeeping coach' : role === 'physio' ? 'physio' : role === 'assistant' ? 'assistant manager' : role + ' coach'}, on ${Math.round(x.wage)} a week.`;
+}
+// Before a finals tournament: a training camp at the national training centre.
+function camp(world, code) {
+  const f = world.intl.fed && world.intl.fed[code], sq = world.intl.squads[code];
+  if (!f || !sq) return;
+  const fit = f.staff && f.staff.fitness ? f.staff.fitness.rating : 40;
+  for (const id of sq.pids) { const p = world.players[id]; if (!p || p.inj) continue; p.cond = 100; p.sharp = Math.max(p.sharp ?? 60, Math.min(95, 60 + f.train * 2 + fit / 10)); p.mor = Math.min(100, (p.mor ?? 60) + 5); }
+  if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) world.news.unshift({ d: world.date, text: `The squad has gathered for a pre-tournament camp at the national training centre: the players are fresh and sharp.` });
+}
+
 export function fedCost(f, kind) { return Math.round(2e6 * Math.pow(1.35, f[kind]) / 1e5) * 1e5; }
 export const FED_DAYS = 300;
 function fedPrize(world, code, amount, why) {
@@ -883,10 +1007,18 @@ function fedTick(world) {
   }
 }
 function fedYear(world) {
+  const job = world.mgr && world.mgr.nt;
+  if (job && job.obj && job.obj.key === 'compete') {
+    const net = (job.cw || 0) - (job.cl || 0);
+    ntConf(world, net >= 0 ? 10 : net * 5, `The federation's review of the year: ${job.cw || 0} competitive wins and ${job.cl || 0} defeats.`);
+    if (world.mgr.nt) { job.cw = 0; job.cl = 0; }
+  }
   for (const c of modelled(world)) fedOf(world, c);
   for (const [code, f] of Object.entries(world.intl.fed)) {
     const g = fedGrant(world, code);
     f.bal += g;
+    // A year of national staff wages.
+    f.bal -= Object.values(fedStaff(world, code)).reduce((t, x) => t + x.wage * 52, 0);
     f.log.unshift({ d: world.date, amount: g, why: 'the yearly grant' }); if (f.log.length > 20) f.log.length = 20;
     if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) continue;
     for (const kind of Object.keys(FED_KINDS).sort((a, b) => f[a] - f[b])) {
@@ -996,6 +1128,11 @@ function ntResult(world, h, a, res, key, day) {
   const lost = res.winner !== null && res.winner !== undefined ? res.winner !== side : gf < ga;
   if (won) job.w++; else if (lost) job.l++; else job.d++;
   world.mgr.rep = Math.max(0, Math.min(100, world.mgr.rep + (won ? 0.3 : lost ? -0.3 : 0)));
+  // The federation's confidence moves with results against what was expected.
+  const us = natElo(world, job.code) + (side === 0 ? 60 : 0), them = natElo(world, side ? h : a) + (side === 1 ? 60 : 0);
+  const E = 1 / (1 + Math.pow(10, (them - us) / 480)), got = won ? 1 : lost ? 0 : 0.5;
+  job.conf = Math.max(0, Math.min(100, (job.conf ?? 60) + (got - E) * (key === 'friendly' ? 3 : 9)));
+  if (key !== 'friendly') { job.cw = (job.cw || 0) + (won ? 1 : 0); job.cl = (job.cl || 0) + (lost ? 1 : 0); }
   const opp = nationName(side ? h : a);
   world.news.unshift({ d: day ?? world.date, text: `${natCompName(key)}: ${nationName(job.code)} ${gf}, ${opp} ${ga}${res.pens ? ` (${won ? nationName(job.code) : opp} win on penalties)` : ''}.` });
 }
@@ -1021,7 +1158,7 @@ export function ntSummer(world) {
 }
 
 // Managing a national team is a job of its own: taking one means leaving your club (manager.js sets the hook).
-export const ntHooks = { leaveClub: null };
+export const ntHooks = hooks;
 export function ntSalary(world, code) { return Math.round((1500 + 2500 * Math.pow(1.5, (natElo(world, code) - 1400) / 100)) / 50) * 50; }
 export function ntApply(world, code) {
   const I = world.intl, m = world.mgr;
@@ -1031,7 +1168,8 @@ export function ntApply(world, code) {
   delete I.vacant[code];
   const left = m.club && world.clubs[m.club] ? world.clubs[m.club].name : null;
   if (m.club && ntHooks.leaveClub) ntHooks.leaveClub(world);
-  m.nt = { code, since: world.date, w: 0, d: 0, l: 0, salary: ntSalary(world, code) };
+  m.nt = { code, since: world.date, w: 0, d: 0, l: 0, salary: ntSalary(world, code), conf: 60 };
+  ntSetObjective(world);
   I.picks = I.picks || {};
   I.picks[code] = null;
   fedOf(world, code);
@@ -1051,14 +1189,64 @@ export function ntResign(world, why = 'You resigned') {
 }
 
 // After a qualifying campaign or a tournament: credit, or the sack.
-export function ntVerdict(world, comp) {
+// ---------- The federation's view of its manager ----------
+// An objective from the nation's world ranking, confidence that moves with results against expectation, a
+// verdict after each qualifying campaign and tournament, and the sack when confidence runs out.
+const OBJ = {
+  final: 'reach the final of the next major tournament', semi: 'reach the semi-finals of the next major tournament',
+  quarter: 'reach the quarter-finals of the next major tournament', qualify: 'qualify for the next major tournament',
+  compete: 'win more competitive matches than you lose',
+};
+const OBJ_ORDER = ['group', 'r16', 'quarter', 'semi', 'final'];
+export function ntObjectiveFor(world, code) {
+  const rk = natRanking(world).findIndex(r => r.code === code) + 1 || 999;
+  const confRank = natRanking(world).filter(r => r.conf === NATION[code].conf).findIndex(r => r.code === code) + 1 || 99;
+  const key = rk <= 3 ? 'final' : rk <= 8 ? 'semi' : rk <= 16 ? 'quarter' : confRank <= 12 && rk <= 70 ? 'qualify' : 'compete';
+  return { key, text: OBJ[key] };
+}
+export function ntSetObjective(world) {
+  const job = world.mgr && world.mgr.nt;
+  if (job) job.obj = ntObjectiveFor(world, job.code);
+}
+function ntConf(world, d, why) {
   const job = world.mgr && world.mgr.nt;
   if (!job) return;
+  job.conf = Math.max(0, Math.min(100, (job.conf ?? 60) + d));
+  if (why) world.news.unshift({ d: world.date, text: why });
+  if (job.conf < 12) ntResign(world, 'You have been sacked');
+}
+// How far a nation went at a finals tournament.
+function finalsStage(comp, c) {
+  const ko = comp.stages.find(s => s.type === 'ko' || s.rounds);
+  if (!ko || !ko.rounds) return 'group';
+  const L = ko.rounds.length;
+  let last = -1;
+  ko.rounds.forEach((R, i) => { if (R.ties.some(t => t.h === c || t.a === c)) last = i; });
+  if (last < 0) return 'group';
+  const fromEnd = (comp.stagesTotal || L) - 1 - last;
+  return fromEnd <= 0 ? 'final' : fromEnd === 1 ? 'semi' : fromEnd === 2 ? 'quarter' : 'r16';
+}
+export function ntVerdict(world, comp) {
+  const job = world.mgr && world.mgr.nt;
+  if (!job || comp.youth) return;
   const c = job.code;
-  if (comp.winner === c) { world.mgr.rep = Math.min(100, world.mgr.rep + 6); return; }
-  if (comp.data && comp.data.qualified && comp.stages.some(s => s.groups && s.groups.some(g => g.includes(c)))) {
-    if (comp.data.qualified.includes(c)) world.mgr.rep = Math.min(100, world.mgr.rep + 2);
-    else { world.mgr.rep = Math.max(0, world.mgr.rep - 3); if (chance(0.5)) ntResign(world, 'You have been sacked'); }
+  const obj = job.obj || ntObjectiveFor(world, c);
+  const inIt = comp.stages.some(s => s.groups ? s.groups.some(g => g.includes(c)) : s.rounds && s.rounds.some(R => R.ties.some(t => t.h === c || t.a === c)));
+  if (!inIt) return;
+  if (comp.kind === 'finals') {
+    if (comp.winner === c) { world.mgr.rep = Math.min(100, world.mgr.rep + 8); ntConf(world, 40, `The federation are delighted: ${nationName(c)} have won the ${natCompName(comp.key)}.`); ntSetObjective(world); return; }
+    const big = ['wc', 'euro', 'copa', 'afcon', 'asian', 'gold'].includes(comp.key);
+    if (!big) return;
+    const got = finalsStage(comp, c), want = obj.key === 'qualify' || obj.key === 'compete' ? 'group' : obj.key;
+    const diff = OBJ_ORDER.indexOf(got) - OBJ_ORDER.indexOf(want);
+    world.mgr.rep = Math.max(0, Math.min(100, world.mgr.rep + diff * 2 + 1));
+    ntConf(world, diff >= 0 ? 15 + diff * 8 : diff * 22, diff >= 0 ? `The federation are pleased with the ${natCompName(comp.key)}: the objective was to ${obj.text}.` : `The federation are disappointed with the ${natCompName(comp.key)}: the objective was to ${obj.text}.`);
+    ntSetObjective(world);
+    return;
+  }
+  if (comp.data && comp.data.qualified) {
+    if (comp.data.qualified.includes(c)) { world.mgr.rep = Math.min(100, world.mgr.rep + 2); ntConf(world, obj.key === 'qualify' || obj.key === 'compete' ? 18 : 8, `${nationName(c)} have qualified. The federation are pleased.`); }
+    else { world.mgr.rep = Math.max(0, world.mgr.rep - 3); ntConf(world, obj.key === 'compete' ? -5 : -35, `${nationName(c)} have failed to qualify. The objective was to ${obj.text}.`); }
   }
 }
 

@@ -8,7 +8,7 @@ export function makePress(world, res) {
   const won = res.ourGoals > res.theirGoals, lost = res.ourGoals < res.theirGoals;
   const opp = res.opponent;
   if (won) {
-    qs.push({ q: pick([`A good win against ${opp}. What made the difference today?`, `Three points against ${opp}. How pleased are you?`]), a: [
+    qs.push({ q: pick([`A good win against ${opp}. What made the difference today?`, `A win over ${opp}. How pleased are you?`]), a: [
       { t: 'The players were outstanding. All the credit goes to them.', squad: 3, board: 0 },
       { t: 'We prepared well and the plan worked.', squad: 1, board: 2 },
       { t: 'We got the result, but we have to play better than that.', squad: -1, board: 1 },
@@ -48,9 +48,13 @@ export function makePress(world, res) {
 export function answer(world, press, i) {
   const q = press.qs[press.step], a = q.a[i];
   const club = world.clubs[world.followed];
-  if (a.squad) for (const id of club.squad) { const p = world.players[id]; p.mor = Math.max(5, Math.min(100, p.mor + a.squad)); }
+  // A national team manager: the squad that was with him, and the federation in place of a board.
+  const nt = !club && world.mgr && world.mgr.nt;
+  const squad = club ? club.squad : nt && world.intl.squads[nt.code] ? world.intl.squads[nt.code].pids : [];
+  if (a.squad) for (const id of squad) { const p = world.players[id]; if (p) p.mor = Math.max(5, Math.min(100, p.mor + a.squad)); }
   if (a.player) { const p = world.players[a.player]; if (p) p.mor = Math.max(5, Math.min(100, p.mor + a.pm)); }
-  if (a.board && club.board) club.board.conf = Math.max(0, Math.min(100, club.board.conf + a.board));
+  if (a.board && nt) nt.conf = Math.max(0, Math.min(100, (nt.conf ?? 60) + a.board));
+  if (a.board && club && club.board) club.board.conf = Math.max(0, Math.min(100, club.board.conf + a.board));
   press.said.push(a.t);
   press.step++;
   return press.step >= press.qs.length;

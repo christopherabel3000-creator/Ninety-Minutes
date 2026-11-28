@@ -6,7 +6,7 @@ import { COUNTRY } from './world.js';
 import { NATION } from './data/nations.js';
 import { compDays, matchesOn } from './comp.js';
 import { makePlayer, squadTemplate } from './players.js';
-import { natElo, eloOvr, nationName, natCompName, ensureSquad } from './national.js';
+import { natElo, eloOvr, nationName, natCompName, ensureSquad, fedStaff } from './national.js';
 
 export const ntClubId = code => `NT-${code}`;
 export const isNtId = id => typeof id === 'string' && id.startsWith('NT-');
@@ -21,7 +21,7 @@ export function ntUserMatch(world, day) {
   if (!j || !world.intl) return null;
   const code = j.code;
   for (const comp of world.intl.comps) {
-    if (comp.done) continue;
+    if (comp.done || comp.youth) continue;
     const m = matchesOn(comp, day).find(x => x.h === code || x.a === code);
     if (m) return { day, nt: true, code, h: m.h, a: m.a, neutral: !!m.neutral, knockout: m.ko ? { ...m.ko, agg: (m.ko.agg || [0, 0]).slice() } : null, label: natCompName(comp.key), tier: NT_TIER() };
   }
@@ -36,7 +36,7 @@ export function nextNtDay(world) {
   if (!j || !world.intl) return null;
   let best = Infinity;
   for (const comp of world.intl.comps) {
-    if (comp.done) continue;
+    if (comp.done || comp.youth) continue;
     for (const d of compDays(comp)) if (d >= world.date && d < best && matchesOn(comp, d).some(m => m.h === j.code || m.a === j.code)) best = d;
   }
   for (const k of Object.keys(world.intl.ntFriendly || {})) if (+k >= world.date && +k < best) best = +k;
@@ -50,7 +50,8 @@ export function ensureNtSides(world, mi) {
     if (world.clubs[id]) continue;
     const mine = code === mi.code;
     const sq = mine || (world.intl.squads[code] && world.intl.squads[code].pids.length >= 16) ? (mine ? ensureSquad(world, code) : world.intl.squads[code]) : null;
-    const c = { id, ntTemp: true, nt: code, name: nationName(code), town: '', tier: 0, slot: -1, squad: [], academy: [], formation: '4-4-2', hist: [], staff: {}, rep: 0, lat: 0, lon: 0 };
+    const fed = world.intl.fed && world.intl.fed[code];
+    const c = { id, ntTemp: true, nt: code, name: nationName(code), town: '', tier: 0, slot: -1, squad: [], academy: [], formation: '4-4-2', hist: [], staff: mine ? fedStaff(world, code) : (fed && fed.staff) || {}, rep: 0, lat: 0, lon: 0 };
     world.clubs[id] = c;
     if (sq) c.squad = sq.pids.filter(pid => world.players[pid]);
     else {
@@ -60,7 +61,7 @@ export function ensureNtSides(world, mi) {
       if (keep) for (const p of keep) { world.players[p.id] = p; c.squad.push(p.id); }
       else {
         const q = eloOvr(natElo(world, code)) - 3;
-        for (const pos of squadTemplate(23)) { const p = makePlayer(world, id, q, pos); p.nat = code; p.guest = true; p.ntGuest = code; c.squad.push(p.id); }
+        for (const pos of squadTemplate(23)) { const p = makePlayer(world, id, q, pos); p.nat = code; p.nat2 = null; p.guest = true; p.ntGuest = code; c.squad.push(p.id); }
       }
     }
   }

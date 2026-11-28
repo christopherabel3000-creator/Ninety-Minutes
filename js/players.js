@@ -1,3 +1,5 @@
+import { initTraining } from './homegrown.js';
+import { assignDual } from './dual.js';
 import { homeNat } from './foreign.js';
 import { rand, randInt, pick, normal, chance } from './rng.js';
 export { normal };
@@ -165,6 +167,8 @@ export function makePlayer(world, clubId, quality, code, age) {
   // A player made for a club abroad (a youngster, a squad filler) is from that country.
   const home = clubId && world.clubs[clubId] && world.clubs[clubId].abroad;
   if (home) { const pl = namesFor(home); p.nat = homeNat(home); p.f = pick(pl.first); p.l = pick(pl.last); }
+  assignDual(p);
+  initTraining(world, p, clubId && world.clubs[clubId]);
   world.players[id] = p;
   return p;
 }
