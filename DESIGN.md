@@ -173,7 +173,7 @@ To keep a 210-country world fast:
 
 1. **Foundation (built):** world data format, one fully researched country (England-style pyramid as the test), clubs and players generated, league tables, fixtures, promotion and relegation, save and load. Results-only simulation.
 2. **Match engine (built):** commentary engine, match stats, tactics, substitutions, match viewing choices.
-3. **Squad management:** ratings, morale, fitness, injuries, training, suspensions.
+3. **Squad management (built):** ratings, morale, fitness, injuries, training, suspensions.
 4. **Transfers and contracts:** windows, scouting, negotiations, loans, free agents, eligibility rules.
 5. **Manager career:** contracts, salary, job market, sacking, qualifications, languages, agent, press.
 6. **Club side:** finances, board, staff, youth academy, facilities.
@@ -211,4 +211,13 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 - **Engine:** minute by minute. Midfield control decides possession; attacking quality against defending quality decides chances; the shooter's finishing or heading against the defender and goalkeeper decides the outcome. Stamina, work rate and pressing drain energy, and tired players play worse, so substitutions matter. Fouls, cards, sendings-off, injuries, corners, free kicks, penalties, offsides, extra time and penalty shootouts are all simulated.
 - **Tactics:** ten formations; mentality, pressing, defensive line, tempo and width; touchline shouts that last ten minutes.
 - **Calibration:** about 2.7 goals a game, 46% home wins, 26% draws, about 12 shots and 10 fouls per team.
-- **Placeholders until Milestone 3:** injuries and suspensions only last for the match they happen in; fitness resets between matches.
+
+## 13. Squad reference (Milestone 3)
+
+- **Condition:** players finish matches tired (stamina, work rate and pressing decide how tired) and recover over the following days; about three days gets a tired player back to around 95%. Matches start from current condition, so midweek fixtures need rotation.
+- **Match sharpness:** rises with minutes played and fades without them, down to a level that training keeps up (higher with heavier training). It affects performance slightly.
+- **Morale:** moved by results, personal match ratings, goals, and being left out when expecting to play; drifts back to normal over time. It affects performance slightly.
+- **Injuries:** in matches (more likely when tired and for injury-prone players) and in training (more likely with heavy training). Seventeen injury types from knocks (a few days) to anterior cruciate ligament tears (seven to ten months). About 19 injuries per club per season, one or two players out at any time. Players come back short of fitness and sharpness.
+- **Suspensions (FA 2026-27):** straight red for serious foul play, 3 matches; denying a goalscoring chance, 1; two yellows, 1 (those two cautions do not count toward accumulation). Yellow accumulation: Premier Division 5 by match 19 (1 match), 10 by match 32 (2), 15 (3); other levels 5 by 19, 10 by 37, 15. Play-off cautions do not count. Bans are served in league and play-off matches and carry over between seasons.
+- **Training (weekly):** team focus (balanced, fitness, attacking, defending, passing and movement, match preparation, recovery), intensity (light, normal, heavy), individual skill focus, and learning a new position over a few months. Development now happens week by week instead of in one summer jump.
+- **Season stats:** games, substitute appearances, minutes, goals, assists, average rating, cards; career games and goals; top scorers for every division.

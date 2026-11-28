@@ -55,8 +55,10 @@ export function autoPick(world, club, formation, unavailable = new Set(), benchS
     for (const p of pool) {
       if (used.has(p.id)) continue;
       const here = ratingAt(p, slots[i].role);
-      // Prefer players whose best position this is, so others are kept for their own spots.
-      const score = here - Math.max(0, p.ovr - here) * 0.15;
+      // Prefer players whose best position this is, so others are kept for their own spots;
+      // tired players are rested when there is a fresher option of similar quality.
+      const fresh = 0.82 + 0.18 * (p.cond ?? 100) / 100;
+      const score = here * fresh - Math.max(0, p.ovr - here) * 0.15;
       if (score > bestScore) { bestScore = score; best = p; }
     }
     if (best) { slots[i].pid = best.id; used.add(best.id); }

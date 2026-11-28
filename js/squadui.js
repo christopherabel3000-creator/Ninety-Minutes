@@ -1,0 +1,106 @@
+// Screens for the squad, a single player, training, and scoring charts.
+import { POSITIONS, POS_ORDER, ATTRS, OUTFIELD, GK_ATTRS, ratingAt, playerName } from './players.js';
+import { NAT_NAMES } from './data/names.js';
+import { availabilityText, moraleWord, TEAM_FOCUS, INTENSITY, INDIVIDUAL, clubTraining, seasonAverage, injuryText } from './squad.js';
+
+let X = null;
+export function initSquadUI(ctx) { X = ctx; }
+const W = () => X.world();
+const esc = s => X.esc(s);
+const FOOT = { R: 'Right', L: 'Left', B: 'Both' };
+
+function playerButton(p) {
+  return `<button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button>`;
+}
+
+export function squadTable(clubId) {
+  const world = W(), c = world.clubs[clubId];
+  const mine = clubId === world.followed;
+  const ps = c.squad.map(id => world.players[id]).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
+  const out = ps.filter(p => p.inj || p.ban > 0);
+  return `${mine && out.length ? `<p>Unavailable: ${out.map(p => `${esc(playerName(p))} (${p.inj ? esc(injuryText(p.inj)) : `suspended for ${p.ban}`})`).join('; ')}.</p>` : ''}
+  <table><caption>Squad, ${ps.length} players</caption>
+  <thead><tr><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th>${mine ? '<th scope="col">Condition</th><th scope="col">Morale</th><th scope="col">Availability</th>' : ''}<th scope="col">Games</th><th scope="col">Goals</th><th scope="col">Average rating</th></tr></thead>
+  <tbody>${ps.map(p => `<tr><th scope="row">${playerButton(p)}</th><td>${POSITIONS[p.pos].name}</td><td>${p.age}</td><td>${p.ovr}</td>${mine ? `<td>${Math.round(p.cond)}%</td><td>${moraleWord(p.mor)}</td><td>${esc(availabilityText(p))}</td>` : ''}<td>${p.st.apps}</td><td>${p.st.g}</td><td>${seasonAverage(p)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+export function playerView(id) {
+  const world = W(), p = world.players[id];
+  if (!p) return '<h2>Player not found</h2><p>He has left the game.</p>';
+  const c = world.clubs[p.club];
+  const mine = c && c.id === world.followed;
+  const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp', 'str', 'pac'] : OUTFIELD;
+  const positions = POS_ORDER.map(r => ({ r, v: ratingAt(p, r) })).sort((a, b) => b.v - a.v);
+  const known = [p.pos, p.pos2, ...(p.extra || [])].filter(Boolean);
+  const st = p.st;
+  let train = '';
+  if (mine) {
+    train = `<h3>Training</h3>
+    <label for="p-train">Individual focus</label>
+    <select id="p-train" data-ptrain="${p.id}">${Object.entries(INDIVIDUAL).map(([k, v]) => `<option value="${k}" ${p.train === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label for="p-learn">Learn a new position</label>
+    <select id="p-learn" data-plearn="${p.id}"><option value="">Not learning a position</option>${POS_ORDER.filter(r => !known.includes(r)).map(r => `<option value="${r}" ${p.learn && p.learn.role === r ? 'selected' : ''}>${POSITIONS[r].name}</option>`).join('')}</select>
+    ${p.learn ? `<p>Learning ${POSITIONS[p.learn.role].name.toLowerCase()}: ${Math.round(p.learn.prog)}% of the way there.</p>` : ''}`;
+  }
+  return `<h2>${esc(playerName(p))}</h2>
+  <p><button type="button" data-club="${c ? c.id : world.followed}">Back to ${esc(c ? c.name : 'club')}</button></p>
+  <p>${POSITIONS[p.pos].name}, age ${p.age}, ${NAT_NAMES[p.nat]}. ${FOOT[p.foot]} foot${p.foot === 'B' ? 'ed' : ''}. Rating ${p.ovr}${mine ? (p.pot > p.ovr + 2 ? `, could reach about ${Math.round(p.pot / 5) * 5}` : ', close to his best') : ''}.</p>
+  <p>Knows: ${known.map(r => POSITIONS[r].name.toLowerCase()).join(', ')}.</p>
+  ${mine ? `<p>Condition ${Math.round(p.cond)}%, match sharpness ${Math.round(p.sharp)}%, morale ${moraleWord(p.mor).toLowerCase()}. ${esc(availabilityText(p))}.</p>` : `<p>${esc(availabilityText(p))}.</p>`}
+  <p>This season: ${st.apps} ${st.apps === 1 ? 'game' : 'games'}${st.sub ? ` (${st.sub} as a substitute)` : ''}, ${st.g} ${st.g === 1 ? 'goal' : 'goals'}, ${st.a} ${st.a === 1 ? 'assist' : 'assists'}, average rating ${seasonAverage(p)}, ${st.y} yellow and ${st.r} red ${st.r === 1 ? 'card' : 'cards'}. Career: ${p.car.apps} games, ${p.car.g} goals.</p>
+  <table><caption>Skills, out of 100</caption><thead><tr><th scope="col">Skill</th><th scope="col">Level</th></tr></thead>
+  <tbody>${keys.map(k => `<tr><th scope="row">${ATTRS[k]}</th><td>${Math.round(p.a[k])}</td></tr>`).join('')}</tbody></table>
+  <table><caption>Rating in each position, best first</caption><thead><tr><th scope="col">Position</th><th scope="col">Rating</th></tr></thead>
+  <tbody>${positions.map(x => `<tr><th scope="row">${POSITIONS[x.r].name}${known.includes(x.r) ? ' (knows it)' : ''}</th><td>${x.v}</td></tr>`).join('')}</tbody></table>
+  ${train}`;
+}
+
+export function trainingView() {
+  const world = W(), c = world.clubs[world.followed], tr = clubTraining(c);
+  const ps = c.squad.map(id => world.players[id]).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
+  return `<h2>Training</h2>
+  <p>Training runs every week. Young players with potential improve most; older players slowly lose pace and stamina but gain in reading the game.</p>
+  <div class="grid">
+    <div><label for="t-focus">Team focus</label><select id="t-focus" data-tfocus>${Object.entries(TEAM_FOCUS).map(([k, v]) => `<option value="${k}" ${tr.focus === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
+    <div><label for="t-int">Intensity</label><select id="t-int" data-tint>${Object.entries(INTENSITY).map(([k, v]) => `<option value="${k}" ${tr.intensity === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
+  </div>
+  <p id="t-note">${esc(TEAM_FOCUS[tr.focus].note)} ${intensityNote(tr.intensity)}</p>
+  <table><caption>Individual training</caption>
+  <thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Focus</th><th scope="col">Learning</th></tr></thead>
+  <tbody>${ps.map(p => `<tr><th scope="row">${playerButton(p)}</th><td>${POSITIONS[p.pos].short}</td><td>${p.age}</td>
+  <td><label class="sr" for="tf-${p.id}">Focus for ${esc(playerName(p))}</label><select id="tf-${p.id}" data-ptrain="${p.id}">${Object.entries(INDIVIDUAL).map(([k, v]) => `<option value="${k}" ${p.train === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+  <td>${p.learn ? `${POSITIONS[p.learn.role].name}, ${Math.round(p.learn.prog)}%` : 'Nothing'}</td></tr>`).join('')}</tbody></table>
+  <p>To teach a player a new position, open his page.</p>`;
+}
+
+function intensityNote(k) {
+  return { light: 'Light: quicker recovery and fewer injuries, slower development.', normal: 'Normal intensity.', heavy: 'Heavy: faster development and sharper players, but slower recovery and more injuries.' }[k];
+}
+
+export function topScorers(div) {
+  const world = W();
+  const ps = div.clubs.flatMap(cid => world.clubs[cid].squad.map(id => world.players[id])).filter(p => p.st.g > 0)
+    .sort((a, b) => b.st.g - a.st.g || b.st.a - a.st.a).slice(0, 10);
+  if (!ps.length) return '';
+  return `<h3>Top scorers</h3><ol>${ps.map(p => `<li>${playerButton(p)}, ${esc(world.clubs[p.club].name)}: ${p.st.g} ${p.st.g === 1 ? 'goal' : 'goals'}</li>`).join('')}</ol>`;
+}
+
+export function handleClick(b) {
+  if (b.dataset.player) { X.go('player', +b.dataset.player); return true; }
+  return false;
+}
+
+export function handleChange(el) {
+  const world = W(), d = el.dataset;
+  if (d.ptrain) { world.players[+d.ptrain].train = el.value; X.announce(`Focus set to ${INDIVIDUAL[el.value].toLowerCase()}.`); return true; }
+  if (d.plearn) {
+    const p = world.players[+d.plearn];
+    p.learn = el.value ? { role: el.value, prog: 0 } : null;
+    X.go('player', p.id, false); document.getElementById('p-learn').focus();
+    X.announce(el.value ? `${p.l} will learn to play ${POSITIONS[el.value].name.toLowerCase()}.` : 'No longer learning a position.');
+    return true;
+  }
+  if (d.tfocus !== undefined) { clubTraining(world.clubs[world.followed]).focus = el.value; document.getElementById('t-note').textContent = `${TEAM_FOCUS[el.value].note} ${intensityNote(clubTraining(world.clubs[world.followed]).intensity)}`; return true; }
+  if (d.tint !== undefined) { clubTraining(world.clubs[world.followed]).intensity = el.value; document.getElementById('t-note').textContent = `${TEAM_FOCUS[clubTraining(world.clubs[world.followed]).focus].note} ${intensityNote(el.value)}`; return true; }
+  return false;
+}

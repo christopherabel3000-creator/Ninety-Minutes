@@ -1,6 +1,7 @@
 import { rand, normal, shuffle, randInt, chance } from './rng.js';
 import { COUNTRY, divKey, dayNumber, placeTier, divisionName, seasonLabel, tierClubCount } from './world.js';
-import { clubStrength, developPlayer, retires, makePlayer, squadTemplate, squadKey } from './players.js';
+import { clubStrength, ageOneYear, retires, makePlayer, squadTemplate, squadKey } from './players.js';
+import { passDays, weekTick, afterMatch, newSeasonState } from './squad.js';
 import { dist } from './geo.js';
 import { playFast } from './match.js';
 
@@ -80,6 +81,7 @@ export function startSeason(world) {
       world.divisions.push({ key: divKey(t, s), t, s, clubs, fx, st, done: false, po: null, lastDay: dates[dates.length - 1] });
     });
   });
+  newSeasonState(world);
   world.phase = 'season';
   world.endDay = dayNumber(y + 1, 6, 1);
   world.startDay = null;
@@ -188,6 +190,7 @@ function playTie(world, div, po, t, leg, override) {
   const tm = tieMatch(po, t, leg);
   const ov = override && override.h === tm.h && override.a === tm.a ? override.result : null;
   const r = ov || playFast(world, tm.h, tm.a, { tier: COUNTRY.tiers[div.t], neutral: tm.neutral, knockout: tm.knockout });
+  afterMatch(world, r, tm.h, tm.a, div.t, true);
   if (t.legs === 2 && leg === 0) {
     t.l1 = [r.ag, r.hg]; // stored as [higher seed goals, lower seed goals]
     return;
@@ -265,10 +268,19 @@ export function nextEventDay(world) {
   return best;
 }
 
+// Time passes up to `day`: recovery, injuries healing, and a week of training for every week gone by.
+export function prepareDay(world, day) {
+  if (day <= world.date) return;
+  passDays(world, day - world.date);
+  if (world.nextWeek === undefined) world.nextWeek = world.date + 7;
+  while (world.nextWeek <= day) { weekTick(world); world.nextWeek += 7; }
+  world.date = day;
+}
+
 // Play everything on the next day that has an event. Returns a report.
 export function advanceDay(world, override = null) {
   const day = nextEventDay(world);
-  world.date = day;
+  prepareDay(world, day);
   const report = { day, results: [], playoffs: [], seasonEnded: false, seasonStarted: false };
   if (world.phase === 'offseason') {
     startSeason(world);
@@ -282,6 +294,7 @@ export function advanceDay(world, override = null) {
       const ov = override && (f[H] === override.h && f[A] === override.a) ? override.result : null;
       const r = ov || playFast(world, f[H], f[A], { tier: COUNTRY.tiers[div.t] });
       const hg = r.hg, ag = r.ag;
+      afterMatch(world, r, f[H], f[A], div.t, false);
       f[HG] = hg; f[AG] = ag;
       record(div, f[H], f[A], hg, ag);
       played = true;
@@ -420,7 +433,7 @@ function offseasonSquads(world, promoted, relegated) {
     if (relegated.has(club.id)) club.rep -= 0.5;
 
     const squad = club.squad.map(id => world.players[id]);
-    for (const p of squad) developPlayer(p);
+    for (const p of squad) ageOneYear(p);
     let keep = squad.filter(p => !retires(p));
     // Relegated clubs lose a couple of their best players; everyone releases a few of their weakest.
     if (relegated.has(club.id)) {

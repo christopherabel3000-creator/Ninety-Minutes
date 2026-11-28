@@ -4,6 +4,7 @@ import { rand, normal, chance, pick } from './rng.js';
 import { POSITIONS, familiarity, roleScore, ratingAt } from './players.js';
 import { autoPick, FORMATIONS, defaultTactics, reshape } from './tactics.js';
 import { commentary as C } from './commentary.js';
+import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 
 // How much each position contributes to defending, midfield control, chance creation and finishing.
 const UNIT_W = {
@@ -34,15 +35,18 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
     tactics: { ...(tactics || defaultTactics()) },
     subsLeft: rules.subs, windowsLeft: rules.windows, used: [], off: [],
     energy: {}, rating: {}, injured: new Set(), yellow: new Set(), sentOff: new Set(),
-    goals: {}, assists: {}, shout: null,
+    goals: {}, assists: {}, shout: null, minOn: {}, minOff: {}, secondYellow: new Set(), banLen: {},
+    prep: (TEAM_FOCUS[clubTraining(club).focus] || {}).matchBonus || 1,
     st: { shots: 0, on: 0, xg: 0, corners: 0, fouls: 0, yel: 0, red: 0, poss: 0, offside: 0, saves: 0 },
     units: null,
   };
-  for (const id of [...t.on.map(s => s.pid), ...t.bench]) { if (id) { t.energy[id] = 100; t.rating[id] = 6.5; } }
+  for (const id of [...t.on.map(s => s.pid), ...t.bench]) { if (id) { t.energy[id] = world.players[id].cond ?? 100; t.rating[id] = 6.5; } }
+  for (const s of t.on) if (s.pid) t.minOn[s.pid] = 0;
   return t;
 }
 
 export function createMatch(world, hId, aId, opts = {}) {
+  condWorld = world;
   const tier = opts.tier;
   const rules = { subs: tier?.subs ?? 5, windows: 3, bench: tier?.bench ?? 7 };
   const lineup = side => {
@@ -50,7 +54,7 @@ export function createMatch(world, hId, aId, opts = {}) {
     const given = opts.lineups && opts.lineups[side];
     if (given) return given;
     const club = world.clubs[id];
-    return autoPick(world, club, club.formation || '4-4-2', new Set(), rules.bench);
+    return autoPick(world, club, club.formation || '4-4-2', unavailableSet(world, club), rules.bench);
   };
   const m = {
     world, rules, neutral: !!opts.neutral, knockout: opts.knockout || null, user: opts.userSide ?? null,
@@ -87,11 +91,15 @@ const nm = (m, id) => P(m, id).l;
 
 // ---------- Team strength ----------
 
-function cond(t, id) {
+function cond(t, id, m) {
   const e = t.energy[id];
   const inj = t.injured.has(id) ? 0.6 : 1;
-  return (0.72 + 0.28 * e / 100) * inj;
+  const p = condWorld.players[id];
+  const sharp = p && p.sharp !== undefined ? 0.94 + 0.06 * p.sharp / 100 : 1;
+  const mor = p && p.mor !== undefined ? 0.97 + 0.06 * p.mor / 100 : 1;
+  return (0.72 + 0.28 * e / 100) * inj * sharp * mor;
 }
+let condWorld = null;
 
 function computeUnits(m, t) {
   const u = [0, 0, 0, 0], ws = [0, 0, 0, 0];
@@ -114,7 +122,8 @@ function computeUnits(m, t) {
   const home = !m.neutral && t.side === 0 ? 1.035 : 1;
   const sh = t.shout && t.shout.until > clockMinute(m) ? t.shout.kind : null;
   const sm = sh === 'encourage' ? 1.02 : sh === 'demand' ? 1.035 : sh === 'calm' ? 0.99 : 1;
-  t.units = { def: u[0] * home * sm, mid: u[1] * home * sm, att: u[2] * home * sm, fin: u[3] * home * sm, gk: gk * home };
+  const k = home * sm * t.prep;
+  t.units = { def: u[0] * k, mid: u[1] * k, att: u[2] * k, fin: u[3] * k, gk: gk * home };
 }
 
 function effTactics(m, t) {
@@ -139,6 +148,7 @@ function weightedPick(items, weight) {
 // ---------- The minute ----------
 
 export function step(m) {
+  condWorld = m.world;
   const before = m.events.length;
   if (m.over) return [];
   if (m.phase === 'pre') {
@@ -182,8 +192,12 @@ export function step(m) {
     attack(m, att, m.teams[1 - att.side]);
     happened = true;
   }
-  // Injuries
-  if (chance(0.0024)) { injury(m); happened = true; }
+  // Injuries: more likely for tired and injury-prone players.
+  for (const t of m.teams) for (const s of onPitch(t)) {
+    const p = P(m, s.pid);
+    if (t.injured.has(s.pid)) continue;
+    if (chance(0.0004 * (p.prone ?? 1) * (1 + Math.max(0, 75 - t.energy[s.pid]) / 25))) { injury(m, t, s); happened = true; }
+  }
   // AI changes
   for (const t of m.teams) if (t.side !== m.user) aiManage(m, t);
 
@@ -288,7 +302,8 @@ function foul(m, D, A) {
   const fid = fouler.pid, vid = victim.pid;
   if (red || (yellow && D.yellow.has(fid))) {
     const second = !red;
-    D.st.red++; if (second) D.st.yel++;
+    D.st.red++; if (second) { D.st.yel++; D.secondYellow.add(fid); }
+    D.banLen[fid] = second ? 1 : 3; // serious foul play: three matches
     rate(D, fid, -1.5);
     sendOff(m, D, fid);
     ev(m, 'red', D.side, second ? C.secondYellow(m, D, fid, A, vid) : C.red(m, D, fid, A, vid), true, { sound: 'card' });
@@ -305,7 +320,7 @@ function foul(m, D, A) {
 function sendOff(m, t, id) {
   t.sentOff.add(id);
   const s = t.on.find(x => x.pid === id);
-  if (s) { s.pid = null; t.off.push(id); }
+  if (s) { s.pid = null; t.off.push(id); t.minOff[id] = clockMinute(m); }
   // A sent-off goalkeeper is replaced in goal by an outfield player.
   if (s && s.role === 'GK') {
     const out = onPitch(t).filter(x => x.role !== 'GK');
@@ -315,10 +330,7 @@ function sendOff(m, t, id) {
   m.dirty = true;
 }
 
-function injury(m) {
-  const t = pick(m.teams);
-  const s = pick(onPitch(t));
-  if (!s || t.injured.has(s.pid)) return;
+function injury(m, t, s) {
   t.injured.add(s.pid);
   t.energy[s.pid] = Math.min(t.energy[s.pid], 40);
   m.dirty = true;
@@ -341,7 +353,7 @@ function chooseType(m, A, D) {
   return weightedPick(types, x => x[1])[0];
 }
 
-const SHOOT_W = { ST: 3, AM: 1.6, RW: 1.6, LW: 1.6, RM: 0.8, LM: 0.8, CM: 0.7, DM: 0.3, RB: 0.25, LB: 0.25, RWB: 0.4, LWB: 0.4, CB: 0.15, GK: 0 };
+const SHOOT_W = { ST: 2.2, AM: 1.5, RW: 1.5, LW: 1.5, RM: 0.8, LM: 0.8, CM: 0.75, DM: 0.35, RB: 0.25, LB: 0.25, RWB: 0.4, LWB: 0.4, CB: 0.15, GK: 0 };
 const HEAD_W = { ST: 3, AM: 0.8, RW: 0.7, LW: 0.7, RM: 0.5, LM: 0.5, CM: 0.6, DM: 0.4, RB: 0.2, LB: 0.2, RWB: 0.3, LWB: 0.3, CB: 0.6, GK: 0 };
 const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78 };
 
@@ -368,18 +380,24 @@ function attack(m, A, D) {
   const header = type === 'cross' && chance(0.6);
   let shooter = type === 'dribble' || type === 'long' ? creator : weightedPick(out.filter(s => s !== creator).concat(out.length === 1 ? [creator] : []), s => {
     const a = P(m, s.pid).a;
-    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 2) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 2));
+    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3));
   });
   if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2));
   const defn = weightedPick(onPitch(D).filter(s => s.role !== 'GK').concat(onPitch(D).length === 1 ? onPitch(D) : []), s => UNIT_W[s.role][0] + 0.05);
   // Penalties come from runs into the box.
   if ((type === 'dribble' || type === 'through') && chance(0.03)) {
     D.st.fouls++;
-    const yellow = chance(0.35);
+    const dogso = chance(0.06);
+    const yellow = !dogso && chance(0.35);
     ev(m, 'penwon', A.side, C.penaltyAwarded(m, A, shooter.pid, D, defn.pid), true, { sound: 'whistle' });
+    if (dogso && defn.pid) {
+      const did = defn.pid;
+      D.st.red++; D.banLen[did] = 1; sendOff(m, D, did);
+      ev(m, 'red', D.side, C.dogso(m, D, did), true, { sound: 'card' });
+    }
     if (yellow && defn.pid) {
       const did = defn.pid;
-      if (D.yellow.has(did)) { D.st.red++; sendOff(m, D, did); ev(m, 'red', D.side, C.secondYellow(m, D, did, A, shooter.pid), true, { sound: 'card' }); }
+      if (D.yellow.has(did)) { D.st.red++; D.secondYellow.add(did); D.banLen[did] = 1; sendOff(m, D, did); ev(m, 'red', D.side, C.secondYellow(m, D, did, A, shooter.pid), true, { sound: 'card' }); }
       else { D.yellow.add(defn.pid); D.st.yel++; ev(m, 'yellow', D.side, C.yellowPen(m, D, defn.pid), true, { sound: 'card' }); }
     }
     const taker = onPitch(A).filter(s => s.role !== 'GK').sort((a, b) => (P(m, b.pid).a.fin + P(m, b.pid).a.cmp) - (P(m, a.pid).a.fin + P(m, a.pid).a.cmp))[0];
@@ -540,10 +558,10 @@ export function applySubs(m, t, subs) {
     if (!slot || !t.bench.includes(on)) continue;
     slot.pid = on;
     if (role) slot.role = role;
+    t.minOff[off] = clockMinute(m); t.minOn[on] = clockMinute(m);
     t.bench = t.bench.filter(x => x !== on);
     t.off.push(off); t.used.push(on);
     t.subsLeft--;
-    t.injured.delete(off);
     out.push(ev(m, 'sub', t.side, C.sub(m, t, off, on, slot.role), true, { sound: 'sub' }));
   }
   m.dirty = true;
@@ -642,5 +660,13 @@ export function summary(m) {
     et, pens: m.pens && m.pens.done ? m.pens.score.slice() : null,
     winner: m.pens && m.pens.done ? m.pens.winner : (m.score[0] > m.score[1] ? 0 : m.score[1] > m.score[0] ? 1 : null),
     scorers: m.teams.map(t => Object.entries(t.goals).map(([id, n]) => [+id, n])),
+    players: m.teams.flatMap(t => Object.keys(t.minOn).map(Number).map(id => {
+      const end = t.minOff[id] ?? (m.period >= 3 ? 120 : 90);
+      return {
+        id, side: t.side, min: Math.max(1, end - t.minOn[id]), sub: t.minOn[id] > 0, g: t.goals[id] || 0, a: t.assists[id] || 0,
+        y: t.yellow.has(id) && !t.secondYellow.has(id), r: t.sentOff.has(id) ? (t.banLen[id] || 1) : 0,
+        inj: t.injured.has(id), rating: Math.round(t.rating[id] * 10) / 10, energy: Math.round(t.energy[id]),
+      };
+    })),
   };
 }

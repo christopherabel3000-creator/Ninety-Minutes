@@ -1,10 +1,11 @@
 // Match day: team selection, the live match, and the full-time report.
 import { COUNTRY, formatDate } from './world.js';
-import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, D, H, A, HG } from './season.js';
+import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
 import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules } from './tactics.js';
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played } from './match.js';
 import * as sound from './sound.js';
+import { available, availabilityText, moraleWord, unavailableSet } from './squad.js';
 
 let X = null; // shared helpers from main.js
 export function initMatchday(ctx) { X = ctx; }
@@ -50,21 +51,39 @@ export function userTeam(tier) {
   const valid = u && u.slots && u.slots.length === 11 && u.slots.every(s => inSquad.has(s.pid)) &&
     u.bench.every(id => inSquad.has(id)) && new Set([...u.slots.map(s => s.pid), ...u.bench]).size === 11 + u.bench.length;
   if (!u) u = world.user = { formation: club.formation || '4-4-2', tactics: defaultTactics(), settings: { speed: 'normal', announce: 'all', sound: true } };
+  const out = unavailableSet(world, club);
+  u.changes = u.changes || [];
   if (!valid) {
-    const p = autoPick(world, club, u.formation, new Set(), rules.bench);
+    const p = autoPick(world, club, u.formation, out, rules.bench);
     u.slots = p.slots; u.bench = p.bench;
+  } else {
+    // Replace anyone who has become injured or suspended with the best available player for that spot.
+    const used = () => new Set([...u.slots.map(s => s.pid), ...u.bench]);
+    for (const s of u.slots) {
+      if (!out.has(s.pid)) continue;
+      const cand = club.squad.filter(id => !out.has(id) && !u.slots.some(x => x.pid === id))
+        .sort((a, b) => ratingAt(P(b), s.role) - ratingAt(P(a), s.role))[0];
+      if (cand) {
+        u.changes.push(`${playerName(P(s.pid))} is ${P(s.pid).inj ? 'injured' : 'suspended'}; ${playerName(P(cand))} comes in.`);
+        u.bench = u.bench.filter(x => x !== cand);
+        s.pid = cand;
+      }
+    }
+    u.bench = u.bench.filter(id => !out.has(id));
+    void used;
   }
   if (u.bench.length > rules.bench) u.bench.length = rules.bench;
   if (u.bench.length < rules.bench) {
     const used = new Set([...u.slots.map(s => s.pid), ...u.bench]);
-    club.squad.filter(id => !used.has(id)).sort((a, b) => P(b).ovr - P(a).ovr).slice(0, rules.bench - u.bench.length).forEach(id => u.bench.push(id));
+    club.squad.filter(id => !used.has(id) && !out.has(id)).sort((a, b) => P(b).ovr - P(a).ovr).slice(0, rules.bench - u.bench.length).forEach(id => u.bench.push(id));
   }
   return u;
 }
 
 function pickBest(tier) {
   const world = W(), u = userTeam(tier);
-  const p = autoPick(world, world.clubs[world.followed], u.formation, new Set(), benchRules(tier).bench);
+  const club = world.clubs[world.followed];
+  const p = autoPick(world, club, u.formation, unavailableSet(world, club), benchRules(tier).bench);
   u.slots = p.slots; u.bench = p.bench;
 }
 
@@ -95,7 +114,7 @@ function posName(role) { return POSITIONS[role].name; }
 function playerOption(p, role, selected) {
   const here = ratingAt(p, role);
   const nat = p.pos === role ? 'natural position' : `natural ${posName(p.pos).toLowerCase()}`;
-  return `<option value="${p.id}" ${selected ? 'selected' : ''}>${esc(playerName(p))}: ${here} here, ${nat}</option>`;
+  return `<option value="${p.id}" ${selected ? 'selected' : ''}>${esc(playerName(p))}: ${here} here, ${nat}, condition ${Math.round(p.cond)}%</option>`;
 }
 
 function opponentNote(m) {
@@ -109,19 +128,24 @@ function opponentNote(m) {
 export function matchdayView() {
   const world = W();
   const m = userMatchOn(X.nextDay());
+  if (m && world.date < m.day) X.withRng(() => prepareDay(world, m.day));
   if (!m) return `<h2>Match day</h2><p>There is no match for us on the next day of fixtures.</p><button type="button" data-nav="home">Back to home</button>`;
   const u = userTeam(m.tier);
   const home = m.h === world.followed;
   const venue = m.neutral ? 'at the national stadium' : home ? 'at home' : 'away';
   const opp = home ? m.a : m.h;
   const tc = u.tactics;
-  const squad = world.clubs[world.followed].squad.map(P);
+  const allSquad = world.clubs[world.followed].squad.map(P);
+  const squad = allSquad.filter(available);
+  const missing = allSquad.filter(p => !available(p));
+  const changes = u.changes || [];
+  u.changes = [];
   const rows = u.slots.map((s, i) => {
     const opts = squad.slice().sort((a, b) => ratingAt(b, s.role) - ratingAt(a, s.role)).map(p => playerOption(p, s.role, p.id === s.pid)).join('');
-    return `<tr><th scope="row">${posName(s.role)}</th><td><label class="sr" for="slot-${i}">${posName(s.role)}</label><select id="slot-${i}" data-md-slot="${i}">${opts}</select></td><td>${ratingAt(P(s.pid), s.role)}</td></tr>`;
+    return `<tr><th scope="row">${posName(s.role)}</th><td><label class="sr" for="slot-${i}">${posName(s.role)}</label><select id="slot-${i}" data-md-slot="${i}">${opts}</select></td><td>${ratingAt(P(s.pid), s.role)}</td><td>${Math.round(P(s.pid).cond)}%</td><td>${moraleWord(P(s.pid).mor)}</td></tr>`;
   }).join('');
   const benchRows = u.bench.map((id, i) => {
-    const opts = squad.slice().sort((a, b) => b.ovr - a.ovr).map(p => `<option value="${p.id}" ${p.id === id ? 'selected' : ''}>${esc(playerName(p))}: ${posName(p.pos).toLowerCase()}, ${p.ovr}</option>`).join('');
+    const opts = squad.slice().sort((a, b) => b.ovr - a.ovr).map(p => `<option value="${p.id}" ${p.id === id ? 'selected' : ''}>${esc(playerName(p))}: ${posName(p.pos).toLowerCase()}, ${p.ovr}, condition ${Math.round(p.cond)}%</option>`).join('');
     return `<tr><th scope="row">Substitute ${i + 1}</th><td><label class="sr" for="bench-${i}">Substitute ${i + 1}</label><select id="bench-${i}" data-md-bench="${i}">${opts}</select></td><td>${P(id).ovr}</td></tr>`;
   }).join('');
   const avg = Math.round(u.slots.reduce((s, x) => s + ratingAt(P(x.pid), x.role), 0) / 11);
@@ -130,6 +154,8 @@ export function matchdayView() {
   return `<h2>Match day: ${esc(X.cname(m.h))} against ${esc(X.cname(m.a))}</h2>
   <p>${formatDate(m.day)}, ${esc(m.label)}, ${venue} against ${esc(X.cname(opp))}.</p>
   ${firstLeg}
+  ${changes.length ? `<p>${changes.map(esc).join(' ')}</p>` : ''}
+  ${missing.length ? `<p>Unavailable: ${missing.map(p => `${esc(playerName(p))} (${esc(availabilityText(p).toLowerCase())})`).join('; ')}.</p>` : ''}
   ${opponentNote(m)}
   <div class="actions">
     <button type="button" data-md="kickoff">Kick off</button>
@@ -142,7 +168,7 @@ export function matchdayView() {
     ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="md-t-${k}">${o.label}</label><select id="md-t-${k}" data-md-tactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === tc[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
   <table><caption>Starting eleven, average rating in position ${avg}</caption>
-  <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Rating there</th></tr></thead><tbody>${rows}</tbody></table>
+  <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Rating there</th><th scope="col">Condition</th><th scope="col">Morale</th></tr></thead><tbody>${rows}</tbody></table>
   <table><caption>Substitutes: name ${u.bench.length}, use up to ${benchRules(m.tier).subs}</caption>
   <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Rating</th></tr></thead><tbody>${benchRows}</tbody></table>
   <h3>Match settings</h3>
@@ -177,6 +203,7 @@ function ourSide() { return live.m.teams[0].club === W().followed ? 0 : 1; }
 export function startLive(instant) {
   const world = W();
   const mi = userMatchOn(X.nextDay());
+  X.withRng(() => prepareDay(world, mi.day));
   const u = userTeam(mi.tier);
   const side = mi.h === world.followed ? 0 : 1;
   const lineups = {}; lineups[side] = { formation: u.formation, slots: u.slots.map(s => ({ ...s })), bench: u.bench.slice() };

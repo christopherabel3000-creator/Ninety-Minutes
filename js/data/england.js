@@ -12,6 +12,7 @@
 //              'nls4' : positions 2-5, semi-finals (2v5, 3v4), final at the higher-placed club
 //   down     = relegation places per division (from the bottom)
 //   bench/subs = named substitutes and substitutions allowed (three windows plus half-time, one extra in extra time)
+//   yellowCuts = [bookings, by league match, ban]: Premier League 5 by 19, 10 by 32, 15 any time; others 5 by 19, 10 by 37
 //   tiebreak = 'efl' (points, goal difference, goals scored, head-to-head, wins, away goals)
 //              'nls' (points, goal difference, goals scored, wins)
 
@@ -22,7 +23,7 @@ export const ENGLAND = {
   seasonStartMonth: 7, // July 1 new season, June 1 end of season
   tiers: [
     { level: 1, name: 'Premier Division', size: 20, up: 0, playoff: null, down: 3, tiebreak: 'efl',
-      start: [8, 22], end: [5, 23], quality: 76, spread: 7, squad: 24, bench: 9, subs: 5,
+      start: [8, 22], end: [5, 23], quality: 76, spread: 7, squad: 24, bench: 9, subs: 5, yellowCuts: [[5, 19, 1], [10, 32, 2], [15, Infinity, 3]],
       slots: [{ name: 'Premier Division' }] },
     { level: 2, name: 'Second Division', size: 24, up: 2, playoff: { type: 'efl', from: 3 }, down: 3, tiebreak: 'efl',
       start: [8, 8], end: [5, 1], quality: 66, spread: 3.5, squad: 24, bench: 9, subs: 5,

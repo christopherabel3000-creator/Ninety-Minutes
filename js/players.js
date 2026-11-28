@@ -1,4 +1,5 @@
 import { rand, randInt, pick, normal, chance } from './rng.js';
+export { normal };
 import { NAMES, NAT_MIX } from './data/names.js';
 
 // ---------- Attributes (1-100) ----------
@@ -41,7 +42,7 @@ const RELATED = {
 };
 
 export function familiarity(p, role) {
-  if (role === p.pos || role === p.pos2) return 1;
+  if (role === p.pos || role === p.pos2 || (p.extra && p.extra.includes(role))) return 1;
   const R = POSITIONS[role], N = POSITIONS[p.pos];
   if (R.fam === 'GK' || N.fam === 'GK') return 0.35;
   if (R.fam === N.fam) return p.foot === 'B' ? 0.97 : 0.92; // other side
@@ -151,7 +152,12 @@ export function makePlayer(world, clubId, quality, code, age) {
   const foot = chance(0.1) ? 'B' : side ? (chance(0.85) ? side : (side === 'R' ? 'L' : 'R')) : (chance(0.75) ? 'R' : 'L');
   const pos2 = pos !== 'GK' && chance(0.45) ? pick(SECOND[pos]) : null;
   const id = world.nextPlayerId++;
-  const p = { id, f: pick(pool.first), l: pick(pool.last), nat, pos, pos2, foot, age, a: makeAttributes(pos, ovr, age), ovr: 0, pot: 0, club: clubId };
+  const p = {
+    id, f: pick(pool.first), l: pick(pool.last), nat, pos, pos2, foot, age, a: makeAttributes(pos, ovr, age), ovr: 0, pot: 0, club: clubId,
+    // Fitness, sharpness and morale out of 100; injury proneness is hidden.
+    cond: 100, sharp: 60, mor: 60, inj: null, ban: 0, yel: 0, prone: Math.round((0.7 + rand() * 0.6) * 100) / 100, extra: [],
+    st: newStats(), car: { apps: 0, g: 0 }, train: '', learn: null,
+  };
   p.ovr = Math.round(roleScore(p, pos));
   p.pot = clamp(p.ovr + growth, p.ovr, 99);
   world.players[id] = p;
@@ -187,28 +193,27 @@ export function clubStrength(world, club) {
   return sum / 11;
 }
 
+export function newStats() { return { apps: 0, sub: 0, min: 0, g: 0, a: 0, rs: 0, y: 0, r: 0 }; }
+
 // ---------- Development ----------
 
 const PHYS = ['pac', 'sta', 'str'];
 const MENTAL = ['vis', 'pos', 'cmp', 'wor'];
 
-export function developPlayer(p) {
-  p.age++;
-  let d;
-  if (p.age <= 21) d = (p.pot - p.ovr) * 0.28 + normal() * 2;
-  else if (p.age <= 25) d = (p.pot - p.ovr) * 0.22 + normal() * 1.5;
-  else if (p.age <= 29) d = normal() * 1.2;
-  else if (p.age <= 31) d = -0.8 + normal() * 1.2;
-  else if (p.age <= 33) d = -2 + normal() * 1.3;
-  else d = -3.5 + normal() * 1.5;
-  const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
-  for (const k of keys) {
-    let dk = d * (0.6 + rand() * 0.8);
-    // Older players lose pace and stamina first but still gain in reading the game.
-    if (p.age >= 29 && PHYS.includes(k)) dk -= 1 + (p.age - 29) * 0.4;
-    if (p.age >= 27 && MENTAL.includes(k)) dk += 0.6;
-    p.a[k] = clamp(Math.round(p.a[k] + dk), 1, 99);
-  }
+// The yearly part of development: birthdays. Growth and decline happen week by week in training (squad.js).
+export function ageOneYear(p) { p.age++; }
+
+// How much a player's overall level should move in a year at his age (before training effects).
+export function yearlyTrend(p) {
+  if (p.age <= 21) return (p.pot - p.ovr) * 0.28;
+  if (p.age <= 25) return (p.pot - p.ovr) * 0.22;
+  if (p.age <= 29) return 0;
+  if (p.age <= 31) return -0.8;
+  if (p.age <= 33) return -2;
+  return -3.5;
+}
+
+export function recomputeOvr(p) {
   p.ovr = Math.round(roleScore(p, p.pos));
   if (p.ovr > p.pot) p.pot = p.ovr;
 }

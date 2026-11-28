@@ -5,7 +5,7 @@ import { buildSquad } from './players.js';
 import { randomFormation } from './tactics.js';
 import { startSeason, tierStrengths } from './season.js';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -113,6 +113,7 @@ export function createWorld(seed) {
   world.qAdj = world.target.map(() => 0);
   // Season begins on 1 July.
   world.date = dayNumber(world.season, 7, 1);
+  world.nextWeek = world.date + 7;
   startSeason(world);
   world.rng = rngState();
   return world;

@@ -59,6 +59,7 @@ export const commentary = {
   yellowPen: (m, D, f) => `${N(m, f)} is booked for the foul.`,
   secondYellow: (m, D, f) => `Second yellow card for ${N(m, f)}, and he is sent off. ${D.name} are down to ${11 - D.sentOff.size} men.`,
   red: (m, D, f, A, v) => `Straight red card! ${N(m, f)} is sent off for a terrible challenge on ${N(m, v)}. ${D.name} are down to ${11 - D.sentOff.size} men.`,
+  dogso: (m, D, f) => `Red card! ${N(m, f)} is sent off for denying a clear goalscoring chance. ${D.name} are down to ${11 - D.sentOff.size} men.`,
   injury: (m, t, id) => `${N(m, id)} of ${t.name} is down injured and needs treatment.`,
   penaltyAwarded: (m, A, s, D, d) => `Penalty to ${A.name}! ${N(m, d)} brings down ${N(m, s)} in the box.`,
 

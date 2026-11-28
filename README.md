@@ -4,7 +4,7 @@ A screen-reader-first, single-player football (soccer) management career game. S
 
 See [DESIGN.md](DESIGN.md) for the full design.
 
-## Status: Milestone 2 (match engine)
+## Status: Milestone 3 (squad management)
 
 - England levels 1 to 5 (down to the top non-league division), using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers.
 - 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.
@@ -16,7 +16,9 @@ See [DESIGN.md](DESIGN.md) for the full design.
 - Live matches with commentary read out (all of it or key moments only), a full commentary log, synthesised crowd and whistle sounds, touchline shouts, substitutions in real windows, tactical changes, extra time and penalty shootouts.
 - Full-time report with match stats and player ratings.
 
-Transfers, training, fitness between matches and the manager career arrive in later milestones.
+- Squad management: condition and recovery between matches, match sharpness, morale, 17 kinds of injury, FA suspension rules, weekly training with team and individual focus, learning new positions, season stats and top scorers.
+
+Transfers, contracts and the manager career arrive in later milestones.
 
 ## Testing
 

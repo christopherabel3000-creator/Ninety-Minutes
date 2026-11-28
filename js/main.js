@@ -4,6 +4,7 @@ import { advanceDay, table, divisionOf, clubFixtures, tieText, NOTE_CODES, nextE
 import { initMatchday, matchdayView, liveView, reportView, skillsView, userMatchOn, handleClick as mdClick, handleChange as mdChange, liveActive, onLiveRendered } from './matchday.js';
 import { POSITIONS, POS_ORDER, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
+import { initSquadUI, squadTable, playerView, trainingView, topScorers, handleClick as sqClick, handleChange as sqChange } from './squadui.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
 
 let world = null;
@@ -67,7 +68,7 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Club'],
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Squad'], ['training', 'Training'],
   ['review', 'Season review'], ['news', 'News'], ['saves', 'Save and load'],
 ];
 
@@ -102,6 +103,8 @@ VIEWS.matchday = () => matchdayView();
 VIEWS.live = () => liveView();
 VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
+VIEWS.player = (id) => playerView(id);
+VIEWS.training = () => trainingView();
 
 VIEWS.title = () => `
   <h2>Welcome</h2>
@@ -164,6 +167,7 @@ VIEWS.home = () => {
   ${last ? `<p>Last match: ${matchLine(last, id)}.</p>` : ''}
   ${next ? `<p>Next match: ${matchLine(next, id)}.</p>` : (!off ? '<p>No league matches left this season.</p>' : '')}
   ${po ? `<p>${po}</p>` : ''}
+  ${squadNews(id)}
   <div class="actions">
     ${off ? `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season</button>` : inFeeder(id) ? '<button type="button" data-act="end-season">Play to the end of the season</button>' : today ? `
     <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>
@@ -175,6 +179,16 @@ VIEWS.home = () => {
   <h3>Latest news</h3>
   <ul>${world.news.slice(0, 5).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>`;
 };
+
+function squadNews(id) {
+  const ps = club(id).squad.map(pid => world.players[pid]);
+  const inj = ps.filter(p => p.inj), ban = ps.filter(p => p.ban > 0);
+  if (!inj.length && !ban.length) return '<p>Everyone is available.</p>';
+  const parts = [];
+  if (inj.length) parts.push(`Injured: ${inj.map(p => esc(p.l)).join(', ')}`);
+  if (ban.length) parts.push(`suspended: ${ban.map(p => esc(p.l)).join(', ')}`);
+  return `<p>${parts.join('; ')}.</p>`;
+}
 
 function playoffFor(id) {
   const div = divisionOf(world, id);
@@ -219,7 +233,8 @@ VIEWS.tables = (arg) => {
     </table>
     ${rulesText(tier, s)}
     ${playoffBlock(div)}
-    ${latestResults(div)}`;
+    ${latestResults(div)}
+    ${topScorers(div)}`;
   }
   return `<h2>Tables</h2>${divisionSelect(t, s)}${body}`;
 };
@@ -290,9 +305,7 @@ VIEWS.club = (arg) => {
   ${back}
   ${clubSummary(id)}
   <p>Home town: ${esc(c.town)}. Average rating of the best eleven: ${Math.round(c.str)}.</p>
-  <table><caption>Squad, ${players.length} players</caption>
-  <thead><tr><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th><th scope="col">Nationality</th></tr></thead>
-  <tbody>${players.map(p => `<tr><th scope="row">${esc(playerName(p))}</th><td>${POSITIONS[p.pos].name}</td><td>${p.age}</td><td>${p.ovr}</td><td>${NAT_NAMES[p.nat]}</td></tr>`).join('')}</tbody></table>
+  ${squadTable(id)}
   <h3>History</h3>
   ${hist.length ? `<table><caption>Season by season</caption>
   <thead><tr><th scope="col">Season</th><th scope="col">Division</th><th scope="col">Finish</th><th scope="col">Points</th><th scope="col">Outcome</th></tr></thead>
@@ -449,6 +462,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (mdClick(b)) return;
+  if (sqClick(b)) return;
   const d = b.dataset;
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
   if (d.club) return go('club', +d.club);
@@ -504,6 +518,7 @@ function confirmNew() {
 
 document.addEventListener('change', async (e) => {
   if (mdChange(e.target)) { autosave(); return; }
+  if (sqChange(e.target)) { autosave(); return; }
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
   if (e.target.id === 'div-select') {
     const [t, s] = e.target.value.split('-').map(Number);
@@ -524,6 +539,8 @@ document.addEventListener('change', async (e) => {
 });
 
 // ---------- Match day hooks ----------
+
+initSquadUI({ world: () => world, esc, announce, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initMatchday({
   world: () => world, esc, cname, withRng, announce, announceAppend, autosave,
