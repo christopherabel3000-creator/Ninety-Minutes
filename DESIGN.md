@@ -175,7 +175,7 @@ To keep a 210-country world fast:
 2. **Match engine (built):** commentary engine, match stats, tactics, substitutions, match viewing choices.
 3. **Squad management (built):** ratings, morale, fitness, injuries, training, suspensions.
 4. **Transfers and contracts (built):** windows, scouting, negotiations, loans, free agents, eligibility rules.
-5. **Manager career:** contracts, salary, job market, sacking, qualifications, languages, agent, press.
+5. **Manager career (built):** contracts, salary, job market, sacking, qualifications, languages, agent, press.
 6. **Club side:** finances, board, staff, youth academy, facilities.
 7. **The world:** every country's real structure researched and added, cups, simulation levels.
 8. **Continental and international:** coefficients, continental competitions, national teams, international breaks.
@@ -238,3 +238,16 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 - **Computer-run clubs:** buy to fill gaps and upgrade their weakest area within budget, renew players they want to keep from January, loan out spare young players, sign free agents when short, and release players when the squad is too big. They also bid for your players, especially ones you list.
 - **Youth intake:** every club gets one to four academy players on 1 July, some of them real prospects.
 - **Long-run checks:** 14 simulated seasons with stable squad sizes, finances and playing standards at every level.
+
+## 15. Manager career reference (Milestone 5)
+
+- **Starting out:** you are 36, hold the UEFA A Licence, have £25k saved and a reputation of 18 out of 100. Four of the smaller clubs at the lowest level offer you a job.
+- **Boards:** every club sets an objective each summer from where it ranks in its division (win the title, win promotion, reach the play-offs, top six, top half, mid-table, avoid relegation). Board confidence moves with results and with league position against the objective, and with the season's outcome. Below about 28 the board warns you; below 12 after eight league games you are sacked.
+- **Every club has a manager:** computer managers have reputations, are sacked when their boards lose patience (roughly 30 to 45 changes a season across the five levels, close to real English football), and are replaced by out-of-work managers or poached from smaller clubs.
+- **Job market:** vacancies are listed with the reputation they usually want and the licence needed. You can apply; clubs interview and appoint the best candidate. Clubs also approach you directly if your reputation fits, more often with an agent.
+- **Reputation (0–100):** rises with results above expectations, promotions and titles, and falls with failure; it drifts slowly down while you are out of work.
+- **Contracts and money:** a salary by level and reputation, paid weekly into savings; boards offer new deals before contracts end; a sacked manager receives half of what is left on his contract; resigning pays nothing.
+- **Coaching badges (FA/UEFA pathway):** C, B (£960, about 9 months), A (about 12 months), Pro (£12,000, about 18 months; needs a year as a head coach since the A Licence). Premier Division managers need the Pro Licence; Second to Fourth Division managers need it or must be studying for it; National Conference managers need the A Licence.
+- **Languages:** weekly lessons in 14 languages; they will matter when managing abroad.
+- **Agent:** takes 10% of salary; more approaches, about 15% better terms.
+- **Press conferences:** after each match, one or two questions (the result, a scorer, a player who struggled), with answers that move squad morale, a player's morale, and board confidence. You can send your assistant instead.

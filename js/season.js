@@ -4,6 +4,7 @@ import { clubStrength, ageOneYear, retires, makePlayer, squadTemplate, squadKey 
 import { passDays, weekTick, afterMatch, newSeasonState } from './squad.js';
 import { marketWeek, scoutingWeek, summerDay, ensureMinimum } from './transfers.js';
 import { financeWeek } from './money.js';
+import { managerWeek, boardAfterMatch, managerSeasonEnd, managerSummer } from './manager.js';
 import { dist } from './geo.js';
 import { playFast } from './match.js';
 
@@ -273,6 +274,15 @@ export function nextEventDay(world) {
   return best;
 }
 
+export function positionsMap(world) {
+  const out = {};
+  for (const div of world.divisions) {
+    const rows = table(world, div);
+    rows.forEach(r => { out[r.id] = { pos: r.pos, n: rows.length, played: r.p }; });
+  }
+  return out;
+}
+
 // Time passes up to `day`: recovery, injuries healing, and a week of training for every week gone by.
 export function prepareDay(world, day) {
   if (day <= world.date) return;
@@ -281,6 +291,7 @@ export function prepareDay(world, day) {
   while (world.nextWeek <= day) {
     world.date = world.nextWeek;
     weekTick(world); financeWeek(world); marketWeek(world); scoutingWeek(world);
+    if (world.phase === 'season') managerWeek(world, positionsMap(world)); else managerWeek(world, {});
     world.nextWeek += 7;
   }
   world.date = day;
@@ -294,6 +305,7 @@ export function advanceDay(world, override = null) {
   if (world.phase === 'offseason') {
     if (day < world.startDay) { report.windowOpened = true; return report; }
     summerDay(world);
+    managerSummer(world);
     if (world.followed) ensureMinimum(world, world.clubs[world.followed]);
     startSeason(world);
     report.seasonStarted = true;
@@ -307,6 +319,8 @@ export function advanceDay(world, override = null) {
       const r = ov || playFast(world, f[H], f[A], { tier: COUNTRY.tiers[div.t] });
       const hg = r.hg, ag = r.ag;
       afterMatch(world, r, f[H], f[A], div.t, false);
+      boardAfterMatch(world, f[H], hg > ag, hg === ag, hg < ag);
+      boardAfterMatch(world, f[A], ag > hg, hg === ag, ag < hg);
       f[HG] = hg; f[AG] = ag;
       record(div, f[H], f[A], hg, ag);
       played = true;
@@ -369,6 +383,7 @@ export function endSeason(world, report) {
   }
   world.review = review;
   world.history.push({ s: label, champion: review.divisions[0].champion });
+  managerSeasonEnd(world, review);
 
   // Apply movements. Clubs relegated from the top division get parachute payments for two seasons.
   for (const [id, t] of Object.entries(nextTier)) {

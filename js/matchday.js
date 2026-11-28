@@ -21,6 +21,7 @@ const SHOUTS = [['encourage', 'Encourage'], ['demand', 'Demand more'], ['push', 
 
 export function userMatchOn(day) {
   const world = W(), id = world.followed;
+  if (!id) return null;
   const div = divisionOf(world, id);
   if (!div) return null;
   const tier = COUNTRY.tiers[div.t];
@@ -415,8 +416,14 @@ function commitResult() {
   // Remember who played, so the same team is ready next time.
   const side = ourSide();
   world.news.unshift({ d: mi.day, text: `${m.teams[0].name} ${m.score[0]}, ${m.teams[1].name} ${m.score[1]}${m.pens ? ` (${m.teams[m.pens.winner].name} win on penalties)` : ''}. Our scorers: ${scorersText(m, m.teams[side])}.` });
+  // What the press will ask about.
+  const us = m.teams[side], them = m.teams[1 - side];
+  const played = Object.keys(us.rating).map(Number).filter(id => us.minOn[id] !== undefined);
+  const byRating = played.slice().sort((a, b) => us.rating[b] - us.rating[a]);
+  const scorers = Object.entries(us.goals).sort((a, b) => b[1] - a[1]);
+  const res = { ourGoals: m.score[side], theirGoals: m.score[1 - side], opponent: them.name, topRated: byRating[0], poor: us.rating[byRating[byRating.length - 1]] < 6 ? byRating[byRating.length - 1] : null, scorer: scorers.length ? +scorers[0][0] : null };
   live = null;
-  X.afterMatch(rep);
+  X.afterMatch(rep, res);
 }
 
 // ---------- Events from main.js ----------

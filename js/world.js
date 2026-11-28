@@ -4,9 +4,10 @@ import { allocate, dist } from './geo.js';
 import { buildSquad } from './players.js';
 import { randomFormation } from './tactics.js';
 import { setupMarket } from './transfers.js';
+import { setupManagers, setAllObjectives } from './manager.js';
 import { startSeason, tierStrengths } from './season.js';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -111,12 +112,14 @@ export function createWorld(seed) {
   }
 
   setupMarket(world);
+  setupManagers(world);
   world.target = tierStrengths(world);
   world.qAdj = world.target.map(() => 0);
   // Season begins on 1 July.
   world.date = dayNumber(world.season, 7, 1);
   world.nextWeek = world.date + 7;
   startSeason(world);
+  setAllObjectives(world);
   world.rng = rngState();
   return world;
 }
