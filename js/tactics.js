@@ -53,7 +53,7 @@ export function autoPick(world, club, formation, unavailable = new Set(), benchS
   const used = new Set();
   // Foreign-player limits for the matchday squad and the pitch, where the club's country has them.
   const lim = club.id ? matchLimits(world, club) : null;
-  const isF = p => lim && counts(club, p.nat);
+  const isF = p => lim && counts(club, p);
   let fOn = 0;
   for (const i of order) {
     let best = null, bestScore = -1;

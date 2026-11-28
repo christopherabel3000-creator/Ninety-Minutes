@@ -138,6 +138,8 @@ export function createWorld(seed) {
 export function migrate(world) {
   // Players made for clubs in multi-nation leagues once took the league's code as their nationality.
   if (world.players) for (const p of Object.values(world.players)) if (p.nat === 'USL') p.nat = 'USA'; else if (p.nat === 'OPL') p.nat = 'FIJ';
+  // Temporary national sides are never kept.
+  if (world.clubs) for (const c of Object.values(world.clubs)) if (c.ntTemp) { for (const id of c.squad) if (world.players[id] && world.players[id].ntGuest) delete world.players[id]; delete world.clubs[c.id]; }
   if (world.version === 7) {
     seedRng(world.rng);
     world.cups = world.cups || [];

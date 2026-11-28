@@ -75,7 +75,7 @@ function foreignRuleLine() {
   if (!club.abroad) return '<p>Foreign players: players from outside Britain and Ireland need a work permit, which depends on their standard and the club\'s level.</p>';
   const t = ruleText(club);
   if (!t) return '<p>Foreign players: no limit in this country is modelled.</p>';
-  const n = club.squad.filter(id => world.players[id] && counts(club, world.players[id].nat)).length;
+  const n = club.squad.filter(id => world.players[id] && counts(club, world.players[id])).length;
   return `<p>Foreign players: ${esc(t)} You have ${n} who count.</p>`;
 }
 

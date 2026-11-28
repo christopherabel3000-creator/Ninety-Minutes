@@ -7,7 +7,8 @@ import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from '.
 import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules } from './tactics.js';
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played } from './match.js';
 import * as sound from './sound.js';
-import { available, availabilityText, moraleWord, unavailableSet } from './squad.js';
+import { available, availableFor, availabilityText, moraleWord, unavailableSet } from './squad.js';
+import { ntUserMatch, ensureNtSides, ntClubId, setNtResult } from './ntplay.js';
 import { userCupMatch } from './cups.js';
 import { userContMatch } from './continental.js';
 
@@ -23,8 +24,18 @@ const SHOUTS = [['encourage', 'Encourage'], ['demand', 'Demand more'], ['push', 
 
 // ---------- Finding our next match ----------
 
+// Our side: the club we manage, or the national team (a temporary side for its matches; see ntplay.js).
+function ourId() { const w = W(); return w.followed || (w.mgr && w.mgr.nt ? ntClubId(w.mgr.nt.code) : null); }
+function ourClub() { return W().clubs[ourId()]; }
+
 export function userMatchOn(day) {
   const world = W(), id = world.followed;
+  if (!id && world.mgr && world.mgr.nt) {
+    const mi = ntUserMatch(world, day);
+    if (!mi) return null;
+    ensureNtSides(world, mi);
+    return { ...mi, hc: mi.h, ac: mi.a, h: ntClubId(mi.h), a: ntClubId(mi.a) };
+  }
   if (!id) return null;
   const cm = userCupMatch(world, day, id);
   if (cm) return cm;
@@ -55,7 +66,7 @@ export function userMatchOn(day) {
 
 export function userTeam(tier) {
   const world = W();
-  const club = world.clubs[world.followed];
+  const club = ourClub();
   const rules = benchRules(tier);
   let u = world.user;
   const inSquad = new Set(club.squad);
@@ -93,9 +104,9 @@ export function userTeam(tier) {
 
 // The foreign-player limit, when the club's country has one.
 function foreignLine(u) {
-  const world = W(), club = world.clubs[world.followed], L = matchLimits(world, club);
+  const world = W(), club = ourClub(), L = matchLimits(world, club);
   if (!L) return '';
-  const f = id => id && counts(club, P(id).nat);
+  const f = id => id && counts(club, P(id));
   const on = u.slots.filter(s => f(s.pid)).length, all = on + u.bench.filter(f).length;
   const lims = [L.squad < Infinity ? `${L.squad} in the matchday squad` : '', L.pitch < L.squad ? `${L.pitch} on the pitch` : ''].filter(Boolean).join(' and ');
   return `<p>Foreign players: ${on} starting, ${all} in the squad (at most ${lims}).</p>`;
@@ -103,7 +114,7 @@ function foreignLine(u) {
 
 function pickBest(tier) {
   const world = W(), u = userTeam(tier);
-  const club = world.clubs[world.followed];
+  const club = ourClub();
   const p = autoPick(world, club, u.formation, unavailableSet(world, club), benchRules(tier).bench);
   u.slots = p.slots; u.bench = p.bench;
 }
@@ -139,12 +150,12 @@ function playerOption(p, role, selected) {
 }
 
 function opponentNote(m) {
-  const world = W(), opp = m.h === world.followed ? m.a : m.h;
+  const world = W(), opp = m.h === ourId() ? m.a : m.h;
   const c = world.clubs[opp];
   const pk = autoPick(world, c, c.formation || '4-4-2', new Set(), 0);
   const best = pk.slots.map(s => ({ p: P(s.pid), r: ratingAt(P(s.pid), s.role), role: s.role })).sort((a, b) => b.r - a.r).slice(0, 3);
   // The assistant compares our best eleven in each formation.
-  const ours = world.clubs[world.followed], u = world.user;
+  const ours = ourClub(), u = world.user;
   const out = unavailableSet(world, ours);
   const avgFor = f => { const pk2 = autoPick(world, ours, f, out, 0); return pk2.slots.reduce((s, x) => s + (x.pid ? ratingAt(P(x.pid), x.role) : 0), 0) / 11; };
   let advice = '';
@@ -164,13 +175,13 @@ export function matchdayView() {
   if (m && world.date < m.day) { X.withRng(() => prepareDay(world, m.day)); m = userMatchOn(m.day) || m; }
   if (!m) return `<h2>Match day</h2><p>There is no match for us on the next day of fixtures.</p><button type="button" data-nav="home">Back to home</button>`;
   const u = userTeam(m.tier);
-  const home = m.h === world.followed;
+  const home = m.h === ourId();
   const venue = m.neutral ? 'at the national stadium' : home ? 'at home' : 'away';
   const opp = home ? m.a : m.h;
   const tc = u.tactics;
-  const allSquad = world.clubs[world.followed].squad.map(P);
-  const squad = allSquad.filter(available);
-  const missing = allSquad.filter(p => !available(p));
+  const allSquad = ourClub().squad.map(P);
+  const squad = allSquad.filter(p => availableFor(ourClub(), p));
+  const missing = allSquad.filter(p => !availableFor(ourClub(), p));
   const changes = u.changes || [];
   u.changes = [];
   const rows = u.slots.map((s, i) => {
@@ -216,7 +227,7 @@ export function matchdayView() {
 
 export function skillsView() {
   const world = W();
-  const ps = world.clubs[world.followed].squad.map(P).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
+  const ps = ourClub().squad.map(P).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
   const cols = ATTR_ORDER.filter(k => !['ref', 'han', 'aer', 'kic'].includes(k));
   return `<h2>Player skills</h2>
   <p><button type="button" data-md="back-selection">Back to team selection</button></p>
@@ -232,7 +243,7 @@ export function skillsView() {
 
 let live = null;
 
-function ourSide() { return live.m.teams[0].club === W().followed ? 0 : 1; }
+function ourSide() { return live.m.teams[0].club === ourId() ? 0 : 1; }
 
 export function startLive(instant) {
   const world = W();
@@ -241,7 +252,7 @@ export function startLive(instant) {
   // Time has passed: a foreign opponent's squad is loaded again for the match itself.
   mi = userMatchOn(mi.day) || mi;
   const u = userTeam(mi.tier);
-  const side = mi.h === world.followed ? 0 : 1;
+  const side = mi.h === ourId() ? 0 : 1;
   const lineups = {}; lineups[side] = { formation: u.formation, slots: u.slots.map(s => ({ ...s })), bench: u.bench.slice() };
   const tactics = {}; tactics[side] = { ...u.tactics };
   const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics }));
@@ -447,7 +458,9 @@ function finishLive() {
 function commitResult() {
   const world = W(), m = live.m, mi = live.mi;
   const r = summary(m);
-  const rep = X.withRng(() => advanceDay(world, { h: mi.h, a: mi.a, result: r }));
+  let rep;
+  if (mi.nt) { setNtResult(world, { h: mi.hc, a: mi.ac }, r); rep = X.withRng(() => advanceDay(world)); }
+  else rep = X.withRng(() => advanceDay(world, { h: mi.h, a: mi.a, result: r }));
   // Remember who played, so the same team is ready next time.
   const side = ourSide();
   world.news.unshift({ d: mi.day, text: `${m.teams[0].name} ${m.score[0]}, ${m.teams[1].name} ${m.score[1]}${m.pens ? ` (${m.teams[m.pens.winner].name} win on penalties)` : ''}. Our scorers: ${scorersText(m, m.teams[side])}.` });
@@ -472,7 +485,7 @@ export function handleClick(b) {
   switch (d.md) {
     case 'best': pickBest(mi.tier); X.go('matchday', null, false); X.announce('Best team picked.'); return true;
     case 'kickoff': case 'instant': {
-      const u = userTeam(mi.tier), bad = lineupProblem(world, world.clubs[world.followed], u.slots, u.bench);
+      const u = userTeam(mi.tier), bad = lineupProblem(world, ourClub(), u.slots, u.bench);
       if (bad) { X.announce(bad); return true; }
       X.autosave(); startLive(d.md === 'instant'); return true;
     }

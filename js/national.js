@@ -60,6 +60,9 @@ export const eloStr = e => 60 + (e - 1600) / 40;
 export const eloOvr = e => 40 + (e - 1000) / 25;
 function natStr(world, code) {
   let s = eloStr(natElo(world, code));
+  // The national training centre.
+  const fed = world.intl.fed && world.intl.fed[code];
+  if (fed) s += (fed.train - 5) * 0.35;
   const job = world.mgr && world.mgr.nt;
   const sq = world.intl.squads && world.intl.squads[code];
   if (job && job.code === code && sq && sq.auto) {
@@ -180,6 +183,9 @@ function finishComp(world, comp, t) {
   ntVerdict(world, comp);
   comp.stages[comp.stages.length - 1].done = true;
   world.intl.hist.push({ d: world.date, id: comp.id, key: comp.key, label: comp.label, winner: t.winner, runnerUp: t.loser, final: tieSummary(nationName, t) });
+  const big = { wc: 30e6, euro: 20e6 }[comp.key] || 8e6;
+  fedPrize(world, t.winner, big, `winning the ${natCompName(comp.key)}`);
+  fedPrize(world, t.loser, big / 2, `reaching the final of the ${natCompName(comp.key)}`);
   const fw = followedNations(world);
   if (fw.has(t.winner) || fw.has(t.loser)) world.news.unshift({ d: world.date, text: `${nationName(t.winner)} win the ${natCompName(comp.key)}. ${tieSummary(nationName, t)}` });
   releaseSquads(world, comp);
@@ -628,6 +634,8 @@ function done(world, comp) {
   const q = comp.data.qualified || [];
   const teams = [...new Set(comp.stages.flatMap(s => s.groups ? s.groups.flat() : s.rounds.flatMap(R => R.ties.flatMap(t => [t.h, t.a]))))];
   world.intl.hist.push({ d: world.date, id: comp.id, key: comp.key, label: comp.label, qualified: q, teams });
+  const fin = comp.key === 'wcq' ? 'wc' : comp.key === 'euroq' ? 'euro' : comp.key === 'afconq' ? 'afcon' : null;
+  if (fin) for (const c of q) fedPrize(world, c, { wc: 8e6, euro: 7e6, afcon: 3e6 }[fin], `qualifying for the ${natCompName(fin)}`);
   for (const c of followedNations(world)) {
     if (!comp.stages.some(s => s.groups ? s.groups.some(g => g.includes(c)) : s.rounds.some(R => R.ties.some(t => t.h === c || t.a === c)))) continue;
     world.news.unshift({ d: world.date, text: q.includes(c) ? `${nationName(c)} qualify for the ${natCompName(comp.key === 'wcq' ? 'wc' : comp.key === 'euroq' ? 'euro' : 'afcon')}.` : `${nationName(c)} miss out on the ${natCompName(comp.key === 'wcq' ? 'wc' : comp.key === 'euroq' ? 'euro' : 'afcon')}.` });
@@ -647,13 +655,21 @@ function nextFor(world, comp) {
 
 const K_FACTOR = { finals: 45, qual: 28, nl: 30 };
 
+// A national match: from the user's live match when one was played for it, otherwise simulated.
+function natResult(world, h, a, neutral, ko) {
+  const o = world.intl.ntOverride;
+  if (o && o.h === h && o.a === a) { world.intl.ntOverride = null; return o.res; }
+  return simStr(natStr(world, h), natStr(world, a), neutral, ko);
+}
 function playNat(world, comp, m, day) {
-  const res = simStr(natStr(world, m.h), natStr(world, m.a), m.neutral, m.ko);
+  const res = natResult(world, m.h, m.a, m.neutral, m.ko);
   ntResult(world, m.h, m.a, res, comp.key, day);
   m.apply(res);
   eloUpdate(world, m.h, m.a, res, m.neutral, K_FACTOR[comp.kind] || 40);
   record(world, comp.key, m.h, m.a, res, day);
   capsFor(world, m.h, m.a, res);
+  // Prize money for wins at a finals tournament.
+  if (comp.kind === 'finals' && res.winner !== null && res.winner !== undefined) fedPrize(world, res.winner === 0 ? m.h : m.a, comp.key === 'wc' ? 1.5e6 : 1e6, `a win at the ${natCompName(comp.key)}`);
 }
 
 // Recent results for the International screen.
@@ -665,6 +681,17 @@ function record(world, key, h, a, res, day) {
 
 // Friendlies on window days for nations without a match.
 function friendlies(world, day, busy) {
+  // The friendly arranged for the nation we manage.
+  const ar = world.intl.ntFriendly && world.intl.ntFriendly[day];
+  if (ar && !busy.has(ar.h) && !busy.has(ar.a)) {
+    const res = natResult(world, ar.h, ar.a, false, null);
+    ntResult(world, ar.h, ar.a, res, 'friendly', day);
+    eloUpdate(world, ar.h, ar.a, res, false, 14);
+    record(world, 'friendly', ar.h, ar.a, res, day);
+    capsFor(world, ar.h, ar.a, res);
+    busy.add(ar.h); busy.add(ar.a);
+  }
+  if (world.mgr && world.mgr.nt) busy.add(world.mgr.nt.code);
   const free = byElo(world, FIFA_CODES().filter(c => !busy.has(c)));
   for (let i = 0; i + 1 < free.length; i += 2) {
     if (!chance(0.5)) continue;
@@ -721,6 +748,17 @@ function capsFor(world, h, a, res) {
   for (const [code, side] of [[h, 0], [a, 1]]) {
     const s = world.intl.squads[code];
     if (!s) continue;
+    if (res.players) {
+      // The user's live match: the players who actually played, and their goals.
+      for (const x of res.players.filter(x => x.side === side)) {
+        const p = world.players[x.id];
+        if (!p || p.guest) continue;
+        p.caps = (p.caps || 0) + 1; p.igoals = (p.igoals || 0) + (x.g || 0);
+        p.cond = Math.max(50, (p.cond ?? 100) - 14 * Math.min(1, x.min / 90));
+        if (x.inj) { p.inj = makeInjury(p); p.intl = null; }
+      }
+      continue;
+    }
     const ps = s.pids.map(id => world.players[id]).filter(p => p && !p.inj);
     const xi = ps.slice(0, 11).concat(shuffle(ps.slice(11)).slice(0, 3));
     const goals = side === 0 ? res.hg : res.ag;
@@ -743,6 +781,7 @@ function windowTicks(world, day) {
       world.intl.opened[w.id] = true;
       blendEngland(world);
       for (const c of modelled(world)) if (!world.intl.squads[c]) callUp(world, c, 'international window', w.to);
+      arrangeFriendlies(world, w);
     }
   }
   for (const c of Object.keys(world.intl.squads)) {
@@ -763,6 +802,95 @@ function windowTicks(world, day) {
       const s = world.intl.squads[c];
       if (alive(c) && mod.includes(c) && (!s || s.why !== natCompName(comp.key))) { if (s) release(world, c); callUp(world, c, natCompName(comp.key), null); }
       if (!alive(c) && s && s.why === natCompName(comp.key)) release(world, c);
+    }
+  }
+}
+
+// Window days on which the nation we manage has no competitive match get a friendly against a nation of
+// similar strength (arranged when the window opens, so it can be played on the match day screen).
+function arrangeFriendlies(world, w) {
+  const job = world.mgr && world.mgr.nt;
+  if (!job) return;
+  const code = job.code;
+  world.intl.ntFriendly = world.intl.ntFriendly || {};
+  for (const d of w.days) {
+    if (d < world.date || world.intl.ntFriendly[d]) continue;
+    const busy = world.intl.comps.some(c => !c.done && matchesOn(c, d).some(m => m.h === code || m.a === code));
+    if (busy || !chance(0.75)) continue;
+    const e = natElo(world, code);
+    const opts = FIFA_CODES().filter(c => c !== code && Math.abs(natElo(world, c) - e) < 180 && NATION[c].conf === NATION[code].conf || c !== code && Math.abs(natElo(world, c) - e) < 120);
+    if (!opts.length) continue;
+    const opp = opts[Math.floor(rand() * opts.length)];
+    world.intl.ntFriendly[d] = chance(0.5) ? { h: code, a: opp } : { h: opp, a: code };
+  }
+}
+
+// The nation we manage needs a squad for a match day even before the window's call-up.
+export function ensureSquad(world, code) {
+  if (!world.intl.squads[code]) callUp(world, code, 'international window', world.date + 10);
+  return world.intl.squads[code];
+}
+
+// ---------- Federations ----------
+// Each modelled nation's federation has money (a yearly grant set by the nation's standing, plus prize money) and
+// two facilities: a national training centre (players called up train there, and the team plays a little
+// better) and a national academy (better homegrown youngsters at the country's clubs in full detail). Both start
+// at the level of the best club facilities in the country.
+
+const FED_KINDS = { train: 'National training centre', youth: 'National academy' };
+export { FED_KINDS };
+export function fedGrant(world, code) { return Math.round(1e6 * Math.pow(1.6, (natElo(world, code) - 1300) / 100) / 1e4) * 1e4; }
+export function fedOf(world, code) {
+  world.intl.fed = world.intl.fed || {};
+  let f = world.intl.fed[code];
+  if (!f) {
+    const clubs = Object.values(world.clubs).filter(c => !c.guest && !c.ntTemp && homeNats(c.abroad || 'ENG').includes(code) && c.facilities);
+    const best = k => clubs.length ? Math.max(...clubs.map(c => c.facilities[k] || 1)) : null;
+    const base = Math.round(Math.max(1, Math.min(9, 2 + (natElo(world, code) - 1200) / 130)));
+    f = { bal: fedGrant(world, code), train: best('train') ?? base, youth: best('youth') ?? Math.max(1, base - 1), projects: [], log: [] };
+    world.intl.fed[code] = f;
+  }
+  return f;
+}
+export function fedCost(f, kind) { return Math.round(2e6 * Math.pow(1.35, f[kind]) / 1e5) * 1e5; }
+export const FED_DAYS = 300;
+function fedPrize(world, code, amount, why) {
+  const f = world.intl.fed && world.intl.fed[code];
+  if (!f) return;
+  f.bal += amount;
+  f.log.unshift({ d: world.date, amount, why }); if (f.log.length > 20) f.log.length = 20;
+  if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) world.news.unshift({ d: world.date, text: `The federation receives prize money for ${why}.` });
+}
+export function fedBuild(world, code, kind) {
+  const f = fedOf(world, code);
+  if (!FED_KINDS[kind]) return 'Unknown facility.';
+  if (f[kind] >= 10) return `The ${FED_KINDS[kind].toLowerCase()} is already as good as it can be.`;
+  if (f.projects.some(p => p.kind === kind)) return 'That work is already under way.';
+  const cost = fedCost(f, kind);
+  if (f.bal < cost) return 'The federation cannot afford it.';
+  f.bal -= cost;
+  f.projects.push({ kind, done: world.date + FED_DAYS, cost });
+  return `Work on the ${FED_KINDS[kind].toLowerCase()} has started. It will take about ten months.`;
+}
+// Daily: finished building work; yearly (from ntSummer): grants, and federations other than ours invest.
+function fedTick(world) {
+  for (const [code, f] of Object.entries(world.intl.fed || {})) {
+    for (const p of f.projects.slice()) if (world.date >= p.done) {
+      f.projects = f.projects.filter(x => x !== p);
+      f[p.kind] = Math.min(10, f[p.kind] + 1);
+      if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) world.news.unshift({ d: world.date, text: `The ${FED_KINDS[p.kind].toLowerCase()} has been improved to ${f[p.kind]} out of 10.` });
+    }
+  }
+}
+function fedYear(world) {
+  for (const c of modelled(world)) fedOf(world, c);
+  for (const [code, f] of Object.entries(world.intl.fed)) {
+    const g = fedGrant(world, code);
+    f.bal += g;
+    f.log.unshift({ d: world.date, amount: g, why: 'the yearly grant' }); if (f.log.length > 20) f.log.length = 20;
+    if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) continue;
+    for (const kind of Object.keys(FED_KINDS).sort((a, b) => f[a] - f[b])) {
+      if (f[kind] < 10 && !f.projects.some(p => p.kind === kind) && f.bal > fedCost(f, kind) * 2) { f.bal -= fedCost(f, kind); f.projects.push({ kind, done: world.date + FED_DAYS, cost: fedCost(f, kind) }); break; }
     }
   }
 }
@@ -823,6 +951,7 @@ export function intlAdvance(world, day) {
   }
   I.cursor = Math.max(I.cursor, day);
   windowTicks(world, day);
+  fedTick(world);
   if (new Date(day * 86400000).getUTCMonth() >= 7) ntSummer(world);
   prune(world);
 }
@@ -850,7 +979,8 @@ function lastDay(c) {
 export function intlComps(world) { return world.intl ? world.intl.comps : []; }
 
 // ---------- The user as a national team manager ----------
-// Jobs come up with the nations whose players are in the full-detail world (see modelled()).
+// Jobs come up with the nations whose players are in the full-detail world (see modelled()). It is a job of its
+// own: no club at the same time.
 
 export const NT_REP = { ENG: 75, SCO: 55, WAL: 52, IRL: 52 };
 // The reputation a nation wants: set for the home nations, otherwise from its rating (about 77 for the very best,
@@ -877,6 +1007,8 @@ export function ntSummer(world) {
   const y = new Date(world.date * 86400000).getUTCFullYear();
   if (I.ntYear === y) return;
   I.ntYear = y;
+  fedYear(world);
+  for (const k of Object.keys(I.ntFriendly || {})) if (+k < world.date) delete I.ntFriendly[k];
   for (const c of modelled(world)) {
     if (world.mgr && world.mgr.nt && world.mgr.nt.code === c) continue;
     const missed = I.hist.some(h => h.qualified && h.teams && h.d && world.date - h.d < 400 && h.teams.includes(c) && !h.qualified.includes(c));
@@ -888,17 +1020,24 @@ export function ntSummer(world) {
   for (const [c, until] of Object.entries(I.vacant)) if (world.date > until) delete I.vacant[c];
 }
 
+// Managing a national team is a job of its own: taking one means leaving your club (manager.js sets the hook).
+export const ntHooks = { leaveClub: null };
+export function ntSalary(world, code) { return Math.round((1500 + 2500 * Math.pow(1.5, (natElo(world, code) - 1400) / 100)) / 50) * 50; }
 export function ntApply(world, code) {
   const I = world.intl, m = world.mgr;
   if (!m || !I.vacant || !I.vacant[code]) return 'That job is no longer open.';
   if (m.nt) return 'You already manage a national team.';
   if (m.rep < ntRep(world, code)) return `${nationName(code)} want a manager with a bigger reputation.`;
   delete I.vacant[code];
-  m.nt = { code, since: world.date, w: 0, d: 0, l: 0 };
+  const left = m.club && world.clubs[m.club] ? world.clubs[m.club].name : null;
+  if (m.club && ntHooks.leaveClub) ntHooks.leaveClub(world);
+  m.nt = { code, since: world.date, w: 0, d: 0, l: 0, salary: ntSalary(world, code) };
   I.picks = I.picks || {};
   I.picks[code] = null;
-  world.news.unshift({ d: world.date, text: `You are the new manager of ${nationName(code)}, alongside your club job.` });
-  return `You are the new manager of ${nationName(code)}.`;
+  fedOf(world, code);
+  world.user = null;
+  world.news.unshift({ d: world.date, text: `You are the new manager of ${nationName(code)}${left ? `, leaving ${left}` : ''}.` });
+  return `You are the new manager of ${nationName(code)}${left ? `. You have left ${left}` : ''}.`;
 }
 
 export function ntResign(world, why = 'You resigned') {

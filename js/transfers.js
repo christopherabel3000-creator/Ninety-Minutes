@@ -1,6 +1,6 @@
 // The transfer market: windows, contracts, bids, personal terms, loans, free agents, youth intake,
 // and computer-run clubs buying, selling and renewing.
-import { foreignNote, noteArrival } from './foreign.js';
+import { foreignNote, noteArrival, minWageFor } from './foreign.js';
 import { CFG } from './lite.js';
 import { rand, normal, chance, shuffle, randInt, pick } from './rng.js';
 import { COUNTRY, dayNumber, formatDate } from './world.js';
@@ -108,6 +108,8 @@ export function playerDemand(world, p, buyer) {
   }
   if (p.loan) { willing = false; reason = 'is on loan at the moment'; }
   const years = p.age >= 31 ? 2 : p.age >= 28 ? 3 : 4;
+  // A legal minimum wage for players from outside the country's exempt group (the Netherlands).
+  wage = Math.max(wage, minWageFor(buyer, p));
   return { wage: Math.round(wage / 50) * 50, status, years, willing, reason };
 }
 
@@ -120,6 +122,7 @@ export function playerResponse(world, p, buyer, offer) {
   if (got > want) need *= 1 + 0.2 * (got - want); // a lesser role needs more money
   if (got < want) need *= 1 - 0.06 * (want - got);
   if (p.age >= 30 && offer.years < 2) need *= 1.15;
+  need = Math.max(need, minWageFor(buyer, p));
   if (offer.wage >= need) return { result: 'accept', demand: d };
   if (offer.wage >= need * 0.8) return { result: 'counter', wage: Math.round(need / 50) * 50, demand: d };
   return { result: 'reject', reason: 'the wage is too low', wage: Math.round(need / 50) * 50, demand: d };

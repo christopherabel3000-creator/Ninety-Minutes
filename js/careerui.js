@@ -1,4 +1,5 @@
 // Career screens: starting a career, the manager's page, and life between jobs.
+import { NATION } from './data/nations.js';
 import { COUNTRY, formatDate, shortDate, divisionName } from './world.js';
 import { money } from './money.js';
 import {
@@ -65,6 +66,7 @@ export function careerView() {
   let html = `<h2>Career: ${esc(m.name)}</h2>
   <p>Age ${m.age}. Reputation: ${lower(repWord(m.rep))} (${Math.round(m.rep)} out of 100). Savings ${money(m.savings)}.</p>`;
   if (c) html += `<p>Manager of ${clubLine(c)} since ${shortDate(m.since)}, on ${money(m.salary)} a week until June ${m.conEnd}. The board's objective: ${esc(c.board.obj.toLowerCase())}. The board are ${confWord(c.board.conf)}.</p>`;
+  else if (m.nt) html += `<p>Manager of the ${esc(NATION[m.nt.code] ? NATION[m.nt.code].name : m.nt.code)} national team since ${shortDate(m.nt.since)}, on ${money(m.nt.salary || 0)} a week. Accepting a club job means leaving the national team.</p>`;
   else html += '<p>Out of work.</p>';
   html += `<h3>Offers</h3>${offers.length ? `<ul>${offers.map((o, i) => {
     const oc = o.lite ? jobClub(world, o.club, o.code) : world.clubs[o.club];

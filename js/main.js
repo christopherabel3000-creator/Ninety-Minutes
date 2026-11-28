@@ -14,7 +14,8 @@ import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
 import { compName, contFixtures } from './continental.js';
-import { initIntlUI, continentalView, internationalView, intlChange, intlReviewHtml, intlClick } from './intlui.js';
+import { initIntlUI, continentalView, internationalView, intlChange, intlReviewHtml, intlClick, ntHomeView } from './intlui.js';
+import { nationName } from './national.js';
 import { setCurrency } from './money.js';
 import { promoteCountry, demoteCountry, abroadOffers, abroadPosition, liteUserMatch, nextLiteUserDay } from './abroad.js';
 import { CFG, liteName } from './lite.js';
@@ -74,7 +75,8 @@ let saving = null;
 function meta() {
   const c = world.followed ? club(world.followed) : null;
   const who = world.mgr ? world.mgr.name : '';
-  return { club: c ? `${who}, ${c.name}` : `${who}, out of work`, season: seasonLabel(world.season), date: formatDate(world.date, false) };
+  const nt = !c && world.mgr && world.mgr.nt ? `${who}, ${nationName(world.mgr.nt.code)}` : null;
+  return { club: c ? `${who}, ${c.name}` : nt || `${who}, out of work`, season: seasonLabel(world.season), date: formatDate(world.date, false) };
 }
 function autosave() {
   if (!world) return;
@@ -218,6 +220,7 @@ function abroadHome(id) {
 }
 
 VIEWS.home = () => {
+  if (!world.followed && world.mgr && world.mgr.nt) return ntHomeView(userMatchOn(nextEventDay(world)));
   if (!world.followed) return unemployedHome();
   if (club(world.followed).abroad) return abroadHome(world.followed);
   const id = world.followed, c = club(id);
@@ -561,7 +564,31 @@ function seasonEndText() {
   return s;
 }
 
+// A national team manager: play on to our next national match (or one day).
+function ntPlay(mode) {
+  if (userMatchOn(nextEventDay(world))) { go('matchday'); announce('Match day.'); return; }
+  let stop = false;
+  withRng(() => {
+    for (let g = 0; g < 400; g++) {
+      advanceDay(world);
+      if (!world.mgr.nt || world.followed) break;
+      if (mode === 'next-day') break;
+      if (userMatchOn(nextEventDay(world))) { stop = true; break; }
+    }
+  });
+  if (stop) {
+    const mi = userMatchOn(nextEventDay(world));
+    go('matchday');
+    announce(`Match day: ${cname(mi.h)} against ${cname(mi.a)}, ${formatDate(mi.day)}.`);
+  } else {
+    go('home', null, false);
+    announce(world.mgr.nt ? `${formatDate(world.date)}.` : (world.news[0] ? world.news[0].text : `${formatDate(world.date)}.`));
+  }
+  autosave();
+}
+
 function play(mode) {
+  if (!world.followed && world.mgr && world.mgr.nt) return ntPlay(mode);
   const id = world.followed;
   let rep, guard = 0;
   const texts = [];
@@ -635,7 +662,7 @@ document.addEventListener('click', async (e) => {
   if (d.ltables) return go('tables', { c: d.ltables });
   if (d.cups) return go('cups', { key: d.cups });
   if (d.names) { const msg = await namesClick(b); if (d.names === 'load' || d.names === 'reset') autosave(); if (msg) { if (d.names !== 'copy' && d.names !== 'download' && !(d.names === 'reset' && b.dataset.sure === 'yes' && msg.startsWith('Press'))) { const keep = viewArg; go('names', keep); } announce(msg); } return; }
-  if (d.ntapply || d.ntresign) { const msg = intlClick(b); autosave(); go('international', { tab: 'job' }); if (msg) announce(msg); return; }
+  if (d.ntapply || d.ntresign || d.fedbuild) { const msg = intlClick(b); autosave(); go('international', { tab: 'job' }); if (msg) announce(msg); return; }
   if (crClick(b)) return;
   if (d.press !== undefined) return pressPick(+d.press);
   if (d.load) return loadSlot(d.load);
@@ -673,7 +700,7 @@ document.addEventListener('click', async (e) => {
       const target = world.date + 7;
       withRng(() => {
         let g = 0;
-        while (nextEventDay(world) <= target && g++ < 50) advanceDay(world);
+        while (nextEventDay(world) <= target && g++ < 50) { if (userMatchOn(nextEventDay(world))) break; advanceDay(world); }
         if (world.date < target && world.phase === 'season') prepareDay(world, target);
       });
       go('home', null, false);
@@ -812,13 +839,14 @@ function pressPick(i) {
 function finishMatchDay(rep) {
   {
     go('home');
-    const id = world.followed, div = divisionOf(world, id);
-    let msg = world.followed ? '' : 'You have lost your job. ';
+    const id = world.followed, div = id ? divisionOf(world, id) : null;
+    let msg = world.followed || (world.mgr && world.mgr.nt) ? '' : 'You have lost your job. ';
+    if (!id && world.mgr && world.mgr.nt) msg = `${nationName(world.mgr.nt.code)}: won ${world.mgr.nt.w}, drawn ${world.mgr.nt.d}, lost ${world.mgr.nt.l}.`;
     if (div && world.phase === 'season') {
       const row = table(world, div).find(r => r.id === id);
       msg = `We are ${ordinal(row.pos)} with ${row.pts} ${row.pts === 1 ? 'point' : 'points'}.`;
     }
-    if (rep.seasonEnded) msg += ' ' + seasonEndText();
+    if (rep.seasonEnded && id) msg += ' ' + seasonEndText();
     announce(msg.trim());
     autosave();
   }

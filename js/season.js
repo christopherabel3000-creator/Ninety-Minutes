@@ -1,3 +1,5 @@
+import { dropNtSides, nextNtDay, ntUserMatch } from './ntplay.js';
+import { residencyYear } from './foreign.js';
 import { rand, normal, shuffle, randInt, chance } from './rng.js';
 import { COUNTRY, divKey, dayNumber, placeTier, divisionName, seasonLabel, tierClubCount } from './world.js';
 import { clubStrength, ageOneYear, retires, makePlayer, squadTemplate, squadKey } from './players.js';
@@ -97,6 +99,7 @@ export function startSeason(world) {
     });
   });
   newSeasonState(world);
+  residencyYear(world);
   setupCups(world);
   if (world.cont) clearContClashes(world, englishContDates(world), 'European football');
   world.phase = 'season';
@@ -288,6 +291,12 @@ export function nextPlayoffDay(po) {
 // ---------- Advancing time ----------
 
 export function nextEventDay(world) {
+  // A national team manager (with no club): our national matches are days of their own.
+  const nd = !world.followed && world.mgr && world.mgr.nt ? nextNtDay(world) : null;
+  if (nd !== null) return Math.min(nd, clubEventDay(world));
+  return clubEventDay(world);
+}
+function clubEventDay(world) {
   if (world.phase === 'offseason') {
     const open = dayNumber(world.season, 6, 15);
     const base = world.date < open ? open : world.startDay;
@@ -339,6 +348,7 @@ export function positionsMap(world) {
 export function prepareDay(world, day) {
   attachAbroad(world);
   if (day <= world.date) return;
+  dropNtSides(world);
   dropGuests(world);
   passDays(world, day - world.date);
   if (world.nextWeek === undefined) world.nextWeek = world.date + 7;
@@ -353,13 +363,17 @@ export function prepareDay(world, day) {
   world.date = day;
   liteAdvance(world, day);
   contAdvance(world, day);
-  intlAdvance(world, day);
+  // Our national team's match day is held back until it is played (advanceDay plays it).
+  const hold = !world.followed && world.mgr && world.mgr.nt && world.intl && !world.intl.ntOverride && ntUserMatch(world, day);
+  intlAdvance(world, hold ? day - 1 : day);
 }
 
 // Play everything on the next day that has an event. Returns a report.
 export function advanceDay(world, override = null) {
+  dropNtSides(world);
   const day = nextEventDay(world);
   prepareDay(world, day);
+  intlAdvance(world, day);
   const report = { day, results: [], playoffs: [], cups: [], cont: [], seasonEnded: false, seasonStarted: false };
   if (world.phase === 'offseason') {
     if (day < world.startDay) {

@@ -4,7 +4,9 @@ import { CFG } from './lite.js';
 import { stageTable, compDays } from './comp.js';
 import { tieText } from './ko.js';
 import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey, englishStatus } from './continental.js';
-import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick } from './national.js';
+import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick, fedOf, fedCost, fedBuild, FED_KINDS } from './national.js';
+import { money } from './money.js';
+import { ntUserMatch, nextNtDay } from './ntplay.js';
 import { NATION } from './data/nations.js';
 
 let X = null;
@@ -216,7 +218,8 @@ function jobHtml(world) {
     const fx = natFixtures(world, c);
     const sq = I.squads[c];
     return `<h3>Manager of ${esc(nationName(c))}</h3>
-    <p>Since ${formatDate(m.nt.since)}: won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. You pick the squad for each international window and tournament; a weaker eleven than your best costs the team strength. Matches are played as results.</p>
+    <p>Since ${formatDate(m.nt.since)}: won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. Salary ${money(m.nt.salary || 0)} a week. You pick the squad for each international window and tournament, and play the matches on the match day screen.</p>
+    ${fedHtml(world, c)}
     <h4>Next matches</h4><ul>${fx.map(f => `<li>${shortDate(f[0])}, ${esc(natCompName(f[1]))}: ${esc(nationName(f[2]))} against ${esc(nationName(f[3]))}</li>`).join('') || '<li>None drawn yet.</li>'}</ul>
     ${sq ? `<p>Current squad, called up for the ${esc(sq.why)}: ${sq.pids.length} players.</p>` : ''}
     <h4>Squad for the next call-up (${chosen.size} chosen, up to 26)</h4>
@@ -224,14 +227,55 @@ function jobHtml(world) {
     <p><button type="button" data-ntresign="1">Resign from the national team</button></p>`;
   }
   const v = Object.keys((world.intl.vacant) || {}).sort((a, b) => ntRep(world, b) - ntRep(world, a));
+  const leave = m.club && world.clubs[m.club] ? ` Taking a national team job means leaving ${esc(world.clubs[m.club].name)}.` : '';
   const list = v.map(c => `<li>${esc(nationName(c))}, until ${shortDate(world.intl.vacant[c])}: they want a manager rated at least ${ntRep(world, c)} (yours is ${Math.round(m.rep)}). <button type="button" data-ntapply="${c}">Apply for the ${esc(nationName(c))} job</button></li>`).join('');
   const nations = modelled(world).length;
-  return `<p>National team jobs come up from time to time, usually in the summer and more often after a team misses a tournament, with any nation whose players are in the game: England, Scotland, Wales and the Republic of Ireland, and the nations of the countries in full detail (${nations} nations at the moment). You can do the job alongside your club job.</p>${list ? `<ul>${list}</ul>` : '<p>No national team jobs are open at the moment.</p>'}${(m.ntHist || []).length ? `<h4>Previous national team jobs</h4><ul>${m.ntHist.map(h => `<li>${esc(nationName(h.code))}: won ${h.w}, drawn ${h.d}, lost ${h.l}</li>`).join('')}</ul>` : ''}`;
+  return `<p>National team jobs come up from time to time, usually in the summer and more often after a team misses a tournament, with any nation whose players are in the game: England, Scotland, Wales and the Republic of Ireland, and the nations of the countries in full detail (${nations} nations at the moment). A national team job is full-time: you cannot manage a club as well.${leave}</p>${list ? `<ul>${list}</ul>` : '<p>No national team jobs are open at the moment.</p>'}${(m.ntHist || []).length ? `<h4>Previous national team jobs</h4><ul>${m.ntHist.map(h => `<li>${esc(nationName(h.code))}: won ${h.w}, drawn ${h.d}, lost ${h.l}</li>`).join('')}</ul>` : ''}`;
+}
+
+// The federation: money and facilities, and building work.
+function fedHtml(world, code) {
+  const f = fedOf(world, code);
+  const rows = Object.entries(FED_KINDS).map(([k, name]) => {
+    const busy = f.projects.find(p => p.kind === k);
+    const act = busy ? `Being improved, ready ${shortDate(busy.done)}` : f[k] >= 10 ? 'As good as it can be' : `<button type="button" data-fedbuild="${k}">Improve for ${money(fedCost(f, k))}</button>`;
+    return `<tr><th scope="row">${esc(name)}</th><td>${f[k]} out of 10</td><td>${act}</td></tr>`;
+  }).join('');
+  const log = f.log.slice(0, 5).map(x => `<li>${shortDate(x.d)}: ${money(x.amount)} for ${esc(x.why)}</li>`).join('');
+  return `<h4>The federation</h4>
+  <p>Funds ${money(f.bal)}. The federation gets a yearly grant set by the nation's standing, and prize money for qualifying and for doing well at tournaments. The training centre is where your players train while they are with you, and makes the team a little stronger; the national academy helps clubs in the country produce better homegrown players.</p>
+  <table><caption>Federation facilities</caption><thead><tr><th scope="col">Facility</th><th scope="col">Level</th><th scope="col">Work</th></tr></thead><tbody>${rows}</tbody></table>
+  ${log ? `<h4>Recent income</h4><ul>${log}</ul>` : ''}`;
+}
+
+// Home for a national team manager.
+export function ntHomeView(today) {
+  const world = W(), m = world.mgr, c = m.nt.code;
+  const rk = natRanking(world), pos = rk.findIndex(r => r.code === c) + 1;
+  const nd = nextNtDay(world), nm = nd !== null ? ntUserMatch(world, nd) : null;
+  const f = fedOf(world, c), sq = world.intl.squads[c];
+  const offers = (world.mgrOffers || []).filter(o => !o.renewal).length;
+  const last = world.intl.recent.find(r => r[2] === c || r[3] === c);
+  return `<h2>Manager of ${esc(nationName(c))}</h2>
+  <p>Today is ${formatDate(world.date)}. Won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. ${pos ? `${esc(nationName(c))} are ranked ${pos} in the world.` : ''} Reputation ${Math.round(m.rep)}.</p>
+  ${last ? `<p>Last match: ${esc(natCompName(last[1]))}, ${esc(nationName(last[2]))} ${last[4]}, ${esc(nationName(last[3]))} ${last[5]}, ${shortDate(last[0])}.</p>` : ''}
+  <p>${nm ? `Next match: ${esc(nm.label)}, ${esc(nationName(nm.h))} against ${esc(nationName(nm.a))}, ${formatDate(nd)}.` : 'No match arranged yet.'}</p>
+  <p>${sq ? `${sq.pids.length} players are with the squad (${esc(sq.why)}).` : 'No players are with the squad.'} Federation funds ${money(f.bal)}.</p>
+  ${offers ? `<p>You have ${offers} club job ${offers === 1 ? 'offer' : 'offers'} on the Career page (taking one means leaving the national team).</p>` : ''}
+  <div class="actions">${today ? `<button type="button" data-nav="matchday">Go to match day: ${esc(nationName(today.hc))} against ${esc(nationName(today.ac))}</button>` : `
+    <button type="button" data-act="next-match">Play to our next match</button>
+    <button type="button" data-act="next-day">Play one day</button>
+    <button type="button" data-act="next-week">Wait a week</button>`}
+    <button type="button" data-nav="international">Squad and federation</button>
+  </div>
+  <h3>Latest news</h3>
+  <ul>${world.news.slice(0, 6).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('')}</ul>`;
 }
 
 // Buttons on the national team job screen: returns a message, or null.
 export function intlClick(b) {
   const world = W(), d = b.dataset;
+  if (d.fedbuild && world.mgr && world.mgr.nt) return fedBuild(world, world.mgr.nt.code, d.fedbuild);
   if (d.ntapply) return ntApply(world, d.ntapply);
   if (d.ntresign) return ntResign(world);
   return null;

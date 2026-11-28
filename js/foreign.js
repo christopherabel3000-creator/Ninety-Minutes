@@ -15,9 +15,12 @@ export const ruleFor = club => RULES[countryOf(club)] || null;
 export const ruleText = club => { const r = ruleFor(club); return r ? r.text : null; };
 
 // Does a player of this nationality count against the club's foreign quota?
-export function counts(club, nat) {
+// `who` is a player (whose residency can exempt him) or a nationality code.
+export function counts(club, who) {
   const r = ruleFor(club), code = countryOf(club);
+  const nat = typeof who === 'string' ? who : who && who.nat;
   if (!r || homeNats(code).includes(nat)) return false;
+  if (typeof who === 'object' && who.res === code) return false;
   if (r.exempt && r.exempt.includes(nat)) return false;
   if (r.exemptConf && NATION[nat] && r.exemptConf.includes(NATION[nat].conf)) return false;
   return true;
@@ -36,9 +39,9 @@ export function foreignNote(world, club, p) {
     const need = r.permit[Math.min(club.lt ?? club.tier ?? 0, r.permit.length - 1)];
     if (p.ovr < need) return `he would not get a work permit to play in Scotland at this level (it needs a rating of about ${need})`;
   }
-  if (!counts(club, p.nat)) return null;
+  if (!counts(club, p)) return null;
   if (r.noGK && p.pos === 'GK') return `clubs in ${name} cannot register foreign goalkeepers`;
-  const others = club.squad.map(id => world.players[id]).filter(x => x && x.id !== p.id && counts(club, x.nat));
+  const others = club.squad.map(id => world.players[id]).filter(x => x && x.id !== p.id && counts(club, x));
   if (r.reg !== undefined) {
     const lim = r.young ? r.young.maxAge : -1;
     const senior = others.filter(x => x.age > lim).length + (p.age > lim ? 1 : 0);
@@ -59,7 +62,7 @@ export function foreignNote(world, club, p) {
 // Called as a player joins (transfer or loan), before his club changes.
 export function noteArrival(world, club, p) {
   const r = ruleFor(club);
-  if (!r || r.newNonEU === undefined || !counts(club, p.nat) || !fromAbroad(world, club, p)) return;
+  if (!r || r.newNonEU === undefined || !counts(club, p) || !fromAbroad(world, club, p)) return;
   const a = arrivals(world, club);
   if (UK.includes(p.nat) && a.brit < r.britExtra) a.brit++; else a.n++;
   club.arr = a;
@@ -78,9 +81,32 @@ export function matchLimits(world, club) {
 export function lineupProblem(world, club, slots, bench) {
   const L = matchLimits(world, club);
   if (!L) return null;
-  const f = id => id && world.players[id] && counts(club, world.players[id].nat);
+  const f = id => id && world.players[id] && counts(club, world.players[id]);
   const on = slots.filter(s => f(s.pid)).length, all = on + bench.filter(f).length;
   if (on > L.pitch) return `You can start only ${L.pitch} foreign players here, and you have picked ${on}.`;
   if (all > L.squad) return `You can name only ${L.squad} foreign players in the matchday squad here, and you have ${all}.`;
   return null;
+}
+
+// The minimum weekly wage the club must pay this player, or 0.
+export function minWageFor(club, p) {
+  const r = ruleFor(club);
+  if (!r || !r.minWage || !counts(club, p)) return 0;
+  return p.age <= r.minWage.youngAge ? r.minWage.young : r.minWage.wage;
+}
+
+// Once a season: foreign players who have lived long enough in a country with a residency rule (a US green card,
+// six years in Israel) stop counting as foreign there.
+export function residencyYear(world) {
+  for (const p of Object.values(world.players)) {
+    const club = p.club && world.clubs[p.club];
+    if (!club) continue;
+    const code = countryOf(club), r = ruleFor(club);
+    if (!p.inC || p.inC.c !== code) { p.inC = { c: code, since: world.date }; continue; }
+    if (!r || !r.resident || p.res === code || homeNats(code).includes(p.nat)) continue;
+    if ((world.date - p.inC.since) / 365 >= r.resident.years - 0.1 && rand() < r.resident.chance) {
+      p.res = code;
+      if (club.id === world.followed) world.news.unshift({ d: world.date, text: `${p.f} ${p.l} now has ${r.resident.what} and no longer counts as a foreign player.` });
+    }
+  }
 }

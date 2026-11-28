@@ -32,8 +32,10 @@ export function injuryText(inj) {
 const NAT_LABEL = { IRL: 'the Republic of Ireland', USA: 'the United States', UAE: 'the United Arab Emirates', NED: 'the Netherlands', CZE: 'the Czech Republic' };
 export function available(p) { return !p.inj && !(p.ban > 0) && !p.intl; }
 
+// For a national side, only injuries count (its players are away with it, and club bans do not apply).
+export function availableFor(club, p) { return club && club.nt ? !!p && !p.inj : available(p); }
 export function unavailableSet(world, club) {
-  return new Set(club.squad.filter(id => !available(world.players[id])));
+  return new Set(club.squad.filter(id => !availableFor(club, world.players[id])));
 }
 
 export function availabilityText(p) {
@@ -88,11 +90,14 @@ export function trainWeek(world, p, club) {
   const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
   const indiv = p.train === 'gk' ? GK_ATTRS : p.train ? [p.train] : [];
   const growthF = (focus.growth ?? 1) * inten.growth;
+  // Away with his national team, a player trains at its training centre when that is better than his club's.
+  const fed = p.intl && world.intl && world.intl.fed && world.intl.fed[p.intl];
+  const tc = fed && fed.train > ((club.facilities && club.facilities.train) || 0) ? { ...club, facilities: { ...club.facilities, train: fed.train } } : club;
   for (const k of keys) {
     let mult = 1;
     if (focus.attrs.length) mult = focus.attrs.includes(k) ? 1.5 : 0.85;
     if (indiv.length) mult *= indiv.includes(k) ? 2.2 : 0.9;
-    let d = trend > 0 ? trend * mult * growthF * trainingFactor(club, k) : trend * (focus.attrs.includes(k) ? 0.85 : 1) / trainingFactor(club, k);
+    let d = trend > 0 ? trend * mult * growthF * trainingFactor(tc, k) : trend * (focus.attrs.includes(k) ? 0.85 : 1) / trainingFactor(tc, k);
     if (p.age >= 29 && PHYS.includes(k)) d -= (1 + (p.age - 29) * 0.4) / 52 * (tr.focus === 'fitness' ? 0.7 : 1);
     if (p.age >= 27 && MENTAL.includes(k)) d += 0.6 / 52;
     d += normal() * 0.06;

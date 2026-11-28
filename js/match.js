@@ -578,7 +578,7 @@ export function applySubs(m, t, subs) {
   const out = [];
   // Foreign-player limit on the pitch.
   const club = m.world.clubs[t.club], lim = club ? matchLimits(m.world, club) : null;
-  const isF = id => lim && id && P(m, id) && counts(club, P(m, id).nat);
+  const isF = id => lim && id && P(m, id) && counts(club, P(m, id));
   if (lim && m.user === t.side) {
     let n = t.on.filter(s => isF(s.pid)).length;
     for (const { off, on } of subs) n += (isF(on) ? 1 : 0) - (isF(off) ? 1 : 0);
@@ -628,7 +628,7 @@ export function shout(m, t, kind) {
 function bestSubFor(m, t, role, off) {
   let best = null, bs = -1;
   const club = m.world.clubs[t.club], lim = club ? matchLimits(m.world, club) : null;
-  const isF = id => lim && id && P(m, id) && counts(club, P(m, id).nat);
+  const isF = id => lim && id && P(m, id) && counts(club, P(m, id));
   const full = lim && t.on.filter(s => isF(s.pid)).length >= lim.pitch && !isF(off);
   for (const id of t.bench) {
     const p = P(m, id);

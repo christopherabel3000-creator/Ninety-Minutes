@@ -46,6 +46,24 @@ export function promoteCountry(world, code) {
   syncStrength(world, code);
 }
 
+// Facilities, the stadium and building work survive a club's return to results level, and come back with it.
+function keepBuilt(world, c) {
+  const L = world.lite && world.lite.c[c.abroad], lc = L && L.clubs[c.id];
+  if (lc) lc.keep = { fac: { ...c.facilities }, cap: c.stadium && c.stadium.cap, projects: (c.projects || []).map(p => ({ ...p })) };
+}
+function restoreBuilt(world, club, lc) {
+  const k = lc.keep;
+  if (!k) return;
+  club.facilities = { ...club.facilities, ...k.fac };
+  if (k.cap) club.stadium.cap = k.cap;
+  club.projects = [];
+  for (const p of k.projects || []) {
+    if (world.date < p.done) club.projects.push(p);
+    else if (p.kind === 'stadium') club.stadium.cap += Math.round(Math.max(1000, club.stadium.cap * 0.2) / 100) * 100;
+    else club.facilities[p.kind] = Math.min(10, (club.facilities[p.kind] || 1) + 1);
+  }
+}
+
 function makeFullClub(world, code, lc) {
   if (world.clubs[lc.id]) return world.clubs[lc.id];
   const tier = econTier(code, lc.t);
@@ -67,6 +85,7 @@ function makeFullClub(world, code, lc) {
     club.squad.push(p.id);
   }
   setupClub(world, club);
+  restoreBuilt(world, club, lc);
   initFinances(world, club);
   const ranked = club.squad.map(id => world.players[id]).sort((a, b) => b.ovr - a.ovr);
   ranked.forEach((p, i) => initialContract(world, p, club, i, ranked.length));
@@ -94,6 +113,7 @@ export function demoteCountry(world, code) {
   if (!world.full || !world.full[code]) return;
   for (const c of Object.values(world.clubs)) {
     if (c.abroad !== code) continue;
+    keepBuilt(world, c);
     for (const id of [...c.squad, ...(c.academy || [])]) delete world.players[id];
     if (c.mgr && c.mgr.ai) world.aiMgrs.push(c.mgr);
     delete world.clubs[c.id];
@@ -122,6 +142,7 @@ export function promoteClub(world, code, lid, reason) {
 export function demoteClub(world, lid) {
   const c = world.clubs[lid];
   if (c && c.partial && c.id !== world.followed) {
+    keepBuilt(world, c);
     for (const p of Object.values(world.players)) if (p.loan && p.loan.from === c.id) delete p.loan; // loans out become permanent
     for (const id of [...c.squad, ...(c.academy || [])]) { const p = world.players[id]; if (p && p.club === c.id) delete world.players[id]; }
     if (c.mgr && c.mgr.ai) world.aiMgrs.push(c.mgr);
@@ -138,14 +159,15 @@ export function continentalDetail(world) {
   const c = world.followed && world.clubs[world.followed];
   const code = c ? (c.abroad || 'ENG') : null;
   const top = c && (c.abroad ? c.lt === 0 : c.tier === 0);
-  const conf = top ? confOf(code) : null;
+  // A national team manager sees every country's top division in full detail (to pick players from anywhere).
+  const conf = world.mgr && world.mgr.nt ? 'ALL' : top ? confOf(code) : null;
   if (world.topConf !== conf) {
     // Drop the previous confederation's clubs (scouted clubs stay).
     for (const [lid, x] of Object.entries(world.partial || {})) if (x.reason === 'top') demoteClub(world, +lid);
     world.topConf = conf;
   }
   if (!conf) return;
-  for (const k of confCountries(conf)) {
+  for (const k of conf === 'ALL' ? Object.keys(CFG) : confCountries(conf)) {
     if (k === 'ENG' || !world.lite.c[k] || (world.full && world.full[k])) continue;
     for (const lc of Object.values(world.lite.c[k].clubs)) if (lc.t === 0 && !world.clubs[lc.id]) promoteClub(world, k, lc.id, 'top');
   }

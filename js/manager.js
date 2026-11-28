@@ -3,6 +3,7 @@
 import { rand, normal, chance, pick, shuffle } from './rng.js';
 import { COUNTRY, formatDate, dayNumber, seasonLabel } from './world.js';
 import { NAMES } from './data/names.js';
+import { ntResign, ntHooks } from './national.js';
 import { money } from './money.js';
 
 // ---------- Coaching badges (FA / UEFA pathway) ----------
@@ -93,6 +94,7 @@ export function takeJob(world, clubId, salary, years) {
   club.mgr = { id: 0, name: m.name, rep: m.rep, ai: false };
   world.vacancies = world.vacancies.filter(v => v.club !== clubId);
   club.mgrSalary = salary;
+  if (m.nt) ntResign(world, 'You left your national team job');
   m.club = clubId; m.salary = salary; m.conEnd = world.season + years; m.since = world.date; m.games = 0;
   m.unemployedSince = null; m.applied = [];
   m.hist.push({ club: clubId, name: club.name, from: world.date, to: null, w: 0, d: 0, l: 0, honours: [] });
@@ -198,6 +200,7 @@ export function managerWeek(world, positions) {
     }
   }
   if (m) {
+    if (m.nt) { m.savings += (m.nt.salary || 0) * (m.agent ? 0.9 : 1); m.experienceDays += 7; }
     if (m.club) {
       const c = world.clubs[m.club];
       m.savings += m.salary * (m.agent ? 0.9 : 1); // the agent takes 10%
@@ -219,7 +222,7 @@ export function managerWeek(world, positions) {
       m.learning.prog += 2.5 + rand() * 1.5;
       if (m.learning.prog >= 100) { m.langs.push(m.learning.lang); world.news.unshift({ d: world.date, text: `${m.name} can now speak ${m.learning.lang}.` }); m.learning = null; }
     }
-    if (!m.club && m.rep > 12) m.rep = Math.max(12, m.rep - 0.05); // out of work, slowly out of mind
+    if (!m.club && !m.nt && m.rep > 12) m.rep = Math.max(12, m.rep - 0.05); // out of work, slowly out of mind
   }
   fillVacancies(world);
   world.mgrOffers = (world.mgrOffers || []).filter(o => o.expires >= world.date && (o.renewal || (o.lite ? (world.abroadVac || []).some(v => v.club === o.club) : world.vacancies.some(v => v.club === o.club))));
@@ -358,3 +361,5 @@ export function startLanguage(world, lang) {
 }
 
 export { LESSON_COST };
+
+ntHooks.leaveClub = world => leaveJob(world, 'resigned');

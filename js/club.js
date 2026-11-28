@@ -278,7 +278,10 @@ export function academyIntake(world) {
     const adj = (world.qAdj && world.qAdj[Math.min(c.tier, COUNTRY.tiers.length)]) || 0;
     for (let i = 0; i < n; i++) {
       const p = makePlayer(world, c.id, c.rep - 14 + adj + (fac - 5) * 0.8 + (hoy - 50) / 12 + normal() * 3, pick(squadTemplate(20)), randInt(15, 16));
-      p.pot = Math.min(99, Math.max(p.ovr + 8, Math.round(p.ovr + 14 + rand() * 18 + (fac - 5) * 1.2 + (hoy - 50) / 8 + (c.tier === 0 ? 3 : 0))));
+      // The national academy of the youngster's country helps too.
+      const fed = world.intl && world.intl.fed && world.intl.fed[p.nat];
+      const nat = fed ? (fed.youth - 5) * 0.8 : 0;
+      p.pot = Math.min(99, Math.max(p.ovr + 8, Math.round(p.ovr + 14 + rand() * 18 + (fac - 5) * 1.2 + (hoy - 50) / 8 + (c.tier === 0 ? 3 : 0) + nat)));
       p.acad = true;
       p.con = null;
       c.academy.push(p.id);
