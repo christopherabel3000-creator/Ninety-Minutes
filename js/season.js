@@ -10,7 +10,7 @@ import { dist } from './geo.js';
 import { playFast } from './match.js';
 import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
 import { liteAdvance, liteStep, liteTable } from './lite.js';
-import { attach as attachAbroad, nextLiteUserDay, liteMatchDay } from './abroad.js';
+import { attach as attachAbroad, nextLiteUserDay, liteMatchDay, abroadWeek } from './abroad.js';
 import { contAdvance, playContDay, nextContDay, nextClubContDay, englishContDates, dropGuests } from './continental.js';
 import { clearContClashes } from './cups.js';
 import { intlAdvance, intlBlankDays } from './national.js';
@@ -337,7 +337,7 @@ export function positionsMap(world) {
 
 // Time passes up to `day`: recovery, injuries healing, and a week of training for every week gone by.
 export function prepareDay(world, day) {
-  if (world.full) attachAbroad(world);
+  attachAbroad(world);
   if (day <= world.date) return;
   dropGuests(world);
   passDays(world, day - world.date);
@@ -346,6 +346,7 @@ export function prepareDay(world, day) {
     world.date = world.nextWeek;
     weekTick(world); academyWeek(world, trainWeek); clubFinanceWeek(world); marketWeek(world); scoutingWeek(world);
     if (world.phase === 'season') managerWeek(world, positionsMap(world)); else managerWeek(world, {});
+    if (world.mgr) abroadWeek(world);
     world.nextWeek += 7;
   }
   world.date = day;

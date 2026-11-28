@@ -6,6 +6,7 @@ import {
   newManager, takeJob, leaveJob, acceptMgrOffer, startBadge, startLanguage, startingOffers,
 } from './manager.js';
 import { CFG } from './lite.js';
+import { jobClub, languageOf, attach as attachAbroad } from './abroad.js';
 
 let X = null;
 export function initCareerUI(ctx) { X = ctx; }
@@ -43,7 +44,7 @@ export function unemployedHome() {
   return `<h2>${esc(m.name)}, out of work</h2>
   <p>Today is ${formatDate(world.date)}. You have been out of work since ${shortDate(m.unemployedSince || world.date)}. Reputation: ${lower(repWord(m.rep))} (${Math.round(m.rep)}). Savings ${money(m.savings)}.</p>
   ${offers.length ? `<p>You have ${offers.length} job ${offers.length === 1 ? 'offer' : 'offers'}. Open the Career page to answer.</p>` : ''}
-  <p>${world.vacancies.length} ${world.vacancies.length === 1 ? 'club is' : 'clubs are'} looking for a manager.</p>
+  <p>${world.vacancies.length} ${world.vacancies.length === 1 ? 'club is' : 'clubs are'} looking for a manager, and ${(world.abroadVac || []).length} abroad.</p>
   <div class="actions">
     <button type="button" data-nav="career">Career and jobs</button>
     <button type="button" data-act="next-week">Wait a week</button>
@@ -56,16 +57,19 @@ export function careerView() {
   const world = W(), m = world.mgr;
   const c = m.club ? world.clubs[m.club] : null;
   const offers = world.mgrOffers || [];
-  const vac = world.vacancies.map(v => world.clubs[v.club]).sort((a, b) => a.tier - b.tier);
+  attachAbroad(world);
+  const vac = world.vacancies.map(v => world.clubs[v.club]).filter(Boolean).sort((a, b) => a.tier - b.tier);
+  const avac = (world.abroadVac || []).map(v => jobClub(world, v.club, v.code)).sort((a, b) => a.tier - b.tier || a.name.localeCompare(b.name));
+  const langNote = cl => { const l = cl.abroad && languageOf(cl.abroad); return l && !m.langs.includes(l) ? ` You do not speak ${l}; boards there count that against you.` : ''; };
   const nextBadge = BADGE_ORDER.find(b => !m.badges.includes(b));
   let html = `<h2>Career: ${esc(m.name)}</h2>
   <p>Age ${m.age}. Reputation: ${lower(repWord(m.rep))} (${Math.round(m.rep)} out of 100). Savings ${money(m.savings)}.</p>`;
   if (c) html += `<p>Manager of ${clubLine(c)} since ${shortDate(m.since)}, on ${money(m.salary)} a week until June ${m.conEnd}. The board's objective: ${esc(c.board.obj.toLowerCase())}. The board are ${confWord(c.board.conf)}.</p>`;
   else html += '<p>Out of work.</p>';
   html += `<h3>Offers</h3>${offers.length ? `<ul>${offers.map((o, i) => {
-    const oc = world.clubs[o.club];
+    const oc = o.lite ? jobClub(world, o.club, o.code) : world.clubs[o.club];
     const ok = o.renewal || badgeOk(m, oc.tier);
-    return `<li>${o.renewal ? `New contract from ${esc(oc.name)}` : clubLine(oc)}: ${money(o.salary)} a week for ${o.years} years. Answer by ${shortDate(o.expires)}.
+    return `<li>${o.renewal ? `New contract from ${esc(oc.name)}` : clubLine(oc)}: ${money(o.salary)} a week for ${o.years} years. Answer by ${shortDate(o.expires)}.${o.renewal ? '' : esc(langNote(oc))}
       ${ok ? `<button type="button" data-moffer-accept="${i}">Accept</button>` : `<span>You need ${badgeNeedText(oc.tier)}.</span>`} <button type="button" data-moffer-decline="${i}">Decline</button></li>`;
   }).join('')}</ul>` : '<p>No offers at the moment.</p>'}`;
   html += `<h3>Jobs available</h3>${vac.length ? `<table><caption>Clubs looking for a manager</caption>
@@ -76,11 +80,18 @@ export function careerView() {
     return `<tr><th scope="row">${clubLine(v)}</th><td>Reputation of about ${Math.round(levelRep(v.tier) - 8)} or more (yours is ${Math.round(m.rep)})</td><td>${badgeNeedText(v.tier)}${ok ? '' : ' (you do not have it)'}</td>
     <td>${v.id === m.club ? 'Your club' : applied ? 'Applied' : ok ? `<button type="button" data-apply="${v.id}">Apply</button>` : ''}</td></tr>`;
   }).join('')}</tbody></table>` : '<p>No vacancies right now.</p>'}`;
+  html += `<h3>Jobs abroad</h3>${avac.length ? `<table><caption>Clubs abroad looking for a manager</caption>
+  <thead><tr><th scope="col">Club</th><th scope="col">Usually wants</th><th scope="col">Needs</th><th scope="col">Apply</th></tr></thead>
+  <tbody>${avac.map(v => {
+    const applied = m.applied.includes(v.id), ok = badgeOk(m, v.tier);
+    return `<tr><th scope="row">${clubLine(v)}</th><td>Reputation of about ${Math.round(levelRep(v.tier) - 8)} or more (yours is ${Math.round(m.rep)}).${esc(langNote(v))}</td><td>${badgeNeedText(v.tier)}${ok ? '' : ' (you do not have it)'}</td>
+    <td>${applied ? 'Applied' : ok ? `<button type="button" data-apply="${v.id}" data-apply-code="${v.abroad}">Apply</button>` : ''}</td></tr>`;
+  }).join('')}</tbody></table>` : '<p>No clubs abroad are looking right now.</p>'}`;
   html += `<h3>Coaching badges</h3>
   <p>Held: ${m.badges.map(b => BADGES[b].name).join(', ')}.${m.study ? ` Studying for the ${BADGES[m.study.badge].name}, finishing ${shortDate(m.study.end)}.` : ''}</p>
   <p>Requirements: Premier Division managers need the UEFA Pro Licence; Second to Fourth Division managers need it or must be studying for it; National Conference managers need the A Licence.</p>
   ${!m.study && nextBadge ? `<p>Next: ${BADGES[nextBadge].name}, ${money(BADGES[nextBadge].cost)}, about ${Math.round(BADGES[nextBadge].days / 30)} months.${nextBadge === 'P' ? ` Needs a year as a head coach; you have ${Math.floor(m.experienceDays / 30)} months.` : ''}</p><button type="button" data-badge="${nextBadge}">Enrol</button>` : ''}`;
-  html += `<h3>Languages</h3><p>You speak ${m.langs.join(', ')}.${m.learning ? ` Learning ${m.learning.lang}: ${Math.round(m.learning.prog)}%.` : ''} Languages will help you manage abroad and talk to foreign players.</p>
+  html += `<h3>Languages</h3><p>You speak ${m.langs.join(', ')}.${m.learning ? ` Learning ${m.learning.lang}: ${Math.round(m.learning.prog)}%.` : ''} Boards abroad prefer a manager who speaks the language.</p>
   ${m.learning ? '' : `<label for="lang">Take lessons, ${money(LESSON_COST)} a week</label><select id="lang">${LANGUAGES.filter(l => !m.langs.includes(l)).map(l => `<option>${l}</option>`).join('')}</select> <button type="button" data-lang>Start lessons</button>`}`;
   html += `<h3>Agent</h3><p>${m.agent ? 'You have an agent. He takes 10% of your salary, brings more clubs to the table and gets you better terms.' : 'You have no agent. An agent takes 10% of your salary but makes clubs more likely to approach you, and negotiates about 15% more.'}</p>
   <button type="button" data-agent>${m.agent ? 'Let your agent go' : 'Hire an agent'}</button>`;
@@ -107,13 +118,14 @@ export function handleClick(b) {
   const m = world.mgr;
   if (d.mofferAccept !== undefined) {
     const o = world.mgrOffers[+d.mofferAccept];
-    const name = world.clubs[o.club].name;
+    const name = (o.lite ? jobClub(world, o.club, o.code) : world.clubs[o.club]).name;
+    if (o.lite) X.announce(`Preparing ${CFG[o.code].name}. This takes a moment.`);
     acceptMgrOffer(world, o);
     X.autosave(); X.go(o.renewal ? 'career' : 'home'); X.announce(o.renewal ? 'New contract signed.' : `You are the new manager of ${name}.`);
     return true;
   }
   if (d.mofferDecline !== undefined) { world.mgrOffers.splice(+d.mofferDecline, 1); X.go('career', null, false); X.announce('Offer declined.'); return true; }
-  if (d.apply) { m.applied.push(+d.apply); X.go('career', null, false); X.announce(`Application sent to ${world.clubs[+d.apply].name}.`); return true; }
+  if (d.apply) { m.applied.push(+d.apply); X.go('career', null, false); X.announce(`Application sent to ${(d.applyCode ? jobClub(world, +d.apply, d.applyCode) : world.clubs[+d.apply]).name}.`); return true; }
   if (d.badge) { const t = startBadge(world, d.badge); X.go('career', null, false); X.announce(t); return true; }
   if (d.lang !== undefined) { const t = startLanguage(world, document.getElementById('lang').value); X.go('career', null, false); X.announce(t); return true; }
   if (d.agent !== undefined) { m.agent = !m.agent; X.go('career', null, false); X.announce(m.agent ? 'You have hired an agent.' : 'You no longer have an agent.'); return true; }

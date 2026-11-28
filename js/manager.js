@@ -99,6 +99,7 @@ export function takeJob(world, clubId, salary, years) {
   club.board = { conf: 60, obj: null, objPos: 0 };
   setObjective(world, club);
   if (club.abroad && abroadHooks.objective) abroadHooks.objective(world, club);
+  if (abroadHooks.took) abroadHooks.took(world, club);
   world.followed = clubId;
   world.user = null; // pick a new team selection
   world.news.unshift({ d: world.date, text: `${m.name} has been appointed manager of ${club.name} on a ${years}-year contract worth ${money(salary)} a week.` });
@@ -132,7 +133,7 @@ function openVacancy(world, club) {
 // ---------- Boards ----------
 
 // Set by abroad.js (it imports this module, so the link is made at run time).
-export const abroadHooks = { objective: null };
+export const abroadHooks = { objective: null, took: null, prepare: null };
 
 export function setObjective(world, club) {
   const tier = COUNTRY.tiers[club.tier];
@@ -221,7 +222,7 @@ export function managerWeek(world, positions) {
     if (!m.club && m.rep > 12) m.rep = Math.max(12, m.rep - 0.05); // out of work, slowly out of mind
   }
   fillVacancies(world);
-  world.mgrOffers = (world.mgrOffers || []).filter(o => o.expires >= world.date && (o.renewal || world.vacancies.some(v => v.club === o.club)));
+  world.mgrOffers = (world.mgrOffers || []).filter(o => o.expires >= world.date && (o.renewal || (o.lite ? (world.abroadVac || []).some(v => v.club === o.club) : world.vacancies.some(v => v.club === o.club))));
 }
 
 function candidateScore(world, mgr, club) {
@@ -334,7 +335,8 @@ export function acceptMgrOffer(world, o) {
     world.news.unshift({ d: world.date, text: `${m.name} has signed a new contract until June ${m.conEnd}.` });
     return;
   }
-  if (!badgeOk(m, world.clubs[o.club].tier)) return;
+  if (o.lite && abroadHooks.prepare) abroadHooks.prepare(world, o);
+  if (!world.clubs[o.club] || !badgeOk(m, world.clubs[o.club].tier)) return;
   takeJob(world, o.club, o.salary, o.years);
 }
 

@@ -59,4 +59,5 @@ const BY = {
 };
 const LANG_OF = {};
 for (const [lang, codes] of Object.entries(BY)) for (const c of codes.split(' ')) LANG_OF[c] = lang;
+export function langGroup(code) { return LANG_OF[code] || 'WE'; }
 export function namesFor(code) { return LANG_NAMES[LANG_OF[code] || 'WE']; }

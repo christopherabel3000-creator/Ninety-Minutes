@@ -9,15 +9,15 @@
 import { CFG, liteHooks, liteTable } from './lite.js';
 import { COUNTRY } from './world.js';
 import { makePlayer, squadTemplate, clubStrength } from './players.js';
-import { namesFor } from './data/names2.js';
+import { namesFor, langGroup } from './data/names2.js';
 import { randomFormation } from './tactics.js';
 import { setupClub } from './club.js';
 import { initFinances, initialContract } from './money.js';
-import { makeAIManager, salaryFor, levelRep, leaveJob, abroadHooks } from './manager.js';
+import { makeAIManager, salaryFor, levelRep, leaveJob, abroadHooks, badgeOk } from './manager.js';
 import { playFast } from './match.js';
 import { afterMatch } from './squad.js';
 import { tieLeg } from './ko.js';
-import { rand, normal, pick } from './rng.js';
+import { rand, normal, pick, chance } from './rng.js';
 
 const D = 0, H = 1, A = 2, HG = 3;
 let W = null; // the world, for the lite hooks
@@ -95,6 +95,69 @@ export function demoteCountry(world, code) {
     delete world.clubs[c.id];
   }
   delete world.full[code];
+  // Nothing may point at the clubs that have gone.
+  world.vacancies = (world.vacancies || []).filter(v => world.clubs[v.club]);
+  world.mgrOffers = (world.mgrOffers || []).filter(o => o.lite || world.clubs[o.club]);
+  for (const c of Object.values(world.clubs)) if (c.mgr && c.mgr.from && !world.clubs[c.mgr.from]) delete c.mgr.from;
+}
+
+// ---------- Jobs abroad ----------
+// The language a country's board and players expect (English-speaking countries need none).
+const LANG_NAME = { ES: 'Spanish', PT: 'Portuguese', FR: 'French', IT: 'Italian', DE: 'German', NL: 'Dutch', AR: 'Arabic', JA: 'Japanese', TR: 'Turkish', SL: 'Polish', NO: 'Swedish', RU: 'Russian', KO: 'Korean', ZH: 'Mandarin' };
+export function languageOf(code) { return code === 'ENG' ? null : LANG_NAME[langGroup(code)] || null; }
+const speaks = (m, code) => { const l = languageOf(code); return !l || m.langs.includes(l); };
+// A club's details for the career page, whether in full detail or at results level.
+export function jobClub(world, id, code) {
+  if (world.clubs[id]) return world.clubs[id];
+  const lc = world.lite.c[code].clubs[id];
+  return { id, name: lc.name, abroad: code, lt: lc.t, tier: econTier(code, lc.t), lite: true };
+}
+// Each week a few clubs in results-level countries look for a manager; boards that like the look of you call.
+// Applications are decided against the other candidates. A board that has to talk through an interpreter is
+// less keen: not speaking the language costs some reputation in their eyes.
+export function abroadWeek(world) {
+  world.abroadVac = (world.abroadVac || []).filter(v => world.lite.c[v.code] && world.lite.c[v.code].clubs[v.club] && !(world.full && world.full[v.code] && !world.clubs[v.club]));
+  const m = world.mgr;
+  const codes = Object.keys(world.lite.c).filter(c => !(world.full && world.full[c]));
+  if (world.abroadVac.length < 14 && codes.length && chance(0.7)) {
+    const code = pick(codes), L = world.lite.c[code], n = CFG[code].tiers.length;
+    const cands = Object.values(L.clubs).filter(c => c.t < n && !world.abroadVac.some(v => v.club === c.id));
+    if (cands.length) { const c = pick(cands); world.abroadVac.push({ club: c.id, code, opened: world.date, decide: world.date + 21 + Math.floor(rand() * 21) }); }
+  }
+  for (const v of world.abroadVac.slice()) {
+    const c = jobClub(world, v.club, v.code), lang = speaks(m || { langs: [] }, v.code) ? 0 : 6;
+    if (m && m.club !== v.club && !world.mgrOffers.some(o => o.club === v.club) && badgeOk(m, c.tier)) {
+      const fit = m.rep - lang - (levelRep(c.tier) - 10);
+      if (fit > -4 && chance(Math.min(0.3, 0.03 + fit * 0.01) * (m.agent ? 1.6 : 1))) {
+        world.mgrOffers.push({ club: v.club, code: v.code, lite: true, salary: Math.round(salaryFor(world, c, m.rep) * (m.agent ? 1.15 : 1) / 50) * 50, years: 2 + (fit > 10 ? 1 : 0), expires: world.date + 10 });
+        world.news.unshift({ d: world.date, text: `${c.name} (${CFG[v.code].name}) have approached you about becoming their manager. See the Career page.` });
+      }
+    }
+    if (world.date < v.decide) continue;
+    if (m && m.applied.includes(v.club) && badgeOk(m, c.tier)) {
+      const us = m.rep - lang + normal() * 6, them = levelRep(c.tier) + normal() * 6;
+      m.applied = m.applied.filter(x => x !== v.club);
+      if (us >= them) {
+        world.mgrOffers.push({ club: v.club, code: v.code, lite: true, salary: salaryFor(world, c, m.rep), years: 2, expires: world.date + 7, applied: true });
+        world.news.unshift({ d: world.date, text: `${c.name} (${CFG[v.code].name}) have offered you the manager's job after your interview. See the Career page.` });
+        v.decide = world.date + 8;
+        continue;
+      }
+      world.news.unshift({ d: world.date, text: `${c.name} (${CFG[v.code].name}) have appointed someone else after your interview.` });
+    }
+    world.abroadVac = world.abroadVac.filter(x => x !== v);
+  }
+}
+// Taking a job in a results-level country brings it up to full detail.
+export function prepareJob(world, o) {
+  if (o.lite) { promoteCountry(world, o.code); world.abroadVac = (world.abroadVac || []).filter(v => v.club !== o.club); }
+}
+// After taking a job: keep full detail for the last two countries we have managed in (England always stays).
+function tookJob(world, club) {
+  const code = club.abroad || 'ENG';
+  world.mgrCountries = [code, ...(world.mgrCountries || []).filter(c => c !== code)];
+  const keep = new Set(world.mgrCountries.slice(0, 2));
+  for (const c of Object.keys(world.full || {})) if (!keep.has(c)) demoteCountry(world, c);
 }
 // The jobs offered to a new manager in a country: the less glamorous clubs of its lowest modelled level.
 export function abroadOffers(world, code) {
@@ -272,5 +335,6 @@ function judge(world, c, h, L) {
 export function attach(world) {
   W = world;
   abroadHooks.objective = (w, c) => { if (!c.board.obj) setAbroadObjective(w, c); };
+  abroadHooks.took = tookJob; abroadHooks.prepare = prepareJob;
   liteHooks.held = held; liteHooks.play = play; liteHooks.seasonStart = seasonStart; liteHooks.seasonEnd = seasonEnd;
 }
