@@ -759,7 +759,7 @@ function nextKORound(L, K, R) {
     case 'one': done(ws.map(w => w.id), R.ties.map(t => t.loser)); return;
     case 'sf4': case 'step3':
       if (K.tpl === 'step3' && K.rounds.length === 1) return next(K.names ? K.names[1] : K.kind === 'pyr' ? 'Final' : 'Semi-final', [better(K.seeds[0], ws[0])]);
-      if (K.tpl === 'sf4' && K.rounds.length === 1) return next('Final', [better(ws[0], ws[1])]);
+      if (K.tpl === 'sf4' && K.rounds.length === 1) return next(K.names && K.names[1] ? K.names[1] : 'Final', [better(ws[0], ws[1])]);
       return champ();
     case 'step4':
       if (K.rounds.length === 1) return next('Semi-final', [better(ws[0], ws[1])]);

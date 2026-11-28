@@ -10,7 +10,7 @@ import { dist } from './geo.js';
 import { playFast } from './match.js';
 import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
 import { liteAdvance } from './lite.js';
-import { contAdvance, playContDay, nextContDay, englishContDates, dropGuests } from './continental.js';
+import { contAdvance, playContDay, nextContDay, nextClubContDay, englishContDates, dropGuests } from './continental.js';
 import { clearContClashes } from './cups.js';
 import { intlAdvance, intlBlankDays } from './national.js';
 
@@ -289,7 +289,10 @@ export function nextPlayoffDay(po) {
 export function nextEventDay(world) {
   if (world.phase === 'offseason') {
     const open = dayNumber(world.season, 6, 15);
-    return world.date < open ? open : world.startDay;
+    const base = world.date < open ? open : world.startDay;
+    // Our club's continental matches in the summer (the club world cup) are days of their own.
+    const cd = nextClubContDay(world, world.followed);
+    return cd !== null && cd < base ? cd : base;
   }
   const best = pendingDay(world);
   return best === Infinity ? Math.max(world.endDay, world.date) : best;
@@ -343,7 +346,11 @@ export function advanceDay(world, override = null) {
   prepareDay(world, day);
   const report = { day, results: [], playoffs: [], cups: [], cont: [], seasonEnded: false, seasonStarted: false };
   if (world.phase === 'offseason') {
-    if (day < world.startDay) { report.windowOpened = true; return report; }
+    if (day < world.startDay) {
+      if (day === dayNumber(world.season, 6, 15)) report.windowOpened = true;
+      playContDay(world, day, override, report);
+      return report;
+    }
     summerDay(world);
     managerSummer(world);
     if (world.followed) ensureMinimum(world, world.clubs[world.followed]);

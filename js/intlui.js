@@ -3,11 +3,13 @@ import { formatDate, shortDate } from './world.js';
 import { CFG } from './lite.js';
 import { stageTable, compDays } from './comp.js';
 import { tieText } from './ko.js';
-import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey } from './continental.js';
+import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey, englishStatus } from './continental.js';
 import { natCompName, nationName, natRanking, MODELLED, eloOvr, eligible, natElo, NT_REP, ntApply, ntResign, ntTogglePick } from './national.js';
 import { NATION } from './data/nations.js';
 
 let X = null;
+// Continental screen: show every club, or only clubs from England.
+let onlyOurs = false;
 export function initIntlUI(ctx) { X = ctx; }
 const W = () => X.world();
 const esc = s => X.esc(s);
@@ -26,12 +28,15 @@ function tableHtml(rows, caption, nameOf, extra = () => '') {
 
 // Everything in a stage, readable: tables for groups and leagues, ties for knockout rounds.
 function stageHtml(comp, st, nameOf, me, ri) {
+  const ours = k => !onlyOurs || (k && k.startsWith('ENG:'));
   if (st.type === 'ko') {
     const i = ri === undefined || ri === null || !st.rounds[ri] ? st.rounds.length - 1 : ri;
     const R = st.rounds[i];
     const rsel = st.rounds.length > 1 ? sel('iv-round', 'Round', st.rounds.map((x, k) => [k, x.name]), i, `data-comp="${comp.id}" data-stage="${comp.stages.indexOf(st)}"`) : '';
     const dates = R.days.map(d => formatDate(d)).join(' and ');
-    const ties = R.ties.map(t => {
+    const shown = R.ties.filter(t => ours(t.h) || ours(t.a));
+    if (!shown.length) return `${rsel}<h4>${esc(R.name)}, ${dates}</h4><p>No English clubs in this round.</p>`;
+    const ties = shown.map(t => {
       const mine = me && (t.h === me || t.a === me);
       let txt;
       if (t.winner) txt = tieText(nameOf, t);
@@ -46,13 +51,16 @@ function stageHtml(comp, st, nameOf, me, ri) {
   st.groups.forEach((g, gi) => {
     const rows = stageTable(st, gi);
     const cap = st.names && st.names[gi] ? `${st.name}: ${st.names[gi]}` : st.name;
-    out.push(tableHtml(rows, cap, nameOf, r => (me && r.key === me ? ' class="mine"' : '')));
+    const keep = rows.filter(r => ours(r.key));
+    if (onlyOurs && !keep.length) return;
+    out.push(tableHtml(keep, cap + (onlyOurs ? ', English clubs only' : ''), nameOf, r => (me && r.key === me ? ' class="mine"' : '')));
   });
+  if (onlyOurs && !out.length) out.push('<p>No English clubs in this stage.</p>');
   const next = st.fx.filter(f => f[3] < 0);
   if (next.length) {
     const d = next[0][0];
-    const day = next.filter(f => f[0] === d);
-    out.push(`<h4>Next matches, ${formatDate(d)}</h4><ul>${day.slice(0, 40).map(f => `<li>${esc(nameOf(f[1]))} against ${esc(nameOf(f[2]))}</li>`).join('')}${day.length > 40 ? `<li>and ${day.length - 40} more</li>` : ''}</ul>`);
+    const day = next.filter(f => f[0] === d && (ours(f[1]) || ours(f[2])));
+    if (day.length) out.push(`<h4>Next matches, ${formatDate(d)}</h4><ul>${day.slice(0, 40).map(f => `<li>${esc(nameOf(f[1]))} against ${esc(nameOf(f[2]))}</li>`).join('')}${day.length > 40 ? `<li>and ${day.length - 40} more</li>` : ''}</ul>`);
   }
   return out.join('');
 }
@@ -68,6 +76,10 @@ export function continentalView(arg) {
   const me = world.followed ? ckey('ENG', world.followed) : null;
   const pick = list.find(c => c.id === (arg && arg.id)) || list.find(c => me && !c.done && c.entered[me]) || list.find(c => !c.done) || list[0];
   const confSel = sel('iv-conf', 'Confederation', confOrder.map(c => [c, confLabel(c)]), conf);
+  const filterSel = sel('iv-filter', 'Show', [['all', 'All clubs'], ['ENG', 'English clubs only']], onlyOurs ? 'ENG' : 'all');
+  // Where England's clubs stand in this season's European competitions.
+  const status = englishStatus(world);
+  const summary = status.length ? `<h3>English clubs</h3><ul>${status.map(x => `<li${me && x.key === me ? ' class="mine"' : ''}>${esc(x.text)}</li>`).join('')}</ul>` : '';
   let body = '';
   if (!pick) body = `<p>No competitions drawn yet.</p>`;
   else {
@@ -96,7 +108,7 @@ export function continentalView(arg) {
   }
   const hist = world.cont.hist.filter(h => (pick ? h.key === pick.key : false)).slice(-12).reverse();
   const past = hist.length ? `<h3>Recent winners</h3><ul>${hist.map(h => `<li>${esc(h.label)}: ${esc(h.wname)} beat ${esc(h.rname)}</li>`).join('')}</ul>` : '';
-  return `<h2>Continental</h2>${confSel}${body}${past}${coef}`;
+  return `<h2>Continental</h2>${summary}${confSel}${filterSel}${body}${past}${coef}`;
 }
 
 // ---------- International ----------
@@ -152,6 +164,7 @@ export function intlChange(el, current) {
   const id = el.dataset.ntpick ? 'ntpick' : el.dataset.iv;
   if (!id) return null;
   const v = el.value;
+  if (id === 'iv-filter') { onlyOurs = v === 'ENG'; return ['continental', { ...(current || {}) }]; }
   if (id === 'iv-conf') return ['continental', { conf: v }];
   if (id === 'iv-comp') return ['continental', { conf: el.dataset.conf, id: v }];
   if (id === 'iv-stage') { const c = W().cont.comps.find(x => x.id === el.dataset.comp); return ['continental', { conf: c && c.conf, id: el.dataset.comp, stage: +v }]; }

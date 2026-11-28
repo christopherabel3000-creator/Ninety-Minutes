@@ -34,7 +34,7 @@ const TUE = 2, WED = 3, THU = 4, SAT = 6, SUN = 0;
 export const COMP_DEFAULTS = {
   ucl: 'European Champions Cup', uel: 'European League', uecl: 'European Conference Cup', usc: 'European Super Cup',
   lib: 'South American Champions Cup', sud: 'South American Cup',
-  ccc: 'North American Champions Cup', lgc: 'North American Leagues Cup', cch: 'Canadian Club Championship', usoc: 'American Open Cup', cac: 'Central American Club Cup', cbc: 'Caribbean Club Cup',
+  ccc: 'North American Champions Cup', lgc: 'North American Leagues Cup', cch: 'Canadian Club Championship', cwc: 'World Club Championship', usoc: 'American Open Cup', cac: 'Central American Club Cup', cbc: 'Caribbean Club Cup',
   acle: 'Asian Elite League', acl2: 'Asian Club Cup',
   cafcl: 'African Champions Cup', cafcc: 'African Confederation Cup',
   ic: 'Intercontinental Club Cup',
@@ -50,6 +50,7 @@ export function confOf(code) {
   if (c === 'South America') return 'CONMEBOL';
   if (c === 'Asia') return 'AFC';
   if (c === 'Africa') return 'CAF';
+  if (c === 'Oceania') return 'OFC';
   return 'CONCACAF';
 }
 // Suspended from continental competition.
@@ -147,6 +148,8 @@ export function ranking(world, conf, upTo) {
 }
 function addPts(world, comp, key, pts) {
   if (comp.noCoef) return;
+  // Club points too, for the club world cup's ranking pathway (four seasons).
+  if (pts) { const cp = world.cont.clubPts = world.cont.clubPts || {}; const e = cp[key] = cp[key] || {}; const id = `${comp.key}:${comp.y}`; e[id] = (e[id] || 0) + pts; }
   const [code] = parseKey(key);
   const T = world.cont.coef[comp.conf] = world.cont.coef[comp.conf] || {};
   const e = (T[comp.y] = T[comp.y] || {})[code] = (T[comp.y] && T[comp.y][code]) || [0, 0];
@@ -706,27 +709,30 @@ function maybeSudPlayoff(world, y) {
 
 // ---------- North and Central America ----------
 
-// The Central American cup (real 2025 format): 19 clubs here (Costa Rica 4; Honduras, Guatemala, El Salvador,
-// Panama and Nicaragua 3 each; Belize's club is not modelled). Four groups, each club playing the others once;
+// The Central American cup (real 2025 format): 20 clubs (Costa Rica 4; Honduras, Guatemala, El Salvador,
+// Panama and Nicaragua 3 each; Belize 1). Four groups, each club playing the others once;
 // the top two reach two-legged quarter-finals; the quarter-final losers meet in a two-legged play-in, whose
 // winners join the finalists and semi-finalists in the champions' cup (six places).
-// The Caribbean cup: Jamaica's two and Trinidad and Tobago's two clubs (the other Caribbean countries are not
-// modelled), two-legged semi-finals, then the final and a third-place play-off; the top three qualify.
+// The Caribbean cup (real 2025 format): the Dominican Republic 3, Jamaica 2, Trinidad and Tobago 2, Haiti 1 and
+// Suriname 1 (Barbados's place, which comes through the regional shield, is not modelled): two groups, home and
+// away; the group winners and runners-up play two-legged semi-finals, then the final and a third-place
+// play-off; the top three qualify.
 function centralSeason(world, y) {
   const cac = newComp(world, 'cac', 'CONCACAF', y, String(y));
   const keys = [];
-  const PL = { CRC: 4, HON: 3, GUA: 3, SLV: 3, PAN: 3, NCA: 3 };
+  const PL = { CRC: 4, HON: 3, GUA: 3, SLV: 3, PAN: 3, NCA: 3, BLZ: 1 };
   for (const [code, n] of Object.entries(PL)) if (world.lite.c[code]) keys.push(...taker(world, code, new Set()).league(n));
   enter(world, cac, keys);
   const groups = potGroups(world, keys, 4);
   cac.stages.push(rrStage('Group stage', groups, [[7, 29], [8, 5], [8, 12], [8, 19], [8, 26]].map(md => onDay(y, md, TUE)), false, { names: groupNames(4) }));
   const cbc = newComp(world, 'cbc', 'CONCACAF', y, String(y));
   const ck = [];
-  for (const code of ['JAM', 'TRI']) if (world.lite.c[code]) ck.push(...taker(world, code, new Set()).league(2));
+  for (const [code, n] of Object.entries({ DOM: 3, JAM: 2, TRI: 2, HAI: 1, SUR: 1 })) if (world.lite.c[code]) ck.push(...taker(world, code, new Set()).league(n));
   enter(world, cbc, ck);
-  const cs = ck.slice().sort((a, b) => strOf(world, b) - strOf(world, a));
-  cbc.stages.push(koStage('Knockout stage', koRound('Semi-finals', [[cs[0], cs[3]], [cs[1], cs[2]]].filter(p => p[0] && p[1]), CBC_KO.sf.map(md => onDay(y, md, TUE)))));
+  const cg = potGroups(world, ck, 2);
+  cbc.stages.push(rrStage('Group stage', cg, [[8, 19], [8, 23], [8, 26], [8, 30], [9, 2], [9, 6], [9, 9], [9, 13], [9, 16], [9, 20]].map(md => dayOf(y, md)), true, { names: groupNames(2) }));
 }
+const dayOf = (y, md) => onDay(y, md);
 const CAC_KO = { qf: [[9, 22], [9, 29]], sf: [[10, 20], [10, 27]], f: [[12, 1], [12, 8]] };
 const CBC_KO = { sf: [[10, 21], [10, 28]], f: [[11, 25], [12, 2]] };
 
@@ -936,6 +942,13 @@ function concacafNext(world, comp) {
     return finish(world, comp, R.ties[0]);
   }
   if (comp.key === 'cbc') {
+    if (st.type === 'rr') {
+      const tables = groupOutcome(st);
+      tables.forEach((rows, gi) => comp.log.push(`${st.names[gi]}: ${rows.map(r => `${name(r.key)} ${r.pts}`).join(', ')}`));
+      const f = tables.map(t => t[0].key), s2 = tables.map(t => t[1] && t[1].key);
+      comp.stages.push(koStage('Knockout stage', koRound('Semi-finals', [[f[0], s2[1]], [f[1], s2[0]]].filter(p => p[0] && p[1]), dates(CBC_KO, 'sf'))));
+      return;
+    }
     if (R.name === 'Quarter-finals') { st.rounds.push(koRound('Semi-finals', pairUp(winners), dates(CBC_KO, 'sf'))); return; }
     if (R.name === 'Semi-finals') {
       const round = koRound('Final and third-place play-off', [winners, R.ties.map(t => t.loser)].filter(p => p.length === 2), dates(CBC_KO, 'f'));
@@ -1138,9 +1151,20 @@ function cafNext(world, comp) {
 function icSeason(world, y) {
   const w = { UEFA: lastWinner(world, 'ucl', y - 1), CONMEBOL: null, CONCACAF: lastWinner(world, 'ccc', y), AFC: lastWinner(world, 'acle', y - 1), CAF: lastWinner(world, 'cafcl', y - 1) };
   if (!w.UEFA || !w.CONCACAF || !w.AFC || !w.CAF) return;
+  w.OFC = oceaniaClub(world);
   const ic = newComp(world, 'ic', 'FIFA', y, String(y));
   ic.data.w = w;
-  ic.stages.push(koStage('Knockout stage', koRound('African–Asian cup', [[w.CAF, w.AFC]], [onDay(y, [10, 28], WED)], { neutral: true })));
+  // As in the real cup: Oceania's champions play Asia's in the African–Asian–Pacific Cup play-off, the winners
+  // meet Africa's, and so on.
+  if (w.OFC) ic.stages.push(koStage('Knockout stage', koRound('African–Asian–Pacific Cup play-off', [[w.AFC, w.OFC]], [onDay(y, [9, 23], WED)])));
+  else ic.stages.push(koStage('Knockout stage', koRound('African–Asian–Pacific Cup', [[w.CAF, w.AFC]], [onDay(y, [10, 28], WED)])));
+}
+// Oceania's club: the last professional league champions (the Australian club cannot represent Oceania).
+export function oceaniaClub(world) {
+  const L = world.lite && world.lite.c.OPL;
+  if (!L) return null;
+  const ok = k => { const c = L.clubs[parseKey(k)[1]]; return c && c.town !== 'Melbourne'; };
+  return finishOrder(world, 'OPL').order.find(ok) || null;
 }
 function icNext(world, comp) {
   const st = comp.stages[comp.stages.length - 1];
@@ -1148,7 +1172,8 @@ function icNext(world, comp) {
   const R = st.rounds[st.rounds.length - 1];
   R.ties.forEach(t => comp.log.push(`${R.name}: ${tieSummary(name, t)}`));
   const y = comp.y;
-  if (R.name === 'African–Asian cup') {
+  if (R.name === 'African–Asian–Pacific Cup play-off') { st.rounds.push(koRound('African–Asian–Pacific Cup', [[comp.data.w.CAF, R.ties[0].winner]], [onDay(y, [10, 28], WED)])); return; }
+  if (R.name === 'African–Asian–Pacific Cup' || R.name === 'African–Asian cup') {
     comp.data.aa = R.ties[0].winner;
     comp.data.wait = 'lib';
     return maybeDerby(world, comp);
@@ -1164,6 +1189,103 @@ function maybeDerby(world, comp) {
   comp.data.wait = null;
   const st = comp.stages[comp.stages.length - 1];
   st.rounds.push(koRound('Derby of the Americas', [[lib, comp.data.w.CONCACAF]], [Math.max(onDay(comp.y, [12, 9], WED), world.date + 3)], { neutral: true }));
+}
+
+// ---------- Club world cup ----------
+// Every four years from 2029, in June and July: 32 clubs, as in the 2025 edition (FIFA has not yet set the 2029
+// access list or host). Europe 12, South America 6, Asia 4, Africa 4, North and Central America 4, Oceania 1
+// and one club from the host country. Each confederation's champions of the last four seasons qualify; the rest
+// of its places go by a four-season club ranking, at most two clubs from a country (unless more than two of its
+// clubs were champions). The host is drawn from the countries that have shown interest in 2029. Eight groups of
+// four (no two clubs from the same confederation in a group, except two European clubs), the top two of each
+// into one-off knockout rounds; every match at a neutral venue.
+const CWC_HOSTS = ['BRA', 'ENG', 'GER', 'MEX', 'USA', 'ESP'];
+const CWC_SLOTS = { UEFA: ['ucl', 12], CONMEBOL: ['lib', 6], AFC: ['acle', 4], CAF: ['cafcl', 4], CONCACAF: ['ccc', 4] };
+function cwcSeason(world, W) {
+  if (W < 2029 || (W - 2029) % 4) return;
+  const comp = newComp(world, 'cwc', 'FIFA', W, String(W));
+  comp.noCoef = true;
+  const host = CWC_HOSTS[Math.floor(rand() * CWC_HOSTS.length)];
+  comp.data.host = host;
+  // The ranking counts each confederation's main club competitions (Europe: all three; South America: both).
+  const RANKED = { UEFA: ['ucl', 'uel', 'uecl'], CONMEBOL: ['lib', 'sud'], CONCACAF: ['ccc'], AFC: ['acle'], CAF: ['cafcl'] };
+  const pts = k => { const e = (world.cont.clubPts || {})[k] || {}, ok = RANKED[confOf(parseKey(k)[0])] || []; let sum = 0; for (const [id, v] of Object.entries(e)) { const [ck, y] = id.split(':'); if (ok.includes(ck) && +y >= W - 4) sum += v; } return sum; };
+  const champsOf = key => world.cont.hist.filter(h => h.key === key && h.d <= world.date && h.d >= world.date - 4 * 366).map(h => h.winner);
+  const all = [];
+  for (const [conf, [key, n]] of Object.entries(CWC_SLOTS)) {
+    const champs = [...new Set(champsOf(key))].slice(-4);
+    const picked = champs.slice();
+    const count = c => picked.filter(k => parseKey(k)[0] === c).length;
+    const cap = c => Math.max(2, champs.filter(k => parseKey(k)[0] === c).length);
+    const pool = Object.keys(world.cont.clubPts || {}).filter(k => confOf(parseKey(k)[0]) === conf && !picked.includes(k)).sort((a, b) => pts(b) - pts(a));
+    for (const k of pool) { if (picked.length >= n) break; if (count(parseKey(k)[0]) < cap(parseKey(k)[0])) picked.push(k); }
+    // Still short (early in a game): the strongest clubs of the confederation's best leagues.
+    for (const c of confCountries(conf)) { if (picked.length >= n) break; for (const k of finishOrder(world, c).order.slice(0, 2)) if (picked.length < n && !picked.includes(k) && count(c) < cap(c)) picked.push(k); }
+    all.push(...picked.slice(0, n).map(k => ({ k, conf })));
+  }
+  const ofc = oceaniaClub(world);
+  if (ofc) all.push({ k: ofc, conf: 'OFC' });
+  const hostClub = finishOrder(world, host).order.find(k => !all.some(x => x.k === k));
+  if (hostClub) all.push({ k: hostClub, conf: confOf(host), host: true });
+  // Fill to 32 if anything is missing (no Oceania club in an old save, say): the next European clubs.
+  for (const k of Object.keys(world.cont.clubPts || {}).filter(k => confOf(parseKey(k)[0]) === 'UEFA').sort((a, b) => pts(b) - pts(a))) { if (all.length >= 32) break; if (!all.some(x => x.k === k)) all.push({ k, conf: 'UEFA' }); }
+  const keys = all.slice(0, 32).map(x => x.k);
+  enter(world, comp, keys);
+  comp.data.conf = Object.fromEntries(all.map(x => [x.k, x.conf]));
+  // Pots: the four best European and South American clubs; the other European clubs; then the rest by strength.
+  const by = c => keys.filter(k => comp.data.conf[k] === c).sort((a, b) => pts(b) - pts(a) || strOf(world, b) - strOf(world, a));
+  const eu = by('UEFA'), sa = by('CONMEBOL');
+  const rest = keys.filter(k => !eu.slice(0, 12).includes(k) && !sa.slice(0, 4).includes(k)).sort((a, b) => strOf(world, b) - strOf(world, a));
+  const pots = [[...eu.slice(0, 4), ...sa.slice(0, 4)], eu.slice(4, 12), rest.slice(0, 8), rest.slice(8, 16)];
+  let groups = null;
+  for (let tries = 0; tries < 300 && !groups; tries++) {
+    const g = Array.from({ length: 8 }, () => []);
+    let ok = true;
+    for (const pot of pots) {
+      const order = shuffle(pot.slice());
+      for (const k of order) {
+        const c = comp.data.conf[k];
+        const slot = g.map((x, i) => i).filter(i => g[i].length < pots.indexOf(pot) + 1 && g[i].filter(o => comp.data.conf[o] === c).length < (c === 'UEFA' ? 2 : 1));
+        if (!slot.length) { ok = false; break; }
+        g[slot[Math.floor(rand() * slot.length)]].push(k);
+      }
+      if (!ok) break;
+    }
+    if (ok) groups = g;
+  }
+  if (!groups) groups = potGroups(world, keys, 8);
+  comp.stages.push(rrStage('Group stage', groups, [[6, 15], [6, 20], [6, 25]].map(md => onDay(W, md)), false, { names: groupNames(8), neutral: true }));
+}
+function cwcNext(world, comp) {
+  const st = comp.stages[comp.stages.length - 1], name = k => clubName(world, k), W = comp.y;
+  if (st.type === 'rr') {
+    const t = groupOutcome(st);
+    t.forEach((rows, gi) => comp.log.push(`${st.names[gi]}: ${rows.map(r => `${name(r.key)} ${r.pts}`).join(', ')}`));
+    const f = t.map(x => x[0].key), s2 = t.map(x => x[1].key);
+    // The 2025 bracket: A1-B2, C1-D2, B1-A2, D1-C2, E1-F2, G1-H2, F1-E2, H1-G2.
+    const pairs = [[f[0], s2[1]], [f[2], s2[3]], [f[1], s2[0]], [f[3], s2[2]], [f[4], s2[5]], [f[6], s2[7]], [f[5], s2[4]], [f[7], s2[6]]];
+    comp.stages.push(koStage('Knockout stage', koRound('Round of 16', pairs, [onDay(W, [6, 29])], { neutral: true })));
+    return;
+  }
+  const R = st.rounds[st.rounds.length - 1];
+  R.ties.forEach(t => comp.log.push(`${R.name}: ${tieSummary(name, t)}`));
+  const w = R.ties.map(t => t.winner);
+  const nx = { 'Round of 16': ['Quarter-finals', [7, 4]], 'Quarter-finals': ['Semi-finals', [7, 8]], 'Semi-finals': ['Final', [7, 13]] }[R.name];
+  if (!nx) return finish(world, comp, R.ties[0]);
+  const pairs = []; for (let i = 0; i + 1 < w.length; i += 2) pairs.push([w[i], w[i + 1]]);
+  st.rounds.push(koRound(nx[0], pairs, [onDay(W, nx[1])], { neutral: true }));
+}
+
+// The next day the user's club has a continental match (for the off-season, when only those are events).
+export function nextClubContDay(world, clubId) {
+  if (!world.cont || !clubId) return null;
+  const me = ckey('ENG', clubId);
+  let best = null;
+  for (const comp of world.cont.comps) {
+    if (comp.done) continue;
+    for (const d of compDays(comp)) if ((best === null || d < best) && d >= world.date && matchesOn(comp, d).some(m => m.h === me || m.a === me)) best = d;
+  }
+  return best;
 }
 
 // ---------- Finishing ----------
@@ -1190,7 +1312,7 @@ function finish(world, comp, t) {
   if (me && (t.winner === ckey('ENG', me) || t.loser === ckey('ENG', me) || isEnglish(t.winner))) world.news.unshift({ d: world.date, text: `${name(t.winner)} win the ${compName(comp.key)}. ${final}` });
 }
 
-const PLANS = { usoc: openCupNext, cch: canChampNext, lgc: leaguesCupNext, ucl: uefaNext, uel: uefaNext, uecl: uefaNext, usc: uefaNext, lib: conmebolNext, sud: conmebolNext, ccc: concacafNext, cac: concacafNext, cbc: concacafNext, acle: afcNext, acl2: afcNext, cafcl: cafNext, cafcc: cafNext, ic: icNext };
+const PLANS = { cwc: cwcNext, usoc: openCupNext, cch: canChampNext, lgc: leaguesCupNext, ucl: uefaNext, uel: uefaNext, uecl: uefaNext, usc: uefaNext, lib: conmebolNext, sud: conmebolNext, ccc: concacafNext, cac: concacafNext, cbc: concacafNext, acle: afcNext, acl2: afcNext, cafcl: cafNext, cafcc: cafNext, ic: icNext };
 
 // ---------- The season calendar ----------
 
@@ -1206,6 +1328,7 @@ const STARTS = [
   { k: 'afc', md: [8, 1], fn: afcSeason, from: 0 },
   { k: 'caf', md: [8, 20], fn: cafSeason, from: 0 },
   { k: 'ic', md: [10, 1], fn: icSeason, from: 1 },
+  { k: 'cwc', md: [6, 3], fn: cwcSeason, from: 1 },
 ];
 
 export function createCont(world) {
@@ -1272,7 +1395,7 @@ function playDay(world, day, override, report) {
     const played = [];
     for (const m0 of ms) { const m = matchIds(world, m0); const res = playOne(world, comp, m, override); played.push({ h: m.h, a: m.a, res }); }
     if (report && played.some(p => isEnglish(p.h) || isEnglish(p.a))) report.cont.push({ comp: comp.id, key: comp.key, played: played.filter(p => isEnglish(p.h) || isEnglish(p.a)) });
-    if (settle(comp, day)) PLANS[comp.key](world, comp);
+    if (settle(comp, day)) { contNews(world, comp, comp.stages[comp.stages.length - 1]); PLANS[comp.key](world, comp); }
   }
 }
 
@@ -1437,4 +1560,56 @@ export function englishInEurope(world, season) {
 }
 
 export function contView(world) { return world.cont; }
+
+// Where each English club stands in this season's European competitions, one line each.
+export function englishStatus(world) {
+  if (!world.cont) return [];
+  const y = Math.max(-1, ...world.cont.comps.filter(c => c.conf === 'UEFA' && c.key !== 'usc').map(c => c.y));
+  const comps = ['ucl', 'uel', 'uecl'].map(k => world.cont.comps.find(c => c.id === `${k}-${y}`)).filter(Boolean);
+  const keys = [...new Set(comps.flatMap(c => Object.keys(c.entered)).filter(isEnglish))];
+  return keys.map(k => {
+    const name = clubName(world, k);
+    // The last competition the club is in (a club that dropped down is in two).
+    const inC = comps.filter(c => c.entered[k]);
+    const c = inC[inC.length - 1], cn = compName(c.key);
+    const lostIn = (comp) => { for (const st of comp.stages) if (st.type === 'ko') for (const r of st.rounds) { const t = r.ties.find(x => x.winner && x.loser === k); if (t) return { r, t }; } return null; };
+    const dropped = inC.length > 1 ? lostIn(inC[inC.length - 2]) : null;
+    const via = dropped ? `, after losing to ${clubName(world, dropped.t.winner)} in the ${compName(inC[inC.length - 2].key)} ${dropped.r.name.toLowerCase()}` : '';
+    const out = lostIn(c);
+    if (c.done && c.winner === k) return { key: k, text: `${name} won the ${cn}.` };
+    if (out) return { key: k, text: `${name} are out of the ${cn}${via}: beaten by ${clubName(world, out.t.winner)} in the ${out.r.name.toLowerCase()}.` };
+    const st = c.stages[c.stages.length - 1];
+    if (st && st.type === 'swiss') {
+      const row = stageTable(st).find(r => r.key === k);
+      if (!st.done && row) return { key: k, text: `${name}, ${cn} league phase${via}: ${ord(row.pos)} with ${row.pts} points from ${row.p} games.` };
+      if (row && row.pos > 24) return { key: k, text: `${name} are out of the ${cn}${via}: ${ord(row.pos)} in the league phase.` };
+    }
+    if (st && st.type === 'ko') {
+      const r = st.rounds[st.rounds.length - 1];
+      if (r && r.ties.some(t => t.h === k || t.a === k)) return { key: k, text: `${name}, ${cn}${via}: in the ${r.name.toLowerCase()}.` };
+    }
+    return { key: k, text: `${name}, ${cn}${via}: waiting for the next round's draw.` };
+  });
+}
+const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+
+// News when an English club goes out of a European competition, or drops into another.
+function contNews(world, comp, st) {
+  if (comp.conf !== 'UEFA' || !world.news) return;
+  const say = text => world.news.unshift({ d: world.date, text });
+  if (st.type === 'ko') {
+    const R = st.rounds[st.rounds.length - 1];
+    for (const t of R.ties) {
+      if (!t.loser || !isEnglish(t.loser) || comp.key === 'usc') continue;
+      const ln = clubName(world, t.loser), wn = clubName(world, t.winner), cn = compName(comp.key);
+      if (R.name === 'Final') continue;
+      const drop = t.path && Object.entries(UEFA_FEEDS).find(([, fs]) => fs.some(([src, what]) => src === t.path && what === 'l'));
+      if (drop) say(`${ln} lose to ${wn} in the ${cn} ${R.name.toLowerCase()} and drop into the ${compName(drop[0].split('.')[0])}.`);
+      else if (st.name === 'Qualifying' && comp.key === 'ucl' && R.name === 'Play-off round') say(`${ln} lose to ${wn} in the ${cn} play-off round and go into the ${compName('uel')} league phase.`);
+      else say(`${ln} are out of the ${cn}, beaten by ${wn} in the ${R.name.toLowerCase()}.`);
+    }
+  } else if (st.type === 'swiss') {
+    for (const r of stageTable(st)) if (isEnglish(r.key) && r.pos > 24) say(`${clubName(world, r.key)} are out of the ${compName(comp.key)}: ${ord(r.pos)} in the league phase.`);
+  }
+}
 export { rankRows };

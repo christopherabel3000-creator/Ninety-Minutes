@@ -27,6 +27,7 @@ competition acl2: AFC Champions League Two
 competition cafcl: CAF Champions League
 competition cafcc: CAF Confederation Cup
 competition ic: FIFA Intercontinental Cup
+competition cwc: FIFA Club World Cup
 competition wc: FIFA World Cup
 competition wcq: FIFA World Cup qualification
 competition euro: UEFA European Championship
@@ -4244,3 +4245,67 @@ club feeder: Deportivo Masaya / Masaya
 club feeder: Real Madriz / Somoto
 club feeder: Las Sabanas / Las Sabanas
 club feeder: HYH Export Sébaco / Sébaco
+
+country BLZ
+league 1: Premier League of Belize
+club 1: Verdes FC / San Ignacio
+club 1: Port Layola FC / Belize City
+club 1: Altitude FC / Independence
+club 1: Belmopan Bandits / Belmopan
+club 1: Progresso FC / Orange Walk
+club 1: Benque Viejo United FC / Benque Viejo
+club 1: San Pedro Pirates FC / San Pedro
+club 1: Wagiya SC / Dangriga
+
+country DOM
+league 1: Liga Dominicana de Fútbol
+cup cup: Copa Dominicana de Fútbol
+club 1: Cibao FC / Santiago
+club 1: Universidad O&M FC / Santo Domingo
+club 1: Moca FC / Moca
+club 1: CA Pantoja / Santo Domingo
+club 1: Delfines del Este FC / Santo Domingo
+club 1: Atlántico FC / Puerto Plata
+club 1: Atlético Vega Real / La Vega
+club 1: Jarabacoa FC / Jarabacoa
+club 1: Salcedo FC / Salcedo
+club 1: CA San Cristóbal / San Cristóbal
+
+country HAI
+league 1: Ligue Haïtienne (Championnat National D1)
+club 1: Violette AC / Port-au-Prince
+club 1: AS Capoise / Cap-Haïtien
+club 1: Cavaly AS / Léogâne
+club 1: Real Hope FA / Cap-Haïtien
+club 1: Racing Club Haïtien / Port-au-Prince
+club 1: FICA / Cap-Haïtien
+club 1: Don Bosco FC / Pétion-Ville
+club 1: Tempête FC / Saint-Marc
+club 1: FC Juventus des Cayes / Les Cayes
+club 1: America des Cayes / Les Cayes
+club 1: Racing FC des Gonaïves / Gonaïves
+club 1: Ouanaminthe FC / Ouanaminthe
+
+country SUR
+league 1: Suriname Major League
+club 1: SV Robinhood / Paramaribo
+club 1: Inter Moengotapoe / Moengo
+club 1: SV Transvaal / Paramaribo
+club 1: Leo Victor / Paramaribo
+club 1: SV Voorwaarts / Paramaribo
+club 1: Broki / Abrabroki
+club 1: Notch / Moengo
+club 1: PVV / Paramaribo
+club 1: Inter Wanica / Wanica
+club 1: Flora / Paramaribo
+
+country OPL
+league 1: OFC Professional League
+club 1: Auckland FC / Auckland
+club 1: South Melbourne FC / Melbourne
+club 1: South Island United / Christchurch
+club 1: Bula FC / Suva
+club 1: PNG Hekari / Port Moresby
+club 1: Tahiti United / Pīraʻe
+club 1: Solomon Kings / Honiara
+club 1: Vanuatu United / Port Vila

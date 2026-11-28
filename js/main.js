@@ -187,7 +187,7 @@ VIEWS.home = () => {
   const last = [...fx].reverse().find(f => f[HG] >= 0);
   const off = world.phase === 'offseason';
   const po = playoffFor(id);
-  const today = !off && userMatchOn(nextEventDay(world));
+  const today = userMatchOn(nextEventDay(world));
   return `
   <h2>${esc(c.name)}</h2>
   <p>Today is ${formatDate(world.date)}. Season ${seasonLabel(off ? world.season : world.season)}${off ? ' starts on 1 July' : ''}.</p>
@@ -201,7 +201,7 @@ VIEWS.home = () => {
   ${c.board && c.board.obj ? `<p>The board want you to ${esc(c.board.obj.toLowerCase())}. They are ${confWord(c.board.conf)}.</p>` : ''}
   ${(world.mgrOffers || []).length ? '<p>You have offers waiting on the Career page.</p>' : ''}
   <div class="actions">
-    ${off ? (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : today ? `
+    ${off && today ? `<button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : off ? (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : today ? `
     <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>
     <button type="button" data-act="end-season">Play to the end of the season</button>` : `
     <button type="button" data-act="next-match">Play to our next match</button>
@@ -597,7 +597,7 @@ document.addEventListener('click', async (e) => {
     case 'start-season': {
       const r = withRng(() => advanceDay(world));
       go('home', null, false);
-      announce(r.windowOpened ? 'It is 15 June. The summer transfer window is open.' : `The ${seasonLabel(world.season)} season has started. Fixtures are out.`);
+      announce(r.windowOpened ? 'It is 15 June. The summer transfer window is open.' : r.seasonStarted ? `The ${seasonLabel(world.season)} season has started. Fixtures are out.` : `${formatDate(world.date)}.`);
       autosave();
       return;
     }
