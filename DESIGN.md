@@ -1,0 +1,183 @@
+# Ninety Minutes — Design Document
+
+A single-player, screen-reader-first football (soccer) management career game. You start as an unknown manager at the lowest modelled tier of any country in the world and try to climb to the top: bigger clubs, continental trophies, national teams.
+
+Goal: the most realistic management game possible in league structures, competition formats and rules.
+
+---
+
+## 1. Core pillars
+
+1. **Realism first.** Every country uses its real league pyramid, real promotion and relegation rules, real cups, real squad and eligibility rules, real transfer windows and real season calendar. Where real data is uncertain, we research it rather than guessing.
+2. **A living world.** All ~210 countries exist and play every season. The world keeps moving even where you aren't looking.
+3. **Screen reader first.** Every screen is built for VoiceOver (iPhone) and JAWS (computer) from day one: real headings, tables and buttons, short summaries before detail, no repeated spoken instructions.
+4. **A career, not a season.** Your manager has a contract, salary, savings, qualifications, languages, reputation and an agent. You get hired, sacked and poached.
+
+## 2. Platform
+
+- Plain HTML/CSS/JavaScript, single-player and fully offline.
+- Saves stored on the device (IndexedDB), with save slots plus export and import of save files.
+- GitHub Pages for playtesting; iPhone app wrapper for the App Store, same process as Friday to Sunday.
+- No online play (needed to keep a world this big).
+
+## 3. The world
+
+### 3.1 Countries
+- Every football nation (~210), grouped into their real confederations (Europe, South America, North and Central America and the Caribbean, Africa, Asia, Oceania).
+- Real country names and real city names are used.
+- Fictional: all clubs, players, staff, competitions and governing bodies. Players can rename clubs and competitions.
+
+### 3.2 League depth
+- Each country is modelled down to its lowest **regional semi-pro tier** (for example England's step 5–6 level). Below that is amateur football and is not modelled.
+- Smaller footballing nations may only have one to three tiers in real life; they get exactly what they really have.
+
+### 3.3 Real structures (examples of what gets modelled)
+- Number of divisions and teams per division, regional splits in lower tiers.
+- Automatic promotion and relegation, promotion playoffs, relegation playoffs between tiers.
+- Split seasons (Scotland-style split), championship and relegation playoff rounds (Belgium-style).
+- Apertura/Clausura seasons (much of Latin America).
+- Calendar-year seasons (Scandinavia, Brazil, Japan and others) versus August–May seasons.
+- B teams playing in lower tiers where real (Spain, Germany and others), with their real restrictions (cannot be promoted into the same tier as the first team).
+- Closed top leagues where real (USA, Canada, Australia): no promotion or relegation, salary caps, designated-player-style exceptions, drafts where they exist. Lower open tiers below them where they really exist. You reach a closed league only by being hired.
+- Domestic cups with their real formats (rounds, replays where still used, two-legged semi-finals where used, seeding).
+- League cups and super cups where they exist.
+
+Per-country data is researched country by country and stored in data files, one per country.
+
+### 3.4 Simulation levels
+To keep a 210-country world fast:
+- **Full detail:** your country (every tier), and every competition your club is in.
+- **Standard detail:** top divisions of every country on your continent (matches simulated with lighter engine, full player stats).
+- **Results only:** everything else. Scores, tables, champions, promotions, player development and transfers still happen, so the world stays alive and coefficients stay accurate.
+- When you move countries, the new country is upgraded to full detail from the next season.
+
+## 4. Competitions
+
+### 4.1 Continental club competitions
+- Real current formats for each confederation (including today's league-phase format in Europe), qualifying rounds, seeding and draws.
+- Places are awarded by **country coefficients** calculated from real-style rolling five-season results, so a country's number of spots rises and falls with how its clubs do.
+- Cup winners' and league placings' routes into each competition follow the real access lists.
+
+### 4.2 International football
+- National teams for every country, with qualifiers and tournaments on the real cycle: world championship, continental championships, nations-league-style competitions, youth tournaments.
+- International breaks on the real calendar; players get called up from your squad and can come back injured or tired.
+- Player nationality, dual nationality and switching rules.
+- National team manager jobs open to you as your reputation grows.
+
+## 5. Rules
+
+### 5.1 Match rules
+- Five substitutions in three windows (plus half-time), concussion substitutes, matchday squad sizes by competition.
+- Yellow card accumulation and suspensions, with real thresholds per competition, red card bans, appeals.
+- Extra time and penalties where they apply; away goals only where still used.
+- Offside, fouls, penalties and VAR reviews exist in the match engine. VAR used only in competitions that really use it.
+
+### 5.2 Squad and eligibility rules
+- Foreign player limits by country, homegrown and club-trained quotas, under-21 rules.
+- Work permits where real (points-based where real).
+- Squad registration lists and deadlines for league and continental competitions.
+- Loan limits, minimum and maximum squad sizes.
+
+### 5.3 Transfer and contract rules
+- Real transfer windows per country, plus free-agent signings outside windows where allowed.
+- Pre-contracts with players in the final months of their deals.
+- Training compensation for young players and solidarity payments.
+- Release clauses where common (for example Spain), sell-on clauses, loan buy options and obligations, add-ons.
+
+### 5.4 Financial rules
+- TV money by league, prize money, parachute payments where real.
+- Spending rules (wage-to-turnover limits, squad cost ratios) where real, with real-style penalties.
+- Club licensing where real (stadium standards for promotion, for example).
+
+## 6. Your club
+
+### 6.1 Squad
+- Players rated 1–100 in detailed attributes (technical, mental, physical, goalkeeping), plus hidden potential.
+- Ratings of other clubs' players are only estimates until scouted.
+- Personalities, morale, form, fitness and match sharpness.
+- Realistic injuries with recovery times and recurrence risk.
+- Dressing-room relationships, leaders and unhappy players.
+- Ageing and development curves that depend on minutes, training and coaching.
+
+### 6.2 Tactics
+- Formations and player roles (false 9, inverted full-back, box-to-box, ball-playing defender, and more).
+- Team instructions: pressing intensity, defensive line height, width, tempo, passing style.
+- Set-piece routines.
+- In-match changes, touchline shouts and substitutions.
+- Opposition instructions for specific players.
+
+### 6.3 Training
+- Weekly training focus and individual player plans.
+- Match preparation versus development balance.
+- Rest and rotation in congested periods.
+
+### 6.4 Transfers and scouting
+- Scouts with ratings and regional knowledge; scouting assignments by region, position and age.
+- Negotiating fees with clubs and wages, bonuses and agent fees with players.
+- Loans in and out, free agents, contract renewals.
+
+### 6.5 Youth
+- Youth academy with ratings, yearly youth intake, under-age teams.
+- Academy facilities matter for intake quality.
+
+### 6.6 Staff
+- Assistant manager, coaches, scouts, physios, fitness and goalkeeping coaches, each with ratings and specialties.
+- Staff budgets set by the board.
+
+### 6.7 Club and board
+- Board expectations each season, budgets for transfers and wages.
+- Club finances, gate income, sponsorship, stadium capacity and upgrades.
+- Fan mood and attendance.
+- Getting sacked when results fall short.
+
+## 7. The manager
+
+### 7.1 Career
+- Start with no reputation at the lowest modelled tier of any country.
+- Reputation grows with results; job offers, interviews and applications for open jobs.
+- Getting sacked, resigning, being poached mid-contract (with compensation).
+- Club and national team jobs.
+
+### 7.2 Money
+- Manager salary from negotiated contracts, bonuses for promotions, trophies and targets.
+- Personal savings that carry across jobs.
+
+### 7.3 Spending
+- **Coaching qualifications:** realistic badge ladder (entry, B, A, Pro-style licence), each costing money and time. Higher levels require higher qualifications, following real-style rules (including grace periods while studying).
+- **Language lessons:** learning a country's language makes managing there easier (player communication, morale, press).
+- **Personal agent:** finds better offers and negotiates bigger contracts in exchange for a cut.
+
+### 7.4 Media
+- Press conferences before and after matches, with answers that affect morale, board and fans.
+
+## 8. Match engine
+
+- Possession-by-possession simulation with commentary.
+- Match stats: possession, shots, shots on target, expected goals, passes, fouls, cards, player ratings.
+- Viewing choices: full commentary, key moments only, or instant result.
+- In-match control: tactics, shouts and substitutions at any stoppage.
+
+## 9. Accessibility
+
+- Every screen starts with a one-line summary, then detail.
+- Real tables with headers for squads, league tables and stats, so VoiceOver and JAWS table navigation work.
+- Headings on every section for quick rotor and heading navigation.
+- Inbox-style news with "what changed since last time" digests.
+- Quick search for any player, club or competition.
+- No repeated spoken instructions; help is available on request only.
+- Works with braille displays (no information only in sound or colour).
+
+## 10. Milestones
+
+1. **Foundation:** world data format, one fully researched country (England-style pyramid as the test), clubs and players generated, league tables, fixtures, promotion and relegation, save and load. Results-only simulation.
+2. **Match engine:** commentary engine, match stats, tactics, substitutions, match viewing choices.
+3. **Squad management:** ratings, morale, fitness, injuries, training, suspensions.
+4. **Transfers and contracts:** windows, scouting, negotiations, loans, free agents, eligibility rules.
+5. **Manager career:** contracts, salary, job market, sacking, qualifications, languages, agent, press.
+6. **Club side:** finances, board, staff, youth academy, facilities.
+7. **The world:** every country's real structure researched and added, cups, simulation levels.
+8. **Continental and international:** coefficients, continental competitions, national teams, international breaks.
+9. **Balance and polish:** long-run world testing (50+ seasons), realism checks, performance.
+10. **App Store preparation:** iPhone wrapper, store materials, review.
+
+Milestone 1 is the first playable test: run seasons in one country, watch teams go up and down.
