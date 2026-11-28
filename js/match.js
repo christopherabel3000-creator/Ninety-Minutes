@@ -1,5 +1,6 @@
 // Match engine: plays a match minute by minute from the players' attributes, positions,
 // fitness and tactics, and writes commentary for every event.
+import { matchLimits, counts } from './foreign.js';
 import { rand, normal, chance, pick } from './rng.js';
 import { POSITIONS, familiarity, roleScore, ratingAt } from './players.js';
 import { autoPick, FORMATIONS, defaultTactics, reshape } from './tactics.js';
@@ -575,9 +576,18 @@ export function applySubs(m, t, subs) {
   if (subs.length > t.subsLeft) throw new Error('Not enough substitutions left.');
   if (!atBreak) { if (t.windowsLeft <= 0) throw new Error('No substitution windows left.'); t.windowsLeft--; }
   const out = [];
+  // Foreign-player limit on the pitch.
+  const club = m.world.clubs[t.club], lim = club ? matchLimits(m.world, club) : null;
+  const isF = id => lim && id && P(m, id) && counts(club, P(m, id).nat);
+  if (lim && m.user === t.side) {
+    let n = t.on.filter(s => isF(s.pid)).length;
+    for (const { off, on } of subs) n += (isF(on) ? 1 : 0) - (isF(off) ? 1 : 0);
+    if (n > lim.pitch) throw new Error(`Only ${lim.pitch} foreign players can be on the pitch at once here.`);
+  }
   for (const { off, on, role } of subs) {
     const slot = t.on.find(s => s.pid === off);
     if (!slot || !t.bench.includes(on)) continue;
+    if (lim && isF(on) && !isF(off) && t.on.filter(s => isF(s.pid)).length >= lim.pitch) continue;
     slot.pid = on;
     if (role) slot.role = role;
     t.minOff[off] = clockMinute(m); t.minOn[on] = clockMinute(m);
@@ -615,11 +625,15 @@ export function shout(m, t, kind) {
 
 // ---------- Computer-managed teams ----------
 
-function bestSubFor(m, t, role) {
+function bestSubFor(m, t, role, off) {
   let best = null, bs = -1;
+  const club = m.world.clubs[t.club], lim = club ? matchLimits(m.world, club) : null;
+  const isF = id => lim && id && P(m, id) && counts(club, P(m, id).nat);
+  const full = lim && t.on.filter(s => isF(s.pid)).length >= lim.pitch && !isF(off);
   for (const id of t.bench) {
     const p = P(m, id);
     if (role !== 'GK' && p.pos === 'GK') continue;
+    if (full && isF(id)) continue;
     const r = ratingAt(p, role);
     if (r > bs) { bs = r; best = id; }
   }
@@ -628,7 +642,7 @@ function bestSubFor(m, t, role) {
 
 function aiInjury(m, t, slot) {
   if (!canSub(m, t)) return;
-  const on = bestSubFor(m, t, slot.role);
+  const on = bestSubFor(m, t, slot.role, slot.pid);
   if (on) applySubs(m, t, [{ off: slot.pid, on, role: slot.role }]);
 }
 
@@ -655,7 +669,7 @@ function aiManage(m, t) {
     // When chasing the game, bring on attackers for defenders.
     let role = s.role;
     if (diff < 0 && min >= 70 && UNIT_W[role][0] >= 0.5 && role !== 'CB') role = role.startsWith('R') ? 'RW' : role.startsWith('L') ? 'LW' : 'AM';
-    const on = bestSubFor({ ...m }, { ...t, bench: t.bench.filter(x => !subs.some(y => y.on === x)) }, role);
+    const on = bestSubFor({ ...m }, { ...t, bench: t.bench.filter(x => !subs.some(y => y.on === x)) }, role, s.pid);
     if (!on) continue;
     subs.push({ off: s.pid, on, role });
   }

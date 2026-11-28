@@ -1,5 +1,6 @@
 // Screens for the transfer market: window and budgets, offers for our players, searching,
 // bids, loans, contract talks, renewals and releases.
+import { ruleText, counts } from './foreign.js';
 import { COUNTRY, formatDate, shortDate } from './world.js';
 import { POSITIONS, POS_ORDER, playerName, squadKey } from './players.js';
 import {
@@ -60,11 +61,22 @@ export function transfersView() {
   return `<h2>Transfers</h2>
   <p>${windowLine()}</p>
   <p>${budgetLine()}</p>
+  ${foreignRuleLine()}
   <h3>Offers for your players</h3>${offerHtml}
   <h3>Find players</h3>${searchForm()}${searchResults()}
   <h3>Scouting</h3>${scouting}
   <h3>Your contracts</h3>${contractsTable(c)}
   <h3>Latest moves around the country</h3><ul>${recent || '<li>None yet.</li>'}</ul>`;
+}
+
+// The club's foreign-player rule and how many of its places are used.
+function foreignRuleLine() {
+  const world = W(), club = world.clubs[world.followed];
+  if (!club.abroad) return '<p>Foreign players: players from outside Britain and Ireland need a work permit, which depends on their standard and the club\'s level.</p>';
+  const t = ruleText(club);
+  if (!t) return '<p>Foreign players: no limit in this country is modelled.</p>';
+  const n = club.squad.filter(id => world.players[id] && counts(club, world.players[id].nat)).length;
+  return `<p>Foreign players: ${esc(t)} You have ${n} who count.</p>`;
 }
 
 function searchForm() {

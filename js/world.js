@@ -136,6 +136,8 @@ export function createWorld(seed) {
 
 // Older saves: add the other countries (and, from next season, the cups).
 export function migrate(world) {
+  // Players made for clubs in multi-nation leagues once took the league's code as their nationality.
+  if (world.players) for (const p of Object.values(world.players)) if (p.nat === 'USL') p.nat = 'USA'; else if (p.nat === 'OPL') p.nat = 'FIJ';
   if (world.version === 7) {
     seedRng(world.rng);
     world.cups = world.cups || [];

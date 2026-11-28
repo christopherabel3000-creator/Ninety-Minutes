@@ -1,3 +1,4 @@
+import { matchLimits, counts } from './foreign.js';
 import { POSITIONS, ratingAt } from './players.js';
 import { pick, rand } from './rng.js';
 
@@ -50,10 +51,15 @@ export function autoPick(world, club, formation, unavailable = new Set(), benchS
   const slots = roles.map(role => ({ role, pid: null }));
   const order = roles.map((r, i) => i).sort((a, b) => scarcity(roles[a]) - scarcity(roles[b]));
   const used = new Set();
+  // Foreign-player limits for the matchday squad and the pitch, where the club's country has them.
+  const lim = club.id ? matchLimits(world, club) : null;
+  const isF = p => lim && counts(club, p.nat);
+  let fOn = 0;
   for (const i of order) {
     let best = null, bestScore = -1;
     for (const p of pool) {
       if (used.has(p.id)) continue;
+      if (isF(p) && fOn >= lim.pitch) continue;
       const here = ratingAt(p, slots[i].role);
       // Prefer players whose best position this is, so others are kept for their own spots;
       // tired players are rested when there is a fresher option of similar quality.
@@ -61,7 +67,7 @@ export function autoPick(world, club, formation, unavailable = new Set(), benchS
       const score = here * fresh - Math.max(0, p.ovr - here) * 0.15;
       if (score > bestScore) { bestScore = score; best = p; }
     }
-    if (best) { slots[i].pid = best.id; used.add(best.id); }
+    if (best) { slots[i].pid = best.id; used.add(best.id); if (isF(best)) fOn++; }
   }
   // Improve by swapping pairs if the total goes up.
   for (let pass = 0; pass < 2; pass++) {
@@ -73,7 +79,8 @@ export function autoPick(world, club, formation, unavailable = new Set(), benchS
       if (swap > now) { slots[i].pid = b.id; slots[j].pid = a.id; }
     }
   }
-  const rest = pool.filter(p => !used.has(p.id)).sort((a, b) => b.ovr - a.ovr);
+  let fRoom = lim ? lim.squad - fOn : Infinity;
+  const rest = pool.filter(p => !used.has(p.id)).sort((a, b) => b.ovr - a.ovr).filter(p => !isF(p) || fRoom-- > 0);
   const bench = [];
   const gk = rest.find(p => p.pos === 'GK');
   if (gk && benchSize > 0) bench.push(gk.id);

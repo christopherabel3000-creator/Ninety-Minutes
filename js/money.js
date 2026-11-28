@@ -45,8 +45,10 @@ export function roundFee(v) {
 export function playerValue(world, p) {
   let eff = p.ovr;
   if (p.age <= 23) eff += (p.pot - p.ovr) * (0.55 - (p.age - 17) * 0.06);
-  let v = Math.pow(10, 4.5 + 0.1 * (eff - 50));
-  if (eff > 80) v *= 1 + (eff - 80) * 0.05;
+  // Ten times the value for every ten points up to the level of a good top-division player (76, about £13
+  // million); above that the market flattens, as real fees do: about £45 million at 85, £90 million at 90 and
+  // £175 million at 95, before the club's own premium for its key players.
+  let v = eff <= 76 ? Math.pow(10, 4.5 + 0.1 * (eff - 50)) : Math.pow(10, 7.1) * Math.pow(10, 0.06 * (eff - 76));
   if (p.age >= 29) v *= Math.max(0.15, 1 - 0.13 * (p.age - 28));
   if (p.age <= 19) v *= 0.85;
   const left = yearsLeft(world, p);
@@ -57,7 +59,8 @@ export function playerValue(world, p) {
 // Going weekly wage for a player of this ability.
 export function marketWage(p) {
   // Wages climb faster at the top of the game.
-  let w = Math.min(500000, Math.pow(10, 3.25 + 0.08 * (Math.min(p.ovr, 66) - 57) + 0.115 * Math.max(0, p.ovr - 66)));
+  // About £100k a week at 80, £250k at 85 and the top of the game (£500k) around 90.
+  let w = Math.min(500000, Math.pow(10, 3.25 + 0.08 * (Math.min(p.ovr, 66) - 57) + 0.075 * Math.max(0, p.ovr - 66)));
   if (p.age >= 30) w *= 0.92;
   if (p.age <= 20) w *= 0.6;
   return Math.max(150, Math.round(w / 50) * 50);

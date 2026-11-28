@@ -1,4 +1,5 @@
 // Match day: team selection, the live match, and the full-time report.
+import { matchLimits, counts, lineupProblem } from './foreign.js';
 import { liteUserMatch } from './abroad.js';
 import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
@@ -90,6 +91,16 @@ export function userTeam(tier) {
   return u;
 }
 
+// The foreign-player limit, when the club's country has one.
+function foreignLine(u) {
+  const world = W(), club = world.clubs[world.followed], L = matchLimits(world, club);
+  if (!L) return '';
+  const f = id => id && counts(club, P(id).nat);
+  const on = u.slots.filter(s => f(s.pid)).length, all = on + u.bench.filter(f).length;
+  const lims = [L.squad < Infinity ? `${L.squad} in the matchday squad` : '', L.pitch < L.squad ? `${L.pitch} on the pitch` : ''].filter(Boolean).join(' and ');
+  return `<p>Foreign players: ${on} starting, ${all} in the squad (at most ${lims}).</p>`;
+}
+
 function pickBest(tier) {
   const world = W(), u = userTeam(tier);
   const club = world.clubs[world.followed];
@@ -179,6 +190,7 @@ export function matchdayView() {
   ${changes.length ? `<p>${changes.map(esc).join(' ')}</p>` : ''}
   ${missing.length ? `<p>Unavailable: ${missing.map(p => `${esc(playerName(p))} (${esc(availabilityText(p).toLowerCase())})`).join('; ')}.</p>` : ''}
   ${opponentNote(m)}
+  ${foreignLine(u)}
   <div class="actions">
     <button type="button" data-md="kickoff">Kick off</button>
     <button type="button" data-md="instant">Instant result</button>
@@ -459,8 +471,11 @@ export function handleClick(b) {
   const mi = live ? live.mi : userMatchOn(X.nextDay());
   switch (d.md) {
     case 'best': pickBest(mi.tier); X.go('matchday', null, false); X.announce('Best team picked.'); return true;
-    case 'kickoff': X.autosave(); startLive(false); return true;
-    case 'instant': X.autosave(); startLive(true); return true;
+    case 'kickoff': case 'instant': {
+      const u = userTeam(mi.tier), bad = lineupProblem(world, world.clubs[world.followed], u.slots, u.bench);
+      if (bad) { X.announce(bad); return true; }
+      X.autosave(); startLive(d.md === 'instant'); return true;
+    }
     case 'player-info': X.go('skills'); return true;
     case 'back-selection': X.go('matchday'); return true;
     case 'pause': pause(false); X.announceAppend('Paused.'); return true;

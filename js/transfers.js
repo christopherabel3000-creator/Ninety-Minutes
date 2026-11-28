@@ -1,5 +1,6 @@
 // The transfer market: windows, contracts, bids, personal terms, loans, free agents, youth intake,
 // and computer-run clubs buying, selling and renewing.
+import { foreignNote, noteArrival } from './foreign.js';
 import { CFG } from './lite.js';
 import { rand, normal, chance, shuffle, randInt, pick } from './rng.js';
 import { COUNTRY, dayNumber, formatDate } from './world.js';
@@ -41,13 +42,12 @@ export function loansIn(world, club) { return club.squad.filter(id => world.play
 
 // Work permits and foreign-player limits. English clubs need a work permit for players from outside Britain and
 // Ireland: here, the standard the Home Office points system asks for at each level (a simplification of the
-// real points). Spanish clubs may register at most three players from outside the European Union.
+// real points). Clubs abroad follow their country's foreign-player rules (foreign.js).
 const HOME = new Set(['ENG', 'SCO', 'WAL', 'NIR', 'IRL']);
 const PERMIT = [68, 64, 61, 58, 56];
-const EU = new Set('AUT BEL BUL CRO CYP CZE DEN EST FIN FRA GER GRE HUN IRL ITA LVA LTU LUX MLT NED POL POR ROU SVK SVN ESP SWE'.split(' '));
 export function permitNote(world, club, p) {
   if (!club.abroad && !HOME.has(p.nat) && p.ovr < PERMIT[Math.min(club.tier, PERMIT.length - 1)]) return `he would not get a work permit to play for an English club at this level (it needs a rating of about ${PERMIT[Math.min(club.tier, PERMIT.length - 1)]})`;
-  if (club.abroad === 'ESP' && !EU.has(p.nat) && club.squad.filter(id => world.players[id] && !EU.has(world.players[id].nat)).length >= 3) return 'Spanish clubs can register only three players from outside the European Union';
+  if (club.abroad) return foreignNote(world, club, p);
   return null;
 }
 export function canRegister(world, club, p, isLoan) {
@@ -136,6 +136,7 @@ function news(world, clubId, text) {
 function league(world, club) { if (club.abroad) return `${CFG[club.abroad].tiers[Math.min(club.lt, CFG[club.abroad].tiers.length - 1)].name} (${CFG[club.abroad].name})`; return COUNTRY.tiers[club.tier] ? COUNTRY.tiers[club.tier].name : 'the feeder leagues'; }
 
 export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
+  noteArrival(world, buyer, p);
   const seller = p.club ? world.clubs[p.club] : null;
   if (seller) {
     removeFrom(seller, p.id);
@@ -181,6 +182,7 @@ export function contractEnd(world, years) {
 }
 
 export function completeLoan(world, p, buyer, share, untilDay) {
+  noteArrival(world, buyer, p);
   const owner = world.clubs[p.club];
   removeFrom(owner, p.id);
   owner.loanedOut = owner.loanedOut || [];

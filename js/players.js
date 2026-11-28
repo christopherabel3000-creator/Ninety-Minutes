@@ -1,3 +1,4 @@
+import { homeNat } from './foreign.js';
 import { rand, randInt, pick, normal, chance } from './rng.js';
 export { normal };
 import { NAMES, NAT_MIX } from './data/names.js';
@@ -163,7 +164,7 @@ export function makePlayer(world, clubId, quality, code, age) {
   p.pot = clamp(p.ovr + growth, p.ovr, 99);
   // A player made for a club abroad (a youngster, a squad filler) is from that country.
   const home = clubId && world.clubs[clubId] && world.clubs[clubId].abroad;
-  if (home) { const pl = namesFor(home); p.nat = home; p.f = pick(pl.first); p.l = pick(pl.last); }
+  if (home) { const pl = namesFor(home); p.nat = homeNat(home); p.f = pick(pl.first); p.l = pick(pl.last); }
   world.players[id] = p;
   return p;
 }
