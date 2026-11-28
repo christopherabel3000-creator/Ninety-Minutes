@@ -160,7 +160,7 @@ function scheduleRounds(pairs, ids) {
 function newSeason(world, L, y) {
   const C = CFG[L.code], cal = calendar(C, y);
   L.season = y; L.label = cal.label;
-  L.divs = []; L.ko = []; L.made = {}; L.tdone = C.tiers.map(() => null); L.over = false;
+  L.divs = []; L.ko = []; L.made = {}; L.phaseWin = {}; L.tdone = C.tiers.map(() => null); L.over = false;
   const clubs = Object.values(L.clubs);
   C.tiers.forEach((tier, t) => {
     const mine = clubs.filter(c => c.t === t);
@@ -215,7 +215,10 @@ function newSeason(world, L, y) {
 function apclSeason(L, tier, t, ids, cal, y) {
   const ap = tier.apcl;
   let phaseRounds;
-  if (ap.split === 'mirror') {
+  if (ap.split === 'mirror2') {
+    // Everyone home and away in each phase.
+    phaseRounds = [doubleRR(ids), doubleRR(ids)];
+  } else if (ap.split === 'mirror') {
     // Everyone once in each phase, venues swapped in the second.
     const first = doubleRR(ids).slice(0, ids.length % 2 ? ids.length : ids.length - 1);
     phaseRounds = [first, shuffle(first.map(g => g.map(([h, a]) => [a, h])))];
@@ -347,7 +350,7 @@ export function zoneFor(L, div, pos, n, id) {
     return pos === 1 ? 'Division leader' : '';
   }
   if (tier.apcl) {
-    if (div.phase !== undefined) return pos <= tier.apcl.po.n ? 'Play-offs' : '';
+    if (div.phase !== undefined) return tier.apcl.po.n === 0 ? (pos === 1 ? 'Leader' : '') : pos <= tier.apcl.po.n ? 'Play-offs' : '';
     if (tier.apcl.rel && pos === n) return 'Relegation';
     return div.t === 0 && pos === 1 && tier.apcl.annualTitle ? 'League champions' : '';
   }
@@ -391,7 +394,7 @@ function liteStep(world, L, day) {
       const divs = L.divs.filter(d => d.t === t);
       if (!divs.every(d => d.ptr >= d.fx.length)) return;
       const last = Math.max(...divs.map(d => d.fx.length ? d.fx[d.fx.length - 1][D] : 0));
-      if (tier.apcl && !tier.apcl.phases.every((_, i) => L.made[`ap${t}-${i}`])) return;
+      if (tier.apcl && (!tier.apcl.phases.every((_, i) => L.made[`ap${t}-${i}`]) || (tier.apcl.final && !L.made[`fin${t}`]))) return;
       if (tier.split && !divs[0].split) { makeSplit(L, divs[0], tier, last); progress = true; return; }
       L.tdone[t] = last;
       progress = true;
@@ -450,9 +453,17 @@ function makePost(L, C) {
       tier.apcl.phases.forEach((ph, i) => {
         const d = L.divs.find(x => x.t === t && x.phase === i);
         if (L.made[`ap${t}-${i}`] || d.ptr < d.fx.length) return;
-        makePhasePlayoff(L, tier, t, i, d);
+        if (tier.apcl.po.n === 0) {
+          // No knockout: the club top of the tournament's table wins it.
+          L.made[`ap${t}-${i}`] = true;
+          (L.phaseWin = L.phaseWin || {})[`${t}-${i}`] = liteTable(L, d)[0].id;
+        } else makePhasePlayoff(L, tier, t, i, d);
         made = true;
       });
+      if (tier.apcl.final && !L.made[`fin${t}`] && tier.apcl.phases.every((_, i) => L.made[`ap${t}-${i}`]) && L.divs.filter(x => x.t === t).every(x => x.ptr >= x.fx.length)) {
+        makeYearFinal(L, tier, t);
+        made = true;
+      }
     }
     const ready = L.tdone[t];
     if (ready === null) return;
@@ -539,10 +550,53 @@ function makePost(L, C) {
   return made;
 }
 
+// The play-off for the national title at the end of a year of two tournaments.
+function makeYearFinal(L, tier, t) {
+  L.made[`fin${t}`] = true;
+  const ann = liteTable(L, annualDiv(L, t)), pos = id => ann.findIndex(r => r.id === id) + 1;
+  const wins = tier.apcl.phases.map((_, i) => L.phaseWin[`${t}-${i}`]);
+  const day = Math.max(...L.divs.filter(x => x.t === t).map(x => x.fx[x.fx.length - 1][D])) + 4;
+  const label = `${tier.name} national title play-offs`, title = 'National champions';
+  const direct = (id, why) => { L.ko.push({ key: `fin${t}`, t, label, kind: 'mls', title, done: true, rounds: [], log: [why], winners: [id], losers: [] }); };
+  if (tier.apcl.final === 'four') {
+    // Peru: the two tournament winners (if in the top seven overall) and the best of the rest overall, four in all.
+    if (wins[0] === wins[1]) return direct(wins[0], `Not played: ${L.clubs[wins[0]].name} won both tournaments and are national champions.`);
+    const ids = wins.filter(id => pos(id) <= 7);
+    for (const r of ann) { if (ids.length >= 4) break; if (!ids.includes(r.id)) ids.push(r.id); }
+    const seeds = ids.map(id => ({ id, pos: pos(id) })).sort((a, b) => a.pos - b.pos);
+    const K = newKO(L, `fin${t}`, t, label, 'mls', {}, seeds, { name: 'Semi-finals', ties: [[seeds[0], seeds[3]], [seeds[1], seeds[2]]], day }, [2, 2], 'sf4');
+    K.title = title;
+  } else if (tier.apcl.final === 'three') {
+    // Uruguay: the two tournament winners meet once; the winner plays the top club in the overall table over two legs.
+    const top = ann[0].id, others = [...new Set(wins.filter(id => id !== top))];
+    if (!others.length) return direct(top, `Not played: ${L.clubs[top].name} won both tournaments and the overall table.`);
+    const S = id => ({ id, pos: pos(id) });
+    let K;
+    if (others.length === 1) K = newKO(L, `fin${t}`, t, label, 'mls', {}, [], { name: 'Final', ties: [[S(top), S(others[0])]], day }, [2], 'one');
+    else {
+      const seeds = [{ id: top, pos: 0 }, ...others.map(S).sort((a, b) => a.pos - b.pos)];
+      K = newKO(L, `fin${t}`, t, label, 'mls', {}, seeds, { name: 'Semi-final', ties: [[seeds[1], seeds[2]]], day }, [1, 2], 'step3');
+      K.names = ['Semi-final', 'Final'];
+    }
+    K.title = title;
+  }
+}
+
 function makePhasePlayoff(L, tier, t, i, d) {
   const po = tier.apcl.po, rows = liteTable(L, d);
   const seeds = rows.slice(0, po.n).map((r, k) => ({ id: r.id, pos: k + 1 }));
   const S = k => seeds[k - 1];
+  if (po.format === 'quads') {
+    // Two groups of four (1st, 4th, 5th, 8th and 2nd, 3rd, 6th, 7th), home and away; the group winners meet in a two-legged final.
+    const day = d.fx[d.fx.length - 1][D] + 4;
+    const groups = [[1, 4, 5, 8], [2, 3, 6, 7]].map(g => g.map(S));
+    const K = { key: `ap${t}-${i}`, t, label: `${tier.name}, ${tier.apcl.phases[i].name} play-offs`, kind: 'apcl', phase: i, tpl: 'quads', rule: {}, seeds, groups,
+      gfx: [], rounds: [], r: 0, leg: 0, done: false, log: [], legsByRound: [2], winners: [], losers: [] };
+    groups.forEach(g => doubleRR(g.map(x => x.id)).forEach((round, r) => round.forEach(([h, a]) => K.gfx.push([day + r * 4, h, a, -1, -1]))));
+    K.gfx.sort((p, q) => p[D] - q[D]);
+    L.ko.push(K); L.made[K.key] = true;
+    return;
+  }
   const bracket = po.n === 16 ? [[1, 16], [8, 9], [4, 13], [5, 12], [2, 15], [7, 10], [3, 14], [6, 11]] : [[1, 8], [4, 5], [2, 7], [3, 6]];
   const day = d.fx[d.fx.length - 1][D] + 4;
   const K = newKO(L, `ap${t}-${i}`, t, `${tier.name}, ${tier.apcl.phases[i].name} play-offs`, 'apcl', {}, seeds,
@@ -598,6 +652,31 @@ function stepKO(L, K, day) {
   if (K.done) return false;
   let prog = false;
   if (K.wait) { if (!tryRelFinal(L, K)) return false; prog = true; }
+  if (K.tpl === 'quads' && !K.gdone) {
+    for (const f of K.gfx) {
+      if (f[HG] >= 0 || f[D] > day) continue;
+      const r = sim(L, f[H], f[A], false, null);
+      f[HG] = r.hg; f[AG] = r.ag; prog = true;
+    }
+    if (!K.gfx.every(f => f[HG] >= 0)) return prog;
+    K.gdone = true;
+    const tabs = K.groups.map((g, gi) => {
+      const rows = g.map(x => ({ ...x, pts: 0, gd: 0, gf: 0 }));
+      const row = id => rows.find(r => r.id === id);
+      for (const f of K.gfx) {
+        const h = row(f[H]), a = row(f[A]);
+        if (!h || !a) continue;
+        h.gf += f[HG]; a.gf += f[AG]; h.gd += f[HG] - f[AG]; a.gd += f[AG] - f[HG];
+        if (f[HG] > f[AG]) h.pts += 3; else if (f[HG] < f[AG]) a.pts += 3; else { h.pts++; a.pts++; }
+      }
+      rows.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf || x.pos - y.pos);
+      K.log.push(`Group ${'AB'[gi]}: ${rows.map(r => `${L.clubs[r.id].name} ${r.pts}`).join(', ')} points.`);
+      return rows;
+    });
+    const last = K.gfx[K.gfx.length - 1][D];
+    pushRound(K, 'Final', [better(tabs[0][0], tabs[1][0])], last + 4);
+    prog = true;
+  }
   let R = K.rounds[K.r];
   while (!K.done && !K.wait && R && R.days[K.leg] !== undefined && R.days[K.leg] <= day) {
     const rule = roundRule(K);
@@ -630,7 +709,7 @@ function nextKORound(L, K, R) {
   switch (K.tpl) {
     case 'one': done(ws.map(w => w.id), R.ties.map(t => t.loser)); return;
     case 'sf4': case 'step3':
-      if (K.tpl === 'step3' && K.rounds.length === 1) return next(K.kind === 'pyr' ? 'Final' : 'Semi-final', [better(K.seeds[0], ws[0])]);
+      if (K.tpl === 'step3' && K.rounds.length === 1) return next(K.names ? K.names[1] : K.kind === 'pyr' ? 'Final' : 'Semi-final', [better(K.seeds[0], ws[0])]);
       if (K.tpl === 'sf4' && K.rounds.length === 1) return next('Final', [better(ws[0], ws[1])]);
       return champ();
     case 'step4':
@@ -650,6 +729,7 @@ function nextKORound(L, K, R) {
       if (K.one && K.rounds.length === 2) { next('Final', [better(ws[0], ws[1])]); return neut(); }
       return K.one ? champ() : done(ws.map(w => w.id));
     }
+    case 'quads': return champ();
     case 'tree':
       if (!final) { const pairs = []; for (let i = 0; i < ws.length; i += 2) pairs.push(better(ws[i], ws[i + 1])); return next(roundNames(Math.log2(ws.length))[0], pairs); }
       return champ();
@@ -757,7 +837,9 @@ function finishSeason(world, L) {
   const apclDown = {};
   C.tiers.forEach((tier, t) => {
     if (!tier.apcl || !tier.apcl.rel) return;
-    const ann = tables.find(x => x.d.t === t).rows, avg = averages(L, t);
+    const ann = tables.find(x => x.d.t === t).rows, avg = averages(L, t), rel = tier.apcl.rel;
+    if (rel.mode === 'average') { avg.slice(-rel.n).forEach(x => { apclDown[x.id] = 'Relegated (lowest points average)'; }); return; }
+    if (rel.mode === 'table') { ann.slice(-rel.n).forEach(x => { apclDown[x.id] = 'Relegated (bottom of the overall table)'; }); return; }
     const a = ann[ann.length - 1].id, b = avg[avg.length - 1].id;
     apclDown[a] = 'Relegated (bottom of the overall table)';
     apclDown[b === a ? ann[ann.length - 2].id : b] = b === a ? 'Relegated (next from bottom of the overall table)' : 'Relegated (lowest points average)';
@@ -772,6 +854,11 @@ function finishSeason(world, L) {
     if (rows[0] && !notes[rows[0].id]) notes[rows[0].id] = L.ko.some(K => K.kind === 'mls' && K.t === d.t) && !C.mls ? 'Top of the table' : d.annual ? (tier.apcl.annualTitle ? 'League champions (overall table)' : 'Top of the overall table') : C.mls ? 'Best regular-season record' : 'Champions';
   }
   for (const [id, note] of Object.entries(apclDown)) { next[id] = L.clubs[id].t + 1; notes[id] = note; }
+  for (const [key, id] of Object.entries(L.phaseWin || {})) {
+    const [t, i] = key.split('-').map(Number), ap = C.tiers[t].apcl;
+    notes[id] = (notes[id] ? notes[id] + '; ' : '') + `${ap.phases[i].name} winners`;
+    if (ap.po.leaderTitle) L.clubs[id].hon[0]++;
+  }
   if (C.mls) {
     const all = tables.flatMap(x => x.rows).sort((a, b) => b.pts - a.pts || b.w - a.w || b.gd - a.gd);
     tables.forEach(x => x.rows.forEach(r => { if (notes[r.id] === 'Best regular-season record') delete notes[r.id]; }));
@@ -815,7 +902,7 @@ function finishSeason(world, L) {
   if (cup) review.cup = { name: cup.name, winner: cup.winner, runnerUp: cup.runnerUp, final: cup.log[cup.log.length - 1] || '' };
   const lastPhase = L.ko.filter(K => K.kind === 'apcl' && K.t === 0).pop();
   const fin = L.ko.find(K => K.kind === 'mls');
-  const champ = fin ? fin.winners[0] : C.tiers[0].apcl && !C.tiers[0].apcl.annualTitle ? lastPhase.winners[0] : tables[0].rows[0].id;
+  const champ = fin ? fin.winners[0] : C.tiers[0].apcl && !C.tiers[0].apcl.annualTitle ? (lastPhase ? lastPhase.winners[0] : L.phaseWin[`0-${C.tiers[0].apcl.phases.length - 1}`]) : tables[0].rows[0].id;
   L.history.push({ s: L.label, champ, cup: cup ? cup.winner : null });
   L.review = review;
 
@@ -893,10 +980,13 @@ export function liteRules(L, div) {
   }
   if (tier.apcl) {
     const ap = tier.apcl, po = ap.po;
-    parts.push(`two separate tournaments each season, the ${ap.phases.map(p => p.name).join(' and the ')}, each with its own table and champion: ${ap.split === 'mirror' ? 'every club plays every other once in each, venues swapped in the second' : 'every club plays every other once over the year, split between the two, plus a rivals\' round'}`);
-    parts.push(`the top ${po.n} of each tournament reach a knockout: ${po.desc}`);
+    parts.push(`two separate tournaments each season, the ${ap.phases.map(p => p.name).join(' and the ')}, each with its own table and champion: ${ap.split === 'mirror2' ? 'every club plays every other home and away in each' : ap.split === 'mirror' ? 'every club plays every other once in each, venues swapped in the second' : 'every club plays every other once over the year, split between the two, plus a rivals\' round'}`);
+    parts.push(po.n === 0 ? 'the club top of each tournament\'s table wins it' : `the top ${po.n} of each tournament reach a knockout: ${po.desc}`);
+    if (ap.finalDesc) parts.push(ap.finalDesc);
     if (ap.annualTitle) parts.push('the club with most points over both regular phases (the overall table) is also crowned league champion');
-    if (ap.rel) parts.push(`two clubs go down: the bottom club in the overall table and the club with the lowest points average over ${ap.rel.years} seasons (if they are the same club, the next-worst in the overall table)`);
+    if (ap.rel && ap.rel.mode === 'average') parts.push(`the ${ap.rel.n} clubs with the lowest points average over ${ap.rel.years} seasons go down`);
+    else if (ap.rel && ap.rel.mode === 'table') parts.push(`the bottom ${ap.rel.n} in the overall table go down`);
+    else if (ap.rel) parts.push(`two clubs go down: the bottom club in the overall table and the club with the lowest points average over ${ap.rel.years} seasons (if they are the same club, the next-worst in the overall table)`);
     else if (tier.closed) parts.push('there is no promotion or relegation');
   }
   if (tier.split) {

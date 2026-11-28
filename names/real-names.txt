@@ -639,3 +639,32 @@ country AND
 league 1: Primera Divisió
 cup cup: Copa Constitució
 
+
+country COL
+league 1: Liga BetPlay DIMAYOR
+league 2: Torneo BetPlay DIMAYOR
+cup cup: Copa BetPlay DIMAYOR
+
+country CHI
+league 1: Liga de Primera
+league 2: Liga de Ascenso
+cup cup: Copa Chile
+
+country URU
+league 1: Liga AUF Uruguaya
+league 2: Segunda División Profesional
+cup cup: Copa AUF Uruguay
+
+country PAR
+league 1: Primera División (Copa de Primera)
+league 2: División Intermedia
+cup cup: Copa Paraguay
+
+country PER
+league 1: Liga 1
+league 2: Liga 2
+
+country ECU
+league 1: LigaPro Serie A
+league 2: LigaPro Serie B
+cup cup: Copa Ecuador

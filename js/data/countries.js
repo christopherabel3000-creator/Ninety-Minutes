@@ -21,6 +21,7 @@ import { BATCH3 } from './countries3.js';
 import { BATCH4 } from './countries4.js';
 import { BATCH5 } from './countries5.js';
 import { BATCH6 } from './countries6.js';
+import { BATCH7 } from './countries7.js';
 
 const BATCH1 = [
   {
@@ -144,4 +145,4 @@ const BATCH1 = [
   },
 ];
 
-export const COUNTRIES = [...BATCH1, ...BATCH2, ...BATCH3, ...BATCH4, ...BATCH5, ...BATCH6];
+export const COUNTRIES = [...BATCH1, ...BATCH2, ...BATCH3, ...BATCH4, ...BATCH5, ...BATCH6, ...BATCH7];
