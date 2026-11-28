@@ -4,7 +4,7 @@ import { CFG } from './lite.js';
 import { stageTable, compDays } from './comp.js';
 import { tieText } from './ko.js';
 import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey, englishStatus } from './continental.js';
-import { natCompName, nationName, natRanking, MODELLED, eloOvr, eligible, natElo, NT_REP, ntApply, ntResign, ntTogglePick } from './national.js';
+import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick } from './national.js';
 import { NATION } from './data/nations.js';
 
 let X = null;
@@ -125,8 +125,9 @@ export function internationalView(arg) {
   if (tab === 'rank') {
     const rk = natRanking(world);
     const show = rk.slice(0, 60);
-    const extra = rk.map((r, i) => ({ ...r, i })).filter(r => r.i >= 60 && MODELLED.includes(r.code));
-    body = `<table><caption>World ranking by rating</caption><thead><tr><th scope="col">Rank</th><th scope="col">Nation</th><th scope="col">Confederation</th><th scope="col">Rating</th></tr></thead><tbody>${[...show.map((r, i) => ({ ...r, i })), ...extra].map(r => `<tr${MODELLED.includes(r.code) ? ' class="mine"' : ''}><td>${r.i + 1}</td><th scope="row">${esc(nationName(r.code))}</th><td>${esc(r.conf === 'OFC' ? 'Oceania' : (CONF_NAMES[r.conf] || r.conf))}</td><td>${r.elo}</td></tr>`).join('')}</tbody></table><p>${rk.length} nations in all.</p>`;
+    const mod = new Set(followedNations(world));
+    const extra = rk.map((r, i) => ({ ...r, i })).filter(r => r.i >= 60 && mod.has(r.code));
+    body = `<table><caption>World ranking by rating</caption><thead><tr><th scope="col">Rank</th><th scope="col">Nation</th><th scope="col">Confederation</th><th scope="col">Rating</th></tr></thead><tbody>${[...show.map((r, i) => ({ ...r, i })), ...extra].map(r => `<tr${mod.has(r.code) ? ' class="mine"' : ''}><td>${r.i + 1}</td><th scope="row">${esc(nationName(r.code))}</th><td>${esc(r.conf === 'OFC' ? 'Oceania' : (CONF_NAMES[r.conf] || r.conf))}</td><td>${r.elo}</td></tr>`).join('')}</tbody></table><p>${rk.length} nations in all.</p>`;
   } else if (tab === 'results') {
     const rs = world.intl.recent.slice(0, 60);
     body = `<ul>${rs.map(r => `<li>${shortDate(r[0])}, ${esc(natCompName(r[1]))}: ${esc(nationName(r[2]))} ${r[4]}, ${esc(nationName(r[3]))} ${r[5]}${r[6] ? ` (${esc(nationName(r[6]))} win on penalties)` : ''}</li>`).join('') || '<li>No international matches yet.</li>'}</ul>`;
@@ -152,8 +153,8 @@ export function internationalView(arg) {
       const sIdx = arg && arg.stage !== undefined && pick.stages[arg.stage] ? arg.stage : pick.stages.length - 1;
       const st = pick.stages[sIdx];
       const stageSel = pick.stages.length > 1 ? sel('iv-istage', 'Stage', pick.stages.map((s, i) => [i, s.name]), sIdx, `data-comp="${pick.id}"`) : '';
-      const ours = MODELLED.filter(c => pick.stages.some(s => s.groups ? s.groups.some(g => g.includes(c)) : s.rounds.some(R => R.ties.some(t => t.h === c || t.a === c))));
-      body = `${compSel}${status}${ours.length ? `<p>Home nations taking part: ${esc(ours.map(nationName).join(', '))}.</p>` : ''}${stageSel}${st ? `<h3>${esc(st.name)}</h3>${stageHtml(pick, st, nationName, null, arg && arg.round)}` : ''}`;
+      const ours = [...followedNations(world)].filter(c => pick.stages.some(s => s.groups ? s.groups.some(g => g.includes(c)) : s.rounds.some(R => R.ties.some(t => t.h === c || t.a === c))));
+      body = `${compSel}${status}${ours.length ? `<p>Nations we follow taking part: ${esc(ours.map(nationName).join(', '))}.</p>` : ''}${stageSel}${st ? `<h3>${esc(st.name)}</h3>${stageHtml(pick, st, nationName, null, arg && arg.round)}` : ''}`;
     }
     const hist = world.intl.hist.filter(h => h.winner).slice(-12).reverse();
     if (hist.length) body += `<h3>Recent winners</h3><ul>${hist.map(h => `<li>${esc(natCompName(h.key))} ${esc(h.label)}: ${esc(nationName(h.winner))} beat ${esc(nationName(h.runnerUp))}</li>`).join('')}</ul>`;
@@ -222,9 +223,10 @@ function jobHtml(world) {
     <ul>${pool.map(p => `<li><input type="checkbox" id="ntp-${p.id}" data-ntpick="${p.id}" ${chosen.has(p.id) ? 'checked' : ''}> <label for="ntp-${p.id}">${esc(`${p.f} ${p.l}`)}, ${esc(p.pos)}, rating ${p.ovr}, age ${p.age}, ${esc(world.clubs[p.club] ? world.clubs[p.club].name : '')}${p.inj ? ', injured' : ''}${p.caps ? `, ${p.caps} caps` : ''}</label></li>`).join('')}</ul>
     <p><button type="button" data-ntresign="1">Resign from the national team</button></p>`;
   }
-  const v = Object.keys((world.intl.vacant) || {});
-  const list = v.map(c => `<li>${esc(nationName(c))}: they want a manager rated at least ${esc(String(NT_REP[c]))} (yours is ${Math.round(m.rep)}). <button type="button" data-ntapply="${c}">Apply for the ${esc(nationName(c))} job</button></li>`).join('');
-  return `<p>National team jobs with England, Scotland, Wales and the Republic of Ireland come up from time to time, usually in the summer and more often after a team misses a tournament. You can do the job alongside your club job.</p>${list ? `<ul>${list}</ul>` : '<p>No national team jobs are open at the moment.</p>'}${(m.ntHist || []).length ? `<h4>Previous national team jobs</h4><ul>${m.ntHist.map(h => `<li>${esc(nationName(h.code))}: won ${h.w}, drawn ${h.d}, lost ${h.l}</li>`).join('')}</ul>` : ''}`;
+  const v = Object.keys((world.intl.vacant) || {}).sort((a, b) => ntRep(world, b) - ntRep(world, a));
+  const list = v.map(c => `<li>${esc(nationName(c))}, until ${shortDate(world.intl.vacant[c])}: they want a manager rated at least ${ntRep(world, c)} (yours is ${Math.round(m.rep)}). <button type="button" data-ntapply="${c}">Apply for the ${esc(nationName(c))} job</button></li>`).join('');
+  const nations = modelled(world).length;
+  return `<p>National team jobs come up from time to time, usually in the summer and more often after a team misses a tournament, with any nation whose players are in the game: England, Scotland, Wales and the Republic of Ireland, and the nations of the countries in full detail (${nations} nations at the moment). You can do the job alongside your club job.</p>${list ? `<ul>${list}</ul>` : '<p>No national team jobs are open at the moment.</p>'}${(m.ntHist || []).length ? `<h4>Previous national team jobs</h4><ul>${m.ntHist.map(h => `<li>${esc(nationName(h.code))}: won ${h.w}, drawn ${h.d}, lost ${h.l}</li>`).join('')}</ul>` : ''}`;
 }
 
 // Buttons on the national team job screen: returns a message, or null.

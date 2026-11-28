@@ -1,4 +1,5 @@
 // Squad life between matches: fitness, sharpness, morale, injuries, suspensions, season stats and training.
+import { NATION } from './data/nations.js';
 import { rand, normal, chance, pick, randInt } from './rng.js';
 import { COUNTRY } from './world.js';
 import { POSITIONS, OUTFIELD, GK_ATTRS, yearlyTrend, recomputeOvr, newStats, playerName, ratingAt } from './players.js';
@@ -28,7 +29,7 @@ export function injuryText(inj) {
   return `${inj.type}, out for ${when}`;
 }
 
-const NAT_LABEL = { ENG: 'England', SCO: 'Scotland', WAL: 'Wales', IRL: 'the Republic of Ireland' };
+const NAT_LABEL = { IRL: 'the Republic of Ireland', USA: 'the United States', UAE: 'the United Arab Emirates', NED: 'the Netherlands', CZE: 'the Czech Republic' };
 export function available(p) { return !p.inj && !(p.ban > 0) && !p.intl; }
 
 export function unavailableSet(world, club) {
@@ -37,7 +38,7 @@ export function unavailableSet(world, club) {
 
 export function availabilityText(p) {
   if (p.inj) return `Injured: ${injuryText(p.inj)}`;
-  if (p.intl) return `Away with ${NAT_LABEL[p.intl] || 'his national team'}`;
+  if (p.intl) return `Away with ${NAT_LABEL[p.intl] || (NATION[p.intl] ? NATION[p.intl].name : 'his national team')}`;
   if (p.ban > 0) return `Suspended for ${p.ban} ${p.ban === 1 ? 'match' : 'matches'}`;
   return p.yel ? `Available, ${p.yel} ${p.yel === 1 ? 'booking' : 'bookings'}` : 'Available';
 }
