@@ -1,6 +1,6 @@
 // Screens for the cups and for the other countries.
 import { COUNTRY, formatDate, shortDate, seasonLabel } from './world.js';
-import { CFG, liteTable, liteRules, liteName, liteKOText, overallDiv, salaryBudget } from './lite.js';
+import { CFG, liteTable, liteRules, liteName, liteKOText, overallDiv, salaryBudget, annualDiv, averages } from './lite.js';
 import { tieText, tieLeg } from './ko.js';
 import { roundRule } from './cups.js';
 
@@ -26,9 +26,16 @@ const lbtn = (L, id) => `<button type="button" class="link" data-lclub="${L.code
 
 export function liteTablesView(code, i) {
   const world = W(), L = world.lite.c[code], C = CFG[code];
-  const div = C.mls && (i === -1 || i === undefined) ? overallDiv(L) : (L.divs[i || 0] || L.divs[0]);
-  const opts = (C.mls ? [[-1, `${C.tiers[0].name}, all clubs`]] : []).concat(L.divs.map((d, k) => [k, `${d.name}${C.tiers.length > 1 ? `, level ${d.t + 1}` : ''}`]));
-  const sel = `<label for="ldiv-select">Table</label><select id="ldiv-select" data-country="${code}">${opts.map(([k, n]) => `<option value="${k}" ${(k === -1 ? div.g === -1 : L.divs[k] === div) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  const annualTiers = C.tiers.map((tr, t) => tr.apcl ? t : -1).filter(t => t >= 0);
+  let div;
+  if (C.mls && (i === -1 || i === undefined)) div = overallDiv(L);
+  else if (i <= -10) div = annualDiv(L, -10 - i);
+  else div = L.divs[i || 0] || L.divs[0];
+  const opts = (C.mls ? [[-1, `${C.tiers[0].name}, all clubs`]] : [])
+    .concat(annualTiers.map(t => [-10 - t, `${C.tiers[t].name}, overall table${C.tiers.length > 1 ? `, level ${t + 1}` : ''}`]))
+    .concat(L.divs.map((d, k) => [k, `${d.name}${C.tiers.length > 1 ? `, level ${d.t + 1}` : ''}`]));
+  const isSel = k => k === -1 ? div.g === -1 : k <= -10 ? (div.annual && div.t === -10 - k) : L.divs[k] === div;
+  const sel = `<label for="ldiv-select">Table</label><select id="ldiv-select" data-country="${code}">${opts.map(([k, n]) => `<option value="${k}" ${isSel(k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const rows = liteTable(L, div);
   const tableHtml = `<table>
     <caption>${esc(div.name)} table, ${esc(L.label)}</caption>
@@ -43,7 +50,12 @@ export function liteTablesView(code, i) {
     const day = played[played.length - 1][0];
     latest = `<h3>Latest results, ${formatDate(day)}</h3><ul>${played.filter(f => f[0] === day).map(f => `<li>${esc(liteName(L, f[1]))} ${f[3]}, ${esc(liteName(L, f[2]))} ${f[4]}</li>`).join('')}</ul>`;
   } else if (allFx.length) latest = `<p>The season starts on ${formatDate(allFx[0][0])}.</p>`;
-  const kos = L.ko.filter(K => K.t === div.t && (!K.key.startsWith('out') || K.key === `out${div.t}-${div.g}`) && (!C.mls || div.g === -1));
+  const kos = L.ko.filter(K => K.t === div.t && (!K.key.startsWith('out') || K.key === `out${div.t}-${div.g}`) && (!C.mls || div.g === -1) && (K.kind !== 'apcl' || div.annual || K.phase === div.phase));
+  let avgHtml = '';
+  if (div.annual && C.tiers[div.t].apcl.rel) {
+    const av = averages(L, div.t), low = av.slice(-5).reverse();
+    avgHtml = `<h3>Lowest points averages (${C.tiers[div.t].apcl.rel.years} seasons)</h3><ul>${low.map(x => `<li>${esc(liteName(L, x.id))}: ${x.avg.toFixed(3)} (${x.pts} points from ${x.games} games)</li>`).join('')}</ul>`;
+  }
   const koHtml = kos.map(K => {
     let h = `<h3>${esc(K.label)}</h3>`;
     if (K.log.length) h += `<ul>${K.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
@@ -58,7 +70,7 @@ export function liteTablesView(code, i) {
   const hist = L.history.length ? `<h3>Past champions</h3><ul>${L.history.slice().reverse().slice(0, 10).map(h => `<li>${esc(h.s)}: ${lbtn(L, h.champ)}${h.cup ? `; cup: ${lbtn(L, h.cup)}` : ''}</li>`).join('')}</ul>` : '';
   return `<h2>Tables</h2>${countrySelect(code)}${sel}
   <p>${esc(C.name)} is simulated at results level: real league rules, but matches are played from each club's overall strength rather than full squads.</p>
-  ${tableHtml}${liteRules(L, div)}${rosterRules(L)}${koHtml}${latest}${cupHtml}${hist}`;
+  ${tableHtml}${liteRules(L, div)}${avgHtml}${rosterRules(L)}${koHtml}${latest}${cupHtml}${hist}`;
 }
 
 export function liteClubView(arg) {

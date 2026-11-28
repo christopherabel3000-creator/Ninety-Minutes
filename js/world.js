@@ -8,6 +8,8 @@ import { setupManagers, setAllObjectives } from './manager.js';
 import { setupClubs } from './club.js';
 import { startSeason, tierStrengths } from './season.js';
 import { createLite } from './lite.js';
+import { COUNTRIES } from './data/countries.js';
+const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
 export const SAVE_VERSION = 9;
 export const COUNTRY = ENGLAND;
@@ -144,6 +146,12 @@ export function migrate(world) {
     createLite(world);
     world.rng = rngState();
     world.version = 9;
+  }
+  if (world.version === SAVE_VERSION && world.lite && COUNTRY_CODES.some(c => !world.lite.c[c])) {
+    // Countries added since the save was made join the world.
+    seedRng(world.rng);
+    createLite(world);
+    world.rng = rngState();
   }
   return world.version === SAVE_VERSION;
 }

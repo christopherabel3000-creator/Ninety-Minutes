@@ -312,3 +312,22 @@ Simplifications: Italy's level 3 play-off goes straight to an eight-club nationa
 | Ukraine | 16, 16 | 15th and 16th down; 13th and 14th v level 2's 4th and 3rd. |
 
 Simplifications in batch 2: the Czech 7th–10th stage is played as a mini-league rather than a knockout; Sweden's cup ends with the league season rather than the following May; Romania's level 2 has 20 clubs and no split; play-offs for European places wait for Milestone 8.
+
+### Countries in batch 3
+| Country | Levels | Notable rules modelled |
+|---|---|---|
+| Mexico | 18, closed | Apertura and Clausura, 17 games each with venues swapped; top 8 into two-legged quarter-finals and semi-finals (better-placed club through if level) and a two-legged final. No promotion or relegation from 2026-27. |
+| Argentina | 30, 2 x 18 | 2027 format from the start: Apertura and Clausura of 15 games each (everyone once over the year plus a rivals' round); top 16 of each into single-match play-offs (better-placed club at home, neutral semi-finals and final, penalties without extra time until the final); the overall table crowns the league champion. Two down: bottom of the overall table and lowest three-season points average. Level 2 simplified: zone winners promoted. |
+| Brazil | 20, 20, 20 | Calendar year. Bottom four down from levels 1 and 2; level 2 two up automatically plus 3rd v 6th and 4th v 5th over two legs. Level 3 simplified to a double round robin (four up, two down). Tie-breaker: wins. |
+| Russia | 16, 18 | 15th and 16th down; 13th and 14th v level 2's 4th and 3rd. |
+| Israel | 14, 16 | Top six home and away and bottom eight once each after 26 games; level 2 splits into eights after 30. |
+| Cyprus | 14, 16 | Top six home and away, bottom eight once each; three down. |
+| Hungary | 12, 16 | Twelve clubs meet three times; two down. |
+| Slovakia | 12, 16 | Split into sixes after 22 games; 12th down, 11th v level 2's 2nd. |
+| Slovenia | 10, 16 | Ten clubs meet four times; 10th down, 9th v level 2's 2nd. |
+| Bulgaria | 14, 16 | Level 1 down to 14 clubs from 2026-27. Provisional: groups 1–4, 5–8 and 9–14 after 26 games; 14th down, 13th v level 2's 2nd in one match. |
+| Republic of Ireland | 10, 10 | Calendar year; four rounds; 10th down; 9th v the winner of the level 2 play-off (2nd–5th). No relegation from level 2. |
+| Northern Ireland | 12, 12 | Split into sixes after 33 games; 12th down, 11th v level 2's 2nd. |
+| Wales | 12 | Split into sixes after 22 games, home and away; two down to the feeder pool. |
+| Finland | 12, 10 | Calendar year; split into sixes after 22 games; 12th down, 11th v level 2's 2nd. |
+| Iceland | 12, 12 | Calendar year; split into sixes after 22 games, once each; two down; level 2 champions up plus a play-off. |
