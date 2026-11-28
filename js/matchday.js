@@ -1,4 +1,5 @@
 // Match day: team selection, the live match, and the full-time report.
+import { liteUserMatch } from './abroad.js';
 import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
@@ -28,6 +29,8 @@ export function userMatchOn(day) {
   if (cm) return cm;
   const xm = userContMatch(world, day, id);
   if (xm) return xm;
+  const am = liteUserMatch(world, day);
+  if (am) return am;
   const div = divisionOf(world, id);
   if (!div) return null;
   const tier = COUNTRY.tiers[div.t];

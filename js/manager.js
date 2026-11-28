@@ -76,7 +76,7 @@ export function newManager(world, name) {
 // The jobs offered when a new career starts: the less glamorous end of the lowest level.
 export function startingOffers(world) {
   const low = COUNTRY.tiers.length - 1;
-  const clubs = Object.values(world.clubs).filter(c => c.tier === low).sort((a, b) => a.rep - b.rep);
+  const clubs = Object.values(world.clubs).filter(c => c.tier === low && !c.abroad).sort((a, b) => a.rep - b.rep);
   return shuffle(clubs.slice(0, 14)).slice(0, 4).map(c => c.id);
 }
 
@@ -98,6 +98,7 @@ export function takeJob(world, clubId, salary, years) {
   m.hist.push({ club: clubId, name: club.name, from: world.date, to: null, w: 0, d: 0, l: 0, honours: [] });
   club.board = { conf: 60, obj: null, objPos: 0 };
   setObjective(world, club);
+  if (club.abroad && abroadHooks.objective) abroadHooks.objective(world, club);
   world.followed = clubId;
   world.user = null; // pick a new team selection
   world.news.unshift({ d: world.date, text: `${m.name} has been appointed manager of ${club.name} on a ${years}-year contract worth ${money(salary)} a week.` });
@@ -130,9 +131,12 @@ function openVacancy(world, club) {
 
 // ---------- Boards ----------
 
+// Set by abroad.js (it imports this module, so the link is made at run time).
+export const abroadHooks = { objective: null };
+
 export function setObjective(world, club) {
   const tier = COUNTRY.tiers[club.tier];
-  if (!tier) return;
+  if (!tier || club.abroad) return; // clubs abroad get theirs from their own league (abroad.js)
   const rivals = Object.values(world.clubs).filter(c => c.tier === club.tier && c.slot === club.slot).sort((a, b) => b.rep - a.rep);
   const n = rivals.length, rank = rivals.findIndex(c => c.id === club.id) + 1;
   let obj, pos;

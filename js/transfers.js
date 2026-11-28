@@ -428,7 +428,7 @@ function aiLoans(world, club) {
   const spare = ranked.slice(16).filter(p => p.age <= 22 && !p.inj);
   for (const p of spare.slice(0, 1)) {
     // Find a club a level or two lower that would play him.
-    const targets = Object.values(world.clubs).filter(c => c.id !== club.id && c.tier >= club.tier + 1 && c.tier <= club.tier + 3 && c.tier < COUNTRY.tiers.length && c.id !== world.followed);
+    const targets = Object.values(world.clubs).filter(c => c.id !== club.id && !c.abroad && c.tier >= club.tier + 1 && c.tier <= club.tier + 3 && c.tier < COUNTRY.tiers.length && c.id !== world.followed);
     const c = targets.find(t => p.ovr >= t.rep - 3 && canRegister(world, t, p, true).ok);
     if (c) completeLoan(world, p, c, 50 + Math.round(rand() * 2) * 25, loanEndDay(world));
   }
@@ -445,7 +445,7 @@ export function marketWeek(world) {
   const w = windowFor(world);
   const d = new Date(world.date * 86400000);
   const month = d.getUTCMonth() + 1;
-  const clubs = shuffle(Object.values(world.clubs).filter(c => c.fin));
+  const clubs = shuffle(Object.values(world.clubs).filter(c => c.fin && !c.abroad));
   for (const club of clubs) {
     if (club.id === world.followed) continue;
     if (w && chance(w.kind === 'summer' ? 0.55 : 0.3)) aiTry(world, club, 'window');
@@ -478,7 +478,7 @@ export function marketWeek(world) {
 }
 
 function offerFor(world, p, type) {
-  const clubs = Object.values(world.clubs).filter(c => c.id !== world.followed && c.fin && c.tier < COUNTRY.tiers.length);
+  const clubs = Object.values(world.clubs).filter(c => c.id !== world.followed && c.fin && !c.abroad && c.tier < COUNTRY.tiers.length);
   const fits = clubs.filter(c => (type === 'loan' ? p.ovr >= c.rep - 4 && c.tier >= world.clubs[world.followed].tier : p.ovr >= c.rep - 3) && canRegister(world, c, p, type === 'loan').ok);
   const c = pick(fits.length ? fits : clubs);
   if (!c) return;

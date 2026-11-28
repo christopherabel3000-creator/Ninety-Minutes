@@ -73,7 +73,7 @@ export function setupClubs(world) {
   topUpStaffPool(world);
 }
 
-function setupClub(world, c) {
+export function setupClub(world, c) {
   const t = LV(c.tier), s = sizeF(c);
   const demand = CROWD[t] * (0.55 + s * 1.1);
   c.stadium = { cap: Math.round(Math.max(1500, demand * (1.1 + rand() * 0.35)) / 100) * 100 };

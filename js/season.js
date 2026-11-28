@@ -9,7 +9,8 @@ import { managerWeek, boardAfterMatch, managerSeasonEnd, managerSummer } from '.
 import { dist } from './geo.js';
 import { playFast } from './match.js';
 import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
-import { liteAdvance } from './lite.js';
+import { liteAdvance, liteStep, liteTable } from './lite.js';
+import { attach as attachAbroad, nextLiteUserDay, liteMatchDay } from './abroad.js';
 import { contAdvance, playContDay, nextContDay, nextClubContDay, englishContDates, dropGuests } from './continental.js';
 import { clearContClashes } from './cups.js';
 import { intlAdvance, intlBlankDays } from './national.js';
@@ -292,9 +293,12 @@ export function nextEventDay(world) {
     const base = world.date < open ? open : world.startDay;
     // Our club's continental matches in the summer (the club world cup) are days of their own.
     const cd = nextClubContDay(world, world.followed);
-    return cd !== null && cd < base ? cd : base;
+    const lu = nextLiteUserDay(world);
+    return Math.min(base, cd ?? Infinity, lu ?? Infinity);
   }
-  const best = pendingDay(world);
+  // A club abroad: its own league's match days, and its continental days, are events too.
+  const ab = world.clubs[world.followed] && world.clubs[world.followed].abroad;
+  const best = Math.min(pendingDay(world), ab ? (nextLiteUserDay(world) ?? Infinity) : Infinity, ab ? (nextClubContDay(world, world.followed) ?? Infinity) : Infinity);
   return best === Infinity ? Math.max(world.endDay, world.date) : best;
 }
 
@@ -319,11 +323,21 @@ export function positionsMap(world) {
     const rows = table(world, div);
     rows.forEach(r => { out[r.id] = { pos: r.pos, n: rows.length, played: r.p }; });
   }
+  // Clubs in countries run in full detail: their league tables.
+  for (const code of Object.keys(world.full || {})) {
+    const L = world.lite.c[code];
+    for (const d of L.divs) {
+      if (d.annual) continue;
+      const rows = liteTable(L, d);
+      rows.forEach(r => { if (!out[r.id]) out[r.id] = { pos: r.pos, n: rows.length, played: r.p }; });
+    }
+  }
   return out;
 }
 
 // Time passes up to `day`: recovery, injuries healing, and a week of training for every week gone by.
 export function prepareDay(world, day) {
+  if (world.full) attachAbroad(world);
   if (day <= world.date) return;
   dropGuests(world);
   passDays(world, day - world.date);
@@ -349,6 +363,7 @@ export function advanceDay(world, override = null) {
     if (day < world.startDay) {
       if (day === dayNumber(world.season, 6, 15)) report.windowOpened = true;
       playContDay(world, day, override, report);
+      liteMatchDay(world, day, override, liteStep);
       return report;
     }
     summerDay(world);
@@ -386,6 +401,7 @@ export function advanceDay(world, override = null) {
   }
   playCupsDay(world, day, override, report);
   playContDay(world, day, override, report);
+  liteMatchDay(world, day, override, liteStep);
   if (day >= world.endDay && pendingDay(world) === Infinity) {
     endSeason(world, report);
     report.seasonEnded = true;
@@ -448,8 +464,8 @@ export function endSeason(world, report) {
   // Feeder exchange below the lowest modelled tier.
   const lowest = C.tiers.length - 1;
   const lowTier = C.tiers[lowest];
-  const droppedToFeeder = Object.values(world.clubs).filter(c => c.tier === lowest + 1 && !world.feeder.includes(c.id));
-  const remaining = Object.values(world.clubs).filter(c => c.tier === lowest);
+  const droppedToFeeder = Object.values(world.clubs).filter(c => c.tier === lowest + 1 && !c.abroad && !world.feeder.includes(c.id));
+  const remaining = Object.values(world.clubs).filter(c => c.tier === lowest && !c.abroad);
   const need = tierClubCount(lowTier) - remaining.length;
   const pool = world.feeder.map(id => world.clubs[id]);
   const chosen = new Set();
@@ -486,7 +502,7 @@ export function endSeason(world, report) {
 
   // Re-draw divisions for every tier.
   C.tiers.forEach((tier, t) => {
-    placeTier(world, t, Object.values(world.clubs).filter(c => c.tier === t));
+    placeTier(world, t, Object.values(world.clubs).filter(c => c.tier === t && !c.abroad));
   });
 
   offseasonSquads(world, new Set(moves.up), new Set(moves.down));

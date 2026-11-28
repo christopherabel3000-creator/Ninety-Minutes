@@ -97,7 +97,7 @@ function clubsAt(world, code, level, group) {
   if (code === COUNTRY.code) {
     let list;
     if (level === 'feeder') list = (world.feeder || []).map(id => world.clubs[id]);
-    else list = Object.values(world.clubs).filter(c => c.tier === level - 1);
+    else list = Object.values(world.clubs).filter(c => c.tier === level - 1 && !c.abroad);
     return list.filter(Boolean).sort((a, b) => (b.rep ?? b.str) - (a.rep ?? a.str) || b.str - a.str);
   }
   const L = world.lite && world.lite.c[code];

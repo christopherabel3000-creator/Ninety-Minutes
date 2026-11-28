@@ -4,7 +4,7 @@ A screen-reader-first, single-player football (soccer) management career game. S
 
 See [DESIGN.md](DESIGN.md) for the full design.
 
-## Status: Milestone 8 (continental and international football)
+## Status (managing abroad, stage 1: start a career in any country): Milestone 8 (continental and international football)
 
 - England levels 1 to 5 (down to the top non-league division), using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers.
 - 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.

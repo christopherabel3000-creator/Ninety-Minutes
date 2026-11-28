@@ -7,6 +7,10 @@ import { dayNumber, seasonLabel } from './world.js';
 import { tieLeg, applyLeg, tieText, roundNames } from './ko.js';
 
 export const CFG = Object.fromEntries(COUNTRIES.map(c => [c.code, c]));
+// Hooks for a country run in full detail (see abroad.js): held(L, h, a, day) keeps our club's match back until it
+// is played on the match day screen; play(L, h, a, neutral, ko) plays a match from full squads; seasonStart and
+// seasonEnd(world, L) keep the full clubs in step with the league.
+export const liteHooks = { held: null, play: null, seasonStart: null, seasonEnd: null };
 const D = 0, H = 1, A = 2, HG = 3, AG = 4;
 const wd = day => new Date(day * 86400000).getUTCDay();
 const onOrAfter = (day, w) => { while (wd(day) !== w) day++; return day; };
@@ -217,6 +221,7 @@ function newSeason(world, L, y) {
     divs.forEach(d => d.fx.sort((p, q) => p[D] - q[D]));
   });
   L.cups = (C.cups || []).map(cu => makeCup(L, C, cu, cal, y));
+  if (liteHooks.seasonStart) liteHooks.seasonStart(world, L);
 }
 
 // Short tournaments (Apertura and Clausura): two separate league phases in one season, each with its own
@@ -278,6 +283,7 @@ export function averages(L, t) {
 const pois = l => poisson(Math.max(0.05, l));
 
 function sim(L, host, away, neutral, ko) {
+  if (liteHooks.play) { const r = liteHooks.play(L, host, away, neutral, ko); if (r) return r; }
   const a = L.clubs[host], b = L.clubs[away];
   const d = a.str - b.str + normal() * 1.6;
   const k = 0.07;
@@ -385,12 +391,14 @@ export function liteAdvance(world, day) {
   for (const L of Object.values(world.lite.c)) liteStep(world, L, day);
 }
 
-function liteStep(world, L, day) {
+export function liteStep(world, L, day) {
   const C = CFG[L.code];
   for (let guard = 0, progress = true; progress && guard < 400; guard++) {
     progress = false;
     for (const div of L.divs) {
       while (div.ptr < div.fx.length && div.fx[div.ptr][D] <= day) {
+        const f0 = div.fx[div.ptr];
+        if (liteHooks.held && liteHooks.held(L, f0[H], f0[A], f0[D])) break;
         const f = div.fx[div.ptr++];
         const r = sim(L, f[H], f[A], false, null);
         f[HG] = r.hg; f[AG] = r.ag;
@@ -699,6 +707,7 @@ function stepKO(L, K, day) {
   if (K.tpl === 'quads' && !K.gdone) {
     for (const f of K.gfx) {
       if (f[HG] >= 0 || f[D] > day) continue;
+      if (liteHooks.held && liteHooks.held(L, f[H], f[A], f[D])) continue;
       const r = sim(L, f[H], f[A], false, null);
       f[HG] = r.hg; f[AG] = r.ag; prog = true;
     }
@@ -723,6 +732,7 @@ function stepKO(L, K, day) {
   }
   let R = K.rounds[K.r];
   while (!K.done && !K.wait && R && R.days[K.leg] !== undefined && R.days[K.leg] <= day) {
+    if (liteHooks.held && R.ties.some(t => liteHooks.held(L, t.h, t.a, R.days[K.leg]))) break;
     const rule = roundRule(K);
     for (const t of R.ties) {
       const lg = tieLeg(t, K.leg, rule);
@@ -847,6 +857,7 @@ function stepCup(L, cup, day) {
   let prog = false;
   let R = cup.rounds[cup.r];
   while (!cup.done && R.days[cup.leg] <= day) {
+    if (liteHooks.held && R.ties.some(t => liteHooks.held(L, t.h, t.a, R.days[cup.leg]))) break;
     for (const t of R.ties) {
       const lg = tieLeg(t, cup.leg, {});
       if (lg) applyLeg(t, cup.leg, {}, lg, sim(L, lg.host, lg.away, lg.neutral, lg.ko));
@@ -987,6 +998,7 @@ function finishSeason(world, L) {
     if (!C.tiers[c.t] || !C.tiers[c.t].closed) c.gset = false;
   }
   if (L.history.length > 60) L.history.shift();
+  if (liteHooks.seasonEnd) liteHooks.seasonEnd(world, L);
   newSeason(world, L, L.season + 1);
 }
 

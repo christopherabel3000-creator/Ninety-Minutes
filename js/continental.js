@@ -81,6 +81,14 @@ export function contClub(world, key) {
 export const clubName = (world, key) => contClub(world, key).name;
 const strOf = (world, key) => contClub(world, key).str;
 export const isEnglish = key => key.startsWith('ENG:');
+// A club with a full squad in world.clubs: England's, or a club in a country run in full detail.
+export function isFullKey(world, key) {
+  if (isEnglish(key)) return true;
+  const [code, id] = parseKey(key), c = world.clubs[id];
+  return !!(world.full && world.full[code] && c && c.abroad === code);
+}
+// A club's continental key from its id.
+export function keyOfClub(world, id) { const c = world.clubs[id]; return ckey(c && c.abroad ? c.abroad : 'ENG', id); }
 
 // A country's top-flight clubs, best first, from the last finished season (strength order before any
 // season has finished), and its cup winner.
@@ -1279,7 +1287,7 @@ function cwcNext(world, comp) {
 // The next day the user's club has a continental match (for the off-season, when only those are events).
 export function nextClubContDay(world, clubId) {
   if (!world.cont || !clubId) return null;
-  const me = ckey('ENG', clubId);
+  const me = keyOfClub(world, clubId);
   let best = null;
   for (const comp of world.cont.comps) {
     if (comp.done) continue;
@@ -1365,9 +1373,9 @@ function playOne(world, comp, m, override) {
   const ov = override && override.h === m.hId && override.a === m.aId ? override.result : null;
   let res;
   if (ov) res = ov;
-  else if (isEnglish(m.h) && isEnglish(m.a)) res = playFast(world, parseKey(m.h)[1], parseKey(m.a)[1], { tier: COUNTRY.tiers[0], neutral: m.neutral, knockout: m.ko });
+  else if (isFullKey(world, m.h) && isFullKey(world, m.a)) res = playFast(world, parseKey(m.h)[1], parseKey(m.a)[1], { tier: COUNTRY.tiers[0], neutral: m.neutral, knockout: m.ko });
   else res = simStr(strOf(world, m.h), strOf(world, m.a), m.neutral, m.ko);
-  if (ov || (isEnglish(m.h) && isEnglish(m.a))) {
+  if (ov || (isFullKey(world, m.h) && isFullKey(world, m.a))) {
     const hId = m.hId, aId = m.aId;
     if (world.clubs[hId] && world.clubs[aId]) afterMatch(world, res, hId, aId, 0, true);
   }
@@ -1383,7 +1391,7 @@ function playOne(world, comp, m, override) {
 
 // The user's club's match id for a key (a guest id for a foreign club, while it is loaded).
 function matchIds(world, m) {
-  const id = k => isEnglish(k) ? parseKey(k)[1] : (world.cont.guests[k] ? world.cont.guests[k].id : -1);
+  const id = k => isFullKey(world, k) ? parseKey(k)[1] : (world.cont.guests[k] ? world.cont.guests[k].id : -1);
   return { ...m, hId: id(m.h), aId: id(m.a) };
 }
 
@@ -1452,14 +1460,14 @@ function prune(world) {
 
 export function userContMatch(world, day, clubId) {
   if (!world.cont) return null;
-  const me = ckey('ENG', clubId);
+  const me = keyOfClub(world, clubId);
   for (const comp of world.cont.comps) {
     if (comp.done) continue;
     const m = matchesOn(comp, day).find(x => x.h === me || x.a === me);
     if (!m) continue;
     const opp = m.h === me ? m.a : m.h;
-    if (!isEnglish(opp)) loadGuest(world, opp);
-    const id = k => isEnglish(k) ? parseKey(k)[1] : world.cont.guests[k].id;
+    if (!isFullKey(world, opp)) loadGuest(world, opp);
+    const id = k => isFullKey(world, k) ? parseKey(k)[1] : world.cont.guests[k].id;
     const st = comp.stages[comp.stages.length - 1];
     let label = `${compName(comp.key)}, ${st.type === 'ko' ? m.round.name.toLowerCase() : st.name.toLowerCase()}`;
     if (st.type === 'ko' && m.tie && m.tie.legs === 2) label += m.round.leg ? ', second leg' : ', first leg';
@@ -1471,7 +1479,7 @@ export function userContMatch(world, day, clubId) {
 // Every continental fixture of an English club this season, for its fixture list.
 export function contFixtures(world, clubId) {
   if (!world.cont) return [];
-  const me = ckey('ENG', clubId), out = [];
+  const me = keyOfClub(world, clubId), out = [];
   for (const comp of world.cont.comps) {
     for (const st of comp.stages) {
       if (st.type === 'ko') for (const R of st.rounds) for (const t of R.ties) {
@@ -1562,11 +1570,14 @@ export function englishInEurope(world, season) {
 export function contView(world) { return world.cont; }
 
 // Where each English club stands in this season's European competitions, one line each.
-export function englishStatus(world) {
+export function englishStatus(world, code = 'ENG') {
   if (!world.cont) return [];
-  const y = Math.max(-1, ...world.cont.comps.filter(c => c.conf === 'UEFA' && c.key !== 'usc').map(c => c.y));
-  const comps = ['ucl', 'uel', 'uecl'].map(k => world.cont.comps.find(c => c.id === `${k}-${y}`)).filter(Boolean);
-  const keys = [...new Set(comps.flatMap(c => Object.keys(c.entered)).filter(isEnglish))];
+  const conf = code === 'ENG' ? 'UEFA' : confOf(code);
+  const mineKey = k => parseKey(k)[0] === code;
+  const mainComps = { UEFA: ['ucl', 'uel', 'uecl'], CONMEBOL: ['lib', 'sud'], CONCACAF: ['ccc', 'lgc', 'cac', 'cbc'], AFC: ['acle', 'acl2'], CAF: ['cafcl', 'cafcc'] }[conf] || [];
+  const y = Math.max(-1, ...world.cont.comps.filter(c => c.conf === conf && mainComps.includes(c.key)).map(c => c.y));
+  const comps = mainComps.map(k => world.cont.comps.find(c => c.id === `${k}-${y}`)).filter(Boolean);
+  const keys = [...new Set(comps.flatMap(c => Object.keys(c.entered)).filter(mineKey))];
   return keys.map(k => {
     const name = clubName(world, k);
     // The last competition the club is in (a club that dropped down is in two).

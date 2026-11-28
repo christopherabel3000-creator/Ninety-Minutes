@@ -5,6 +5,7 @@ import {
   BADGES, BADGE_ORDER, LANGUAGES, LESSON_COST, badgeOk, badgeNeedText, repWord, confWord, levelRep, salaryFor,
   newManager, takeJob, leaveJob, acceptMgrOffer, startBadge, startLanguage, startingOffers,
 } from './manager.js';
+import { CFG } from './lite.js';
 
 let X = null;
 export function initCareerUI(ctx) { X = ctx; }
@@ -13,16 +14,22 @@ const esc = s => X.esc(s);
 const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
 
 function clubLine(c) {
+  if (c.abroad) { const L = W().lite.c[c.abroad]; return `${esc(c.name)}, ${esc(CFG[c.abroad].tiers[c.lt].name)}, level ${c.lt + 1} in ${esc(CFG[c.abroad].name)}`; void L; }
   const t = COUNTRY.tiers[c.tier];
   return `${esc(c.name)}, ${t ? `${esc(divisionName(c.tier, c.slot))}, level ${t.level}` : 'feeder leagues'}`;
 }
 
-export function newCareerView(offers) {
+export function newCareerView(arg) {
   const world = W();
+  const offers = Array.isArray(arg) ? arg : arg.offers, code = Array.isArray(arg) ? 'ENG' : arg.code;
+  const countries = Object.values(CFG).filter(c => world.lite.c[c.code]).sort((a, b) => a.name.localeCompare(b.name));
+  const name = X.pendingName || '';
   return `<h2>Start your career</h2>
   <p>You are 36, hold the UEFA A Licence, and nobody has heard of you yet. Four clubs at the lowest level want to talk.</p>
   <label for="mgr-name">Your name</label>
-  <input id="mgr-name" type="text" autocomplete="name" value="">
+  <input id="mgr-name" type="text" autocomplete="name" value="${esc(name)}">
+  <label for="start-country">Country to start in</label>
+  <select id="start-country"><option value="ENG"${code === 'ENG' ? ' selected' : ''}>England</option>${countries.map(c => `<option value="${c.code}"${c.code === code ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
   <h3>Job offers</h3>
   <ul class="plain">${offers.map(id => {
     const c = world.clubs[id];
