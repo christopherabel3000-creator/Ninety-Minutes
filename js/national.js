@@ -20,7 +20,7 @@ import { makeInjury } from './squad.js';
 
 export const NAT_COMP_DEFAULTS = {
   wc: 'World Championship', wcq: 'World Championship qualifying', euro: 'European Championship', euroq: 'European Championship qualifying',
-  nl: 'European Nations League', copa: 'South American Championship', gold: 'North American Nations Cup',
+  nl: 'European Nations League', cnl: 'North American Nations League', copa: 'South American Championship', gold: 'North American Nations Cup',
   afcon: 'African Nations Cup', afconq: 'African Nations Cup qualifying', asian: 'Asian Nations Cup', friendly: 'Friendly',
 };
 export const NAT_COMP_NAMES = { ...NAT_COMP_DEFAULTS };
@@ -29,7 +29,8 @@ export const nationName = code => (NATION[code] ? NATION[code].name : code);
 
 // Nations whose players exist in the full-detail world.
 export const MODELLED = ['ENG', 'SCO', 'WAL', 'IRL'];
-const confNations = conf => NATIONS.filter(n => n.conf === conf && !BANNED_NATIONS.has(n.code)).map(n => n.code);
+const confNations = (conf, all = false) => NATIONS.filter(n => n.conf === conf && !BANNED_NATIONS.has(n.code) && (all || !n.nonFifa)).map(n => n.code);
+const FIFA_CODES = () => NATIONS.filter(n => !n.nonFifa && !BANNED_NATIONS.has(n.code)).map(n => n.code);
 
 // ---------- Ratings ----------
 
@@ -51,7 +52,7 @@ function natStr(world, code) {
   return s;
 }
 const byElo = (world, list) => list.slice().sort((a, b) => natElo(world, b) - natElo(world, a));
-export function natRanking(world) { return NATIONS.map(n => ({ code: n.code, elo: Math.round(natElo(world, n.code)), conf: n.conf })).sort((a, b) => b.elo - a.elo); }
+export function natRanking(world) { return NATIONS.filter(n => !n.nonFifa).map(n => ({ code: n.code, elo: Math.round(natElo(world, n.code)), conf: n.conf })).sort((a, b) => b.elo - a.elo); }
 
 function eloUpdate(world, h, a, res, neutral, k) {
   const Rh = natElo(world, h) + (neutral ? 0 : 80), Ra = natElo(world, a);
@@ -192,11 +193,13 @@ function schedule(y) {
   if (isEuro(y + 1)) at([2, 15], `euroq-${y + 1}`, w => euroQual(w, y + 1));
   if (isEuro(y)) at([4, 1], `euro-${y}`, w => euroFinals(w, y));
   if (isWC(y + 3)) { at([8, 15], `wcq-sa-${y + 3}`, w => wcqConmebol(w, y + 3)); at([8, 15], `wcq-as-${y + 3}`, w => wcqAfc(w, y + 3)); }
-  if (isWC(y + 2)) { at([2, 15], `wcq-na-${y + 2}`, w => wcqConcacaf(w, y + 2)); at([8, 15], `wcq-af-${y + 2}`, w => wcqCaf(w, y + 2)); at([8, 15], `wcq-oc-${y + 2}`, w => wcqOfc(w, y + 2)); }
+  if (isWC(y + 3)) at([8, 20], `wcq-na-${y + 3}`, w => wcqConcacaf(w, y + 3));
+  if (isWC(y + 2)) { at([8, 15], `wcq-af-${y + 2}`, w => wcqCaf(w, y + 2)); at([8, 15], `wcq-oc-${y + 2}`, w => wcqOfc(w, y + 2)); }
   if (isWC(y + 1)) at([2, 15], `wcq-eu-${y + 1}`, w => wcqUefa(w, y + 1));
   if (isWC(y)) { at([2, 15], `wcq-po-${y}`, w => wcqPlayoff(w, y)); at([4, 5], `wc-${y}`, w => wcFinals(w, y)); }
   if (isCopa(y)) at([4, 1], `copa-${y}`, w => copaFinals(w, y));
-  if (isGold(y)) at([4, 1], `gold-${y}`, w => goldFinals(w, y));
+  if (y % 2 === 0) at([8, 15], `cnl-${y}`, w => concacafNL(w, y));
+  if (isGold(y)) at([6, 8], `gold-${y}`, w => goldFinals(w, y));
   if (isAfcon(y + 1) && y + 1 !== 2028) at([8, 15], `afconq-${y + 1}`, w => afconQual(w, y + 1));
   if (y + 1 === 2028) at([8, 15], `afconq-2028`, w => afconQual(w, 2028));
   if (isAfcon(y)) at([4, 1], `afcon-${y}`, w => afconFinals(w, y));
@@ -311,7 +314,7 @@ function wcqAfc(world, W) {
 }
 function wcqConcacaf(world, W) {
   const teams = byElo(world, confNations('CONCACAF').filter(c => !(HOSTS[W] || []).includes(c))).slice(0, 30);
-  const days = [...wdays(W - 2, 'mar'), ...wdays(W - 2, 'sep').slice(0, 3)];
+  const days = [...wdays(W - 3, 'nov'), ...wdays(W - 2, 'mar'), wdays(W - 2, 'jun')[0]];
   const c = qualComp(world, 'wcq', 'na-', `${W}, North and Central America`, W, teams, 6, days, { conf: 'CONCACAF', double: false, stageName: 'Second round' });
   c.data.round = 2;
 }
@@ -432,7 +435,7 @@ function wcqPoNext(world, comp) {
 function wcFinals(world, W) {
   const q = world.intl.comps.filter(c => c.key === 'wcq' && c.y === W && c.data.qualified).flatMap(c => c.data.qualified);
   let teams = [...new Set([...(HOSTS[W] || []), ...q])];
-  if (teams.length < 48) teams.push(...byElo(world, NATIONS.map(n => n.code).filter(c => !BANNED_NATIONS.has(c) && !teams.includes(c))).slice(0, 48 - teams.length));
+  if (teams.length < 48) teams.push(...byElo(world, FIFA_CODES().filter(c => !teams.includes(c))).slice(0, 48 - teams.length));
   teams = teams.slice(0, 48);
   finalsComp(world, 'wc', String(W), W, teams, 12, [D(W, [6, 13]), D(W, [6, 18]), D(W, [6, 23])],
     [['Round of 32', D(W, [6, 28])], ['Round of 16', D(W, [7, 3])], ['Quarter-finals', D(W, [7, 8])], ['Semi-finals', D(W, [7, 13])], ['Final', D(W, [7, 19])]], 8);
@@ -446,7 +449,9 @@ function copaFinals(world, y) {
     [['Quarter-finals', D(y, [6, 27])], ['Semi-finals', D(y, [7, 2])], ['Final', D(y, [7, 6])]], 0);
 }
 function goldFinals(world, y) {
-  const teams = byElo(world, confNations('CONCACAF')).slice(0, 16);
+  const q = world.intl.comps.find(c => c.id === `cnl-A${y - 1}`);
+  let teams = q && q.data.qualified ? q.data.qualified.slice(0, 16) : byElo(world, confNations('CONCACAF', true)).slice(0, 16);
+  if (teams.length < 16) teams.push(...byElo(world, confNations('CONCACAF', true).filter(c => !teams.includes(c))).slice(0, 16 - teams.length));
   finalsComp(world, 'gold', String(y), y, teams, 4, [D(y, [6, 17]), D(y, [6, 21]), D(y, [6, 25])],
     [['Quarter-finals', D(y, [6, 29])], ['Semi-finals', D(y, [7, 3])], ['Final', D(y, [7, 7])]], 0);
 }
@@ -480,6 +485,122 @@ function asianFinals(world, y) {
     [['Round of 16', D(y, [1, 24])], ['Quarter-finals', D(y, [1, 29])], ['Semi-finals', D(y, [2, 1])], ['Final', D(y, [2, 5])]], 4);
 }
 
+// ---------- North and Central America: the Nations League ----------
+// League A: the four top-ranked teams go straight to the quarter-finals; the other twelve play two Swiss-style
+// groups of six (four matches each) in the September-October window, the top two of each joining the
+// quarter-finals (two legs, November). Finals in March: semi-finals, third-place match and final.
+// League B: four groups of four, home and away; League C: groups of three; both end in March finals.
+// It decides the next summer's North American Nations Cup: League A's quarter-finalists and the third and fourth
+// of its groups qualify, and the groups' fifth and sixth meet League B's group winners in one-off June prelims.
+// Promotion and relegation by group position (simplified: no play-ins).
+function concacafNL(world, y) {
+  const all = confNations('CONCACAF', true);
+  let L = world.intl.cnlLeagues;
+  if (L) L = L.map(l => l.filter(c => all.includes(c)));
+  else { const s = byElo(world, all); L = [s.slice(0, 16), s.slice(16, 32), s.slice(32)]; }
+  const label = `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
+  const sep = wdays(y, 'sep'), nov = wdays(y, 'nov');
+  // League A.
+  const A = newComp(world, 'cnl', `${label}, League A`, y, { sub: 'A' });
+  A.kind = 'cnlA';
+  const a = byElo(world, L[0]);
+  A.data.seeds = a.slice(0, 4);
+  const rest = a.slice(4);
+  const groups = potGroups(world, rest, sizesFor(rest.length, 2));
+  const fx = [];
+  groups.forEach((g, gi) => {
+    const rounds = circleRounds(shuffle(g.slice())).slice(0, 4);
+    rounds.forEach((r, ri) => r.forEach(([h, x]) => fx.push([sep[ri], h, x, -1, -1, gi])));
+  });
+  fx.sort((p, q) => p[0] - q[0]);
+  A.stages.push({ type: 'rr', name: 'Group stage', groups, names: ['Group A', 'Group B'], fx, done: false });
+  A.data.L = L;
+  // Leagues B and C.
+  const BC = newComp(world, 'cnl', `${label}, Leagues B and C`, y, { sub: 'BC' });
+  BC.kind = 'cnlBC';
+  const bg = potGroups(world, L[1], sizesFor(L[1].length, 4)), cg = potGroups(world, L[2], sizesFor(L[2].length, Math.max(1, Math.round(L[2].length / 3))));
+  const st = rrStage('Group stage', [...bg, ...cg], [...sep, ...nov], true, { names: [...bg.map((_, i) => `League B, group ${i + 1}`), ...cg.map((_, i) => `League C, group ${i + 1}`)] });
+  st.bGroups = bg.length;
+  BC.stages.push(st);
+}
+function circleRounds(list) {
+  const t = list.slice(); if (t.length % 2) t.push(null);
+  const n = t.length, out = [];
+  for (let r = 0; r < n - 1; r++) { const g = []; for (let i = 0; i < n / 2; i++) { const p = t[i], q = t[n - 1 - i]; if (p !== null && q !== null) g.push((i === 0 ? r % 2 : i % 2) ? [q, p] : [p, q]); } out.push(g); t.splice(1, 0, t.pop()); }
+  return out;
+}
+function cnlNext(world, comp) {
+  const st = comp.stages[comp.stages.length - 1];
+  const nm = c => nationName(c), y = comp.y;
+  const pair = (A, BC) => {
+    // Once both group stages are over: promotion and relegation, and League B's winners for the prelims.
+    if (!A || !BC || !A.data.groupsDone || !BC.data.groupsDone || world.intl.cnlSet === y) return;
+    world.intl.cnlSet = y;
+    const L = A.data.L.map(l => l.slice());
+    const down = A.data.bottoms, upB = BC.data.bWinners.slice(0, 2), downB = BC.data.bBottoms, upC = BC.data.cUp;
+    L[0] = [...L[0].filter(c => !down.includes(c)), ...upB];
+    L[1] = [...L[1].filter(c => !upB.includes(c) && !downB.includes(c)), ...down, ...upC];
+    L[2] = [...L[2].filter(c => !upC.includes(c)), ...downB];
+    world.intl.cnlLeagues = L;
+    A.data.prelimPool = [...A.data.fifthSixth, ...BC.data.bWinners];
+  };
+  const other = id => world.intl.comps.find(c => c.id === id);
+  if (comp.kind === 'cnlA') {
+    if (st.type === 'rr') {
+      const tables = tablesOf(st);
+      tables.forEach((rows, gi) => comp.log.push(`${st.names[gi]}: ${rows.map(r => `${nm(r.key)} ${r.pts}`).join(', ')}`));
+      const top = tables.map(t => [t[0].key, t[1].key]);
+      comp.data.direct = [...comp.data.seeds, ...top.flat(), ...tables.flatMap(t => [t[2], t[3]].filter(Boolean).map(r => r.key))];
+      comp.data.fifthSixth = tables.flatMap(t => [t[4], t[5]].filter(Boolean).map(r => r.key));
+      comp.data.bottoms = tables.map(t => t[t.length - 1].key);
+      comp.data.groupsDone = true;
+      const s = comp.data.seeds, nov = wdays(y, 'nov');
+      comp.stages.push(koStage('Knockout rounds', koRound('Quarter-finals', [[s[0], top[1][1]], [s[1], top[0][1]], [s[2], top[1][0]], [s[3], top[0][0]]].filter(p => p[0] && p[1]), nov)));
+      pair(comp, other(`cnl-BC${y}`));
+      return;
+    }
+    const R = st.rounds[st.rounds.length - 1];
+    R.ties.forEach(t => comp.log.push(`${R.name}: ${tieSummary(nm, t)}`));
+    const w = R.ties.map(t => t.winner);
+    if (R.name === 'Quarter-finals') { st.rounds.push(koRound('Semi-finals', [[w[0], w[1]], [w[2], w[3]]], [D(y + 1, [3, 25])], { neutral: true })); return; }
+    if (R.name === 'Semi-finals') { comp.data.sf = R.ties.map(t => [t.winner, t.loser]); st.rounds.push(koRound('Third-place match', [[R.ties[0].loser, R.ties[1].loser]], [D(y + 1, [3, 28])], { neutral: true })); return; }
+    if (R.name === 'Third-place match') { st.rounds.push(koRound('Final', [[comp.data.sf[0][0], comp.data.sf[1][0]]], [D(y + 1, [3, 31])], { neutral: true })); return; }
+    if (R.name === 'Final') {
+      world.intl.hist.push({ d: world.date, id: comp.id, key: 'cnl', label: comp.label, winner: R.ties[0].winner, runnerUp: R.ties[0].loser, final: tieSummary(nm, R.ties[0]) });
+      comp.winner = R.ties[0].winner; comp.runnerUp = R.ties[0].loser;
+      const pool = byElo(world, comp.data.prelimPool || comp.data.fifthSixth);
+      if (pool.length >= 2) { st.rounds.push(koRound('Nations Cup prelims', seededPairs(pool), [wdays(y + 1, 'jun')[0]])); return; }
+    }
+    const prelim = R.name === 'Nations Cup prelims' ? R.ties.map(t => t.winner) : [];
+    comp.data.qualified = [...comp.data.direct, ...prelim].slice(0, 16);
+    comp.done = true; st.done = true;
+    releaseSquads(world, comp);
+    return;
+  }
+  // Leagues B and C.
+  if (st.type === 'rr') {
+    const tables = tablesOf(st);
+    tables.forEach((rows, gi) => comp.log.push(`${st.names[gi]}: ${rows.map(r => `${nm(r.key)} ${r.pts}`).join(', ')}`));
+    const B = tables.slice(0, st.bGroups), C = tables.slice(st.bGroups);
+    comp.data.bWinners = rankRows(B.map(t => t[0])).map(r => r.key);
+    comp.data.bBottoms = B.map(t => t[t.length - 1].key);
+    const cw = rankRows(C.map(t => t[0])).map(r => r.key), cr = rankRows(C.map(t => t[1]).filter(Boolean)).map(r => r.key);
+    comp.data.cUp = [...cw, ...cr].slice(0, comp.data.bBottoms.length);
+    comp.data.groupsDone = true;
+    pair(other(`cnl-A${y}`), comp);
+    const bf = comp.data.bWinners, cf = [...cw, ...cr].slice(0, 4);
+    const sfs = [[bf[0], bf[3]], [bf[1], bf[2]], [cf[0], cf[3]], [cf[1], cf[2]]].filter(p => p[0] && p[1]);
+    comp.stages.push(koStage('Finals', koRound('Semi-finals', sfs, [D(y + 1, [3, 25])], { neutral: true })));
+    return;
+  }
+  const R = st.rounds[st.rounds.length - 1];
+  R.ties.forEach(t => comp.log.push(`${R.name}: ${tieSummary(nm, t)}`));
+  if (R.name === 'Semi-finals') { const w = R.ties.map(t => t.winner); st.rounds.push(koRound('Finals', [[w[0], w[1]], [w[2], w[3]]].filter(p => p[0] && p[1]), [D(y + 1, [3, 28])], { neutral: true })); return; }
+  R.ties.forEach((t, i) => world.intl.hist.push({ d: world.date, id: `${comp.id}-${i}`, key: 'cnl', label: `${comp.label.split(',')[0]}, League ${i ? 'C' : 'B'}`, winner: t.winner, runnerUp: t.loser, final: tieSummary(nm, t) }));
+  comp.winner = R.ties[0].winner; comp.runnerUp = R.ties[0].loser;
+  comp.done = true; st.done = true;
+}
+
 function done(world, comp) {
   comp.done = true;
   ntVerdict(world, comp);
@@ -495,6 +616,7 @@ function done(world, comp) {
 function nextFor(world, comp) {
   if (comp.kind === 'finals') return finalsNext(world, comp);
   if (comp.key === 'nl') return nlNext(world, comp);
+  if (comp.key === 'cnl') return cnlNext(world, comp);
   if (comp.key === 'euroq') return euroQualNext(world, comp);
   if (comp.key === 'afconq') return afconQualNext(world, comp);
   if (comp.key === 'wcq') return comp.id.startsWith('wcq-po') ? wcqPoNext(world, comp) : wcqNext(world, comp);
@@ -522,7 +644,7 @@ function record(world, key, h, a, res, day) {
 
 // Friendlies on window days for nations without a match.
 function friendlies(world, day, busy) {
-  const free = byElo(world, NATIONS.map(n => n.code).filter(c => !busy.has(c) && !BANNED_NATIONS.has(c)));
+  const free = byElo(world, FIFA_CODES().filter(c => !busy.has(c)));
   for (let i = 0; i + 1 < free.length; i += 2) {
     if (!chance(0.5)) continue;
     const [h, a] = chance(0.5) ? [free[i], free[i + 1]] : [free[i + 1], free[i]];

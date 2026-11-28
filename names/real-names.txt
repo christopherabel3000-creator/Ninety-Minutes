@@ -17,6 +17,7 @@ competition usc: UEFA Super Cup
 competition lib: CONMEBOL Libertadores
 competition sud: CONMEBOL Sudamericana
 competition ccc: CONCACAF Champions Cup
+competition lgc: Leagues Cup
 competition cac: CONCACAF Central American Cup
 competition cbc: CONCACAF Caribbean Cup
 competition acle: AFC Champions League Elite
@@ -29,6 +30,7 @@ competition wcq: FIFA World Cup qualification
 competition euro: UEFA European Championship
 competition euroq: UEFA European Championship qualifying
 competition nl: UEFA Nations League
+competition cnl: CONCACAF Nations League
 competition copa: Copa América
 competition gold: CONCACAF Gold Cup
 competition afcon: Africa Cup of Nations

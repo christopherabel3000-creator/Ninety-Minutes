@@ -105,11 +105,16 @@ export function drawPairs(list) { const s = shuffle(list.slice()); const out = [
 export function stageTable(stage, gi = 0) {
   const st = {};
   for (const k of stage.groups[gi]) st[k] = { key: k, p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 };
+  // A cross stage (one league's clubs against another's) counts every match a group member plays;
+  // with noDraw, a level match goes to penalties: 2 points for the shoot-out winner, 1 for the loser.
+  const blank = { p: 0, w: 0, d: 0, l: 0, f: 0, a: 0, pts: 0 };
   for (const f of stage.fx) {
-    if (f[5] !== gi || f[3] < 0) continue;
-    const h = st[f[1]], a = st[f[2]];
+    if ((!stage.cross && f[5] !== gi) || f[3] < 0) continue;
+    const h = st[f[1]] || { ...blank }, a = st[f[2]] || { ...blank };
     h.p++; a.p++; h.f += f[3]; h.a += f[4]; a.f += f[4]; a.a += f[3];
-    if (f[3] > f[4]) { h.w++; a.l++; h.pts += 3; } else if (f[3] < f[4]) { a.w++; h.l++; a.pts += 3; } else { h.d++; a.d++; h.pts++; a.pts++; }
+    if (f[3] > f[4]) { h.w++; a.l++; h.pts += 3; } else if (f[3] < f[4]) { a.w++; h.l++; a.pts += 3; }
+    else if (stage.noDraw && f[6]) { h.d++; a.d++; if (f[6] === 'h') { h.pts += 2; a.pts += 1; } else { a.pts += 2; h.pts += 1; } }
+    else { h.d++; a.d++; h.pts++; a.pts++; }
   }
   const order = stage.groups[gi];
   return Object.values(st).sort((x, y) => y.pts - x.pts || (y.f - y.a) - (x.f - x.a) || y.f - x.f || y.w - x.w || order.indexOf(x.key) - order.indexOf(y.key))
@@ -143,7 +148,8 @@ export function matchesOn(comp, day) {
       apply: res => applyLeg(t, R.leg, R.rule, lg, res),
     }));
   }
-  return st.fx.filter(f => f[0] === day && f[3] < 0).map(f => ({ h: f[1], a: f[2], neutral: !!st.neutral, ko: null, apply: res => { f[3] = res.hg; f[4] = res.ag; } }));
+  return st.fx.filter(f => f[0] === day && f[3] < 0).map(f => ({ h: f[1], a: f[2], neutral: !!st.neutral, ko: st.noDraw ? { agg: [0, 0], noET: true } : null,
+    apply: res => { f[3] = res.hg; f[4] = res.ag; if (st.noDraw && res.pens) f[6] = res.winner === 0 ? 'h' : 'a'; } }));
 }
 
 // After a day's matches: move legs on and mark stages done. Returns true if the last stage finished.

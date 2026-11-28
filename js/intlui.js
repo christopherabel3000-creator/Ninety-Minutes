@@ -42,6 +42,7 @@ function stageHtml(comp, st, nameOf, me, ri) {
     return `${rsel}<h4>${esc(R.name)}, ${dates}</h4><ul>${ties}</ul>`;
   }
   const out = [];
+  if (st.noDraw) out.push('<p>Level matches go straight to penalties: 2 points for the shoot-out winner and 1 for the loser, both counted as drawn.</p>');
   st.groups.forEach((g, gi) => {
     const rows = stageTable(st, gi);
     const cap = st.names && st.names[gi] ? `${st.name}: ${st.names[gi]}` : st.name;

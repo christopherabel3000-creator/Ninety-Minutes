@@ -34,7 +34,7 @@ const TUE = 2, WED = 3, THU = 4, SAT = 6, SUN = 0;
 export const COMP_DEFAULTS = {
   ucl: 'European Champions Cup', uel: 'European League', uecl: 'European Conference Cup', usc: 'European Super Cup',
   lib: 'South American Champions Cup', sud: 'South American Cup',
-  ccc: 'North American Champions Cup', cac: 'Central American Club Cup', cbc: 'Caribbean Club Cup',
+  ccc: 'North American Champions Cup', lgc: 'North American Leagues Cup', cac: 'Central American Club Cup', cbc: 'Caribbean Club Cup',
   acle: 'Asian Elite League', acl2: 'Asian Club Cup',
   cafcl: 'African Champions Cup', cafcc: 'African Confederation Cup',
   ic: 'Intercontinental Club Cup',
@@ -501,23 +501,67 @@ const CAC_KO = { qf: [[9, 22], [9, 29]], sf: [[10, 20], [10, 27]], f: [[12, 1], 
 const CBC_KO = { sf: [[9, 22], [9, 29]], f: [[11, 3], [11, 10]] };
 
 function championsCupSeason(world, y) {
+  const prev = id => world.cont.comps.find(c => c.id === id) || null;
   const ccc = newComp(world, 'ccc', 'CONCACAF', y, String(y));
   const keys = [], priority = [];
-  const mex = taker(world, 'MEX', new Set()).league(8);
-  const usa = taker(world, 'USA', new Set()).league(9);
+  // Three places from last summer's Leagues Cup; the rest from the leagues.
+  const lgc = prev(`lgc-${y - 1}`);
+  const fromLgc = lgc && lgc.data.toCC ? lgc.data.toCC.slice(0, 3) : [];
+  const used = new Set(fromLgc);
+  const mex = taker(world, 'MEX', used).league(fromLgc.length ? 7 : 8);
+  const usa = taker(world, 'USA', used).league(fromLgc.length ? 7 : 9);
   const can = world.lite.c.CAN ? taker(world, 'CAN', new Set()).league(1) : [];
-  const prev = id => world.cont.comps.find(c => c.id === id) || null;
   const cac = prev(`cac-${y - 1}`), cbc = prev(`cbc-${y - 1}`);
   const cacQ = cac && cac.data.toCC ? cac.data.toCC : taker(world, 'CRC', new Set()).league(2).concat(taker(world, 'PAN', new Set()).league(2), taker(world, 'HON', new Set()).league(1), taker(world, 'GUA', new Set()).league(1));
   const cbcQ = cbc && cbc.data.toCC ? cbc.data.toCC : taker(world, 'JAM', new Set()).league(2).concat(taker(world, 'TRI', new Set()).league(1));
-  keys.push(...mex, ...usa, ...can, ...cacQ, ...cbcQ);
-  priority.push(mex[0], usa[0], cacQ[0], usa[1], mex[1]);
+  keys.push(...fromLgc, ...mex, ...usa, ...can, ...cacQ, ...cbcQ);
+  // Byes: the Leagues Cup winners, the two leagues' champions, the Central American cup winners and one more.
+  priority.push(...(fromLgc.length ? [fromLgc[0]] : []), mex[0], usa[0], cacQ[0], usa[1], mex[1]);
   enter(world, ccc, keys);
   const byes = priority.filter(Boolean).slice(0, 5);
   const rest = keys.filter(k => !byes.includes(k)).sort((a, b) => strOf(world, b) - strOf(world, a));
   ccc.data.byes = byes;
   ccc.stages.push(koStage('Knockout stage', koRound('Round one', seededPairs(rest), [[2, 3], [2, 10]].map(md => onDay(y, md, WED)))));
 }
+// The Leagues Cup (August-September): all 18 Mexican clubs and the top 18 North American league clubs. Phase One:
+// each club plays the three clubs of the other league in its ranking pod; a level match goes straight to
+// penalties (3 points for a win, 2 for a shoot-out win, 1 for a shoot-out loss), with a table for each league.
+// The top four of each meet in one-off knockouts (no extra time); the top three go to the champions' cup.
+function leaguesCupSeason(world, y) {
+  if (!world.lite.c.MEX || !world.lite.c.USA) return;
+  const mx = taker(world, 'MEX', new Set()).league(18), us = taker(world, 'USA', new Set()).league(18);
+  const n = Math.min(mx.length, us.length) - (Math.min(mx.length, us.length) % 3);
+  const comp = newComp(world, 'lgc', 'CONCACAF', y, String(y));
+  enter(world, comp, [...us.slice(0, n), ...mx.slice(0, n)]);
+  const days = [[8, 4], [8, 8], [8, 12]].map(md => onDay(y, md));
+  const fx = [];
+  for (let k = 0; k < n; k += 3) for (let r = 0; r < 3; r++) for (let i = 0; i < 3; i++) {
+    const a = us[k + i], b = mx[k + (i + r) % 3];
+    fx.push((i + r) % 2 ? [days[r], b, a, -1, -1, -1] : [days[r], a, b, -1, -1, -1]);
+  }
+  fx.sort((p, q) => p[0] - q[0]);
+  comp.stages.push({ type: 'rr', name: 'Phase One', groups: [us.slice(0, n), mx.slice(0, n)], names: ['North American league table', 'Mexican league table'], fx, cross: true, noDraw: true, done: false });
+}
+function leaguesCupNext(world, comp) {
+  const st = comp.stages[comp.stages.length - 1];
+  const name = k => clubName(world, k);
+  const rule = { noET: true };
+  if (st.type === 'rr') {
+    const U = stageTable(st, 0), M = stageTable(st, 1);
+    [['North American league', U], ['Mexican league', M]].forEach(([nm, rows]) => comp.log.push(`Phase One, ${nm} table: ${rows.slice(0, 6).map(r => `${r.pos}. ${name(r.key)} ${r.pts}`).join(', ')}`));
+    const u = U.slice(0, 4).map(r => r.key), m = M.slice(0, 4).map(r => r.key);
+    comp.stages.push(koStage('Knockout rounds', koRound('Quarter-finals', [[u[0], m[3]], [m[0], u[3]], [u[1], m[2]], [m[1], u[2]]], [onDay(comp.y, [8, 25], TUE)], { rule })));
+    return;
+  }
+  const R = st.rounds[st.rounds.length - 1];
+  R.ties.forEach(t => comp.log.push(`${R.name}: ${tieSummary(name, t)}`));
+  if (R.name === 'Quarter-finals') { const w = R.ties.map(t => t.winner); st.rounds.push(koRound('Semi-finals', [[w[0], w[1]], [w[2], w[3]]], [onDay(comp.y, [9, 1], TUE)], { rule })); return; }
+  if (R.name === 'Semi-finals') { comp.data.sf = R.ties.map(t => [t.winner, t.loser]); st.rounds.push(koRound('Third-place match', [[R.ties[0].loser, R.ties[1].loser]], [onDay(comp.y, [9, 5])], { rule })); return; }
+  if (R.name === 'Third-place match') { comp.data.third = R.ties[0].winner; st.rounds.push(koRound('Final', [[comp.data.sf[0][0], comp.data.sf[1][0]]], [onDay(comp.y, [9, 6])], { rule })); return; }
+  comp.data.toCC = [R.ties[0].winner, R.ties[0].loser, comp.data.third];
+  return finish(world, comp, R.ties[0]);
+}
+
 const CCC_KO = { r16: [[3, 3], [3, 10]], qf: [[4, 7], [4, 14]], sf: [[4, 28], [5, 5]], f: [[5, 30]] };
 
 function concacafNext(world, comp) {
@@ -749,7 +793,7 @@ function finish(world, comp, t) {
   if (me && (t.winner === ckey('ENG', me) || t.loser === ckey('ENG', me) || isEnglish(t.winner))) world.news.unshift({ d: world.date, text: `${name(t.winner)} win the ${compName(comp.key)}. ${final}` });
 }
 
-const PLANS = { ucl: uefaNext, uel: uefaNext, uecl: uefaNext, usc: uefaNext, lib: conmebolNext, sud: conmebolNext, ccc: concacafNext, cac: concacafNext, cbc: concacafNext, acle: afcNext, acl2: afcNext, cafcl: cafNext, cafcc: cafNext, ic: icNext };
+const PLANS = { lgc: leaguesCupNext, ucl: uefaNext, uel: uefaNext, uecl: uefaNext, usc: uefaNext, lib: conmebolNext, sud: conmebolNext, ccc: concacafNext, cac: concacafNext, cbc: concacafNext, acle: afcNext, acl2: afcNext, cafcl: cafNext, cafcc: cafNext, ic: icNext };
 
 // ---------- The season calendar ----------
 
@@ -759,6 +803,7 @@ const STARTS = [
   { k: 'conmebol', md: [1, 15], fn: conmebolSeason, from: 1 },
   { k: 'ccc', md: [1, 15], fn: championsCupSeason, from: 1 },
   { k: 'central', md: [7, 1], fn: centralSeason, from: 0 },
+  { k: 'lgc', md: [7, 15], fn: leaguesCupSeason, from: 0 },
   { k: 'afc', md: [8, 1], fn: afcSeason, from: 0 },
   { k: 'caf', md: [8, 20], fn: cafSeason, from: 0 },
   { k: 'ic', md: [10, 1], fn: icSeason, from: 1 },
