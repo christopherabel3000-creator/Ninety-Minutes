@@ -3,9 +3,10 @@ import { ENGLAND, TOWNS, BLOCKED_NAMES } from './data/england.js';
 import { allocate, dist } from './geo.js';
 import { buildSquad } from './players.js';
 import { randomFormation } from './tactics.js';
+import { setupMarket } from './transfers.js';
 import { startSeason, tierStrengths } from './season.js';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -109,6 +110,7 @@ export function createWorld(seed) {
     buildSquad(world, c, c.rep, tier.squad);
   }
 
+  setupMarket(world);
   world.target = tierStrengths(world);
   world.qAdj = world.target.map(() => 0);
   // Season begins on 1 July.

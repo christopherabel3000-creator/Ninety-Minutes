@@ -2,6 +2,8 @@ import { rand, normal, shuffle, randInt, chance } from './rng.js';
 import { COUNTRY, divKey, dayNumber, placeTier, divisionName, seasonLabel, tierClubCount } from './world.js';
 import { clubStrength, ageOneYear, retires, makePlayer, squadTemplate, squadKey } from './players.js';
 import { passDays, weekTick, afterMatch, newSeasonState } from './squad.js';
+import { marketWeek, scoutingWeek, summerDay, ensureMinimum } from './transfers.js';
+import { financeWeek } from './money.js';
 import { dist } from './geo.js';
 import { playFast } from './match.js';
 
@@ -258,7 +260,10 @@ export function nextPlayoffDay(po) {
 // ---------- Advancing time ----------
 
 export function nextEventDay(world) {
-  if (world.phase === 'offseason') return world.startDay;
+  if (world.phase === 'offseason') {
+    const open = dayNumber(world.season, 6, 15);
+    return world.date < open ? open : world.startDay;
+  }
   let best = world.endDay;
   for (const div of world.divisions) {
     for (const f of div.fx) { if (f[HG] < 0) { if (f[D] < best) best = f[D]; break; } }
@@ -273,7 +278,11 @@ export function prepareDay(world, day) {
   if (day <= world.date) return;
   passDays(world, day - world.date);
   if (world.nextWeek === undefined) world.nextWeek = world.date + 7;
-  while (world.nextWeek <= day) { weekTick(world); world.nextWeek += 7; }
+  while (world.nextWeek <= day) {
+    world.date = world.nextWeek;
+    weekTick(world); financeWeek(world); marketWeek(world); scoutingWeek(world);
+    world.nextWeek += 7;
+  }
   world.date = day;
 }
 
@@ -283,6 +292,9 @@ export function advanceDay(world, override = null) {
   prepareDay(world, day);
   const report = { day, results: [], playoffs: [], seasonEnded: false, seasonStarted: false };
   if (world.phase === 'offseason') {
+    if (day < world.startDay) { report.windowOpened = true; return report; }
+    summerDay(world);
+    if (world.followed) ensureMinimum(world, world.clubs[world.followed]);
     startSeason(world);
     report.seasonStarted = true;
     return report;
@@ -358,8 +370,12 @@ export function endSeason(world, report) {
   world.review = review;
   world.history.push({ s: label, champion: review.divisions[0].champion });
 
-  // Apply movements.
-  for (const [id, t] of Object.entries(nextTier)) world.clubs[id].tier = t;
+  // Apply movements. Clubs relegated from the top division get parachute payments for two seasons.
+  for (const [id, t] of Object.entries(nextTier)) {
+    const c = world.clubs[id];
+    if (c.tier === 0 && t === 1) c.parachute = { amount: 40e6, seasons: 3 };
+    c.tier = t;
+  }
 
   // Feeder exchange below the lowest modelled tier.
   const lowest = C.tiers.length - 1;
@@ -424,46 +440,29 @@ function offseasonSquads(world, promoted, relegated) {
   const C = COUNTRY;
   for (const club of Object.values(world.clubs)) {
     const t = club.tier;
-    const tier = C.tiers[Math.min(t, C.tiers.length - 1)];
-    const size = tier.squad;
     const sizeAdj = (club.size - 50) / 50 * 2.5;
     // Reputation drifts toward the level the club now plays at, plus its natural size.
     club.rep = club.rep * 0.72 + (tierRep(t) + sizeAdj) * 0.28;
     if (promoted.has(club.id)) club.rep += 0.8;
     if (relegated.has(club.id)) club.rep -= 0.5;
-
-    const squad = club.squad.map(id => world.players[id]);
-    for (const p of squad) ageOneYear(p);
-    let keep = squad.filter(p => !retires(p));
-    // Relegated clubs lose a couple of their best players; everyone releases a few of their weakest.
-    if (relegated.has(club.id)) {
-      keep.sort((a, b) => b.ovr - a.ovr);
-      keep.splice(0, randInt(1, 3));
-    }
-    keep.sort((a, b) => a.ovr - b.ovr);
-    const release = Math.min(keep.length, randInt(2, 5) + (promoted.has(club.id) ? 2 : 0));
-    keep.splice(0, release);
-    const gone = new Set(club.squad.filter(id => !keep.find(p => p.id === id)));
-    gone.forEach(id => { delete world.players[id]; });
-    club.squad = keep.map(p => p.id);
-
-    // Refill to the squad template, by position.
-    const have = {}, want = {}, codeFor = {};
-    keep.forEach(p => { const k = squadKey(p.pos); have[k] = (have[k] || 0) + 1; });
-    squadTemplate(size).forEach(code => { const k = squadKey(code); want[k] = (want[k] || 0) + 1; codeFor[k] = k === 'FB' ? 'FB' : k === 'W' ? 'WIDE' : code; });
-    let youth = randInt(1, 2);
-    for (const key of Object.keys(want)) {
-      const pos = codeFor[key];
-      while ((have[key] || 0) < want[key]) {
-        const young = youth > 0 && chance(0.5);
-        if (young) youth--;
-        const adj = (world.qAdj && world.qAdj[Math.min(t, C.tiers.length)]) || 0;
-        const p = makePlayer(world, club.id, club.rep - 3 + adj + normal() * 2, pos, young ? randInt(17, 18) : undefined);
-        club.squad.push(p.id);
-        have[key] = (have[key] || 0) + 1;
+    for (const id of club.squad.slice()) {
+      const p = world.players[id];
+      ageOneYear(p);
+      if (retires(p)) {
+        club.squad = club.squad.filter(x => x !== id);
+        if (p.loan) { const o = world.clubs[p.loan.from]; if (o) o.loanedOut = (o.loanedOut || []).filter(x => x !== id); }
+        if (club.id === world.followed) world.news.unshift({ d: world.date, text: `${p.f} ${p.l} has retired at ${p.age}.` });
+        delete world.players[id];
       }
     }
   }
+  for (const id of (world.free || []).slice()) {
+    const p = world.players[id];
+    if (!p) continue;
+    ageOneYear(p);
+    if (retires(p)) { world.free = world.free.filter(x => x !== id); delete world.players[id]; }
+  }
+  void C;
 }
 
 // Keep each level's playing standard steady over the decades: compare average strength with the
@@ -483,6 +482,9 @@ function calibrate(world) {
   if (!world.target) world.target = now;
   world.qAdj = world.qAdj || now.map(() => 0);
   now.forEach((v, t) => { world.qAdj[t] = (world.target[t] - v) * 1.5; });
+  // Development drifts a little toward each level's long-run standard so leagues keep their character.
+  world.devAdj = world.devAdj || now.map(() => 0);
+  now.forEach((v, t) => { world.devAdj[t] = Math.max(-3, Math.min(3, world.devAdj[t] * 0.5 + (world.target[t] - v) * 0.8)); });
 }
 
 export function divisionOf(world, clubId) {

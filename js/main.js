@@ -5,6 +5,9 @@ import { initMatchday, matchdayView, liveView, reportView, skillsView, userMatch
 import { POSITIONS, POS_ORDER, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
 import { initSquadUI, squadTable, playerView, trainingView, topScorers, handleClick as sqClick, handleChange as sqChange } from './squadui.js';
+import { initTransfersUI, transfersView, talkView, playerTransferBlock, homeLine, handleClick as trClick, handleChange as trChange } from './transfersui.js';
+import { windowFor } from './transfers.js';
+import { dayNumber } from './world.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
 
 let world = null;
@@ -68,7 +71,7 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Squad'], ['training', 'Training'],
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'],
   ['review', 'Season review'], ['news', 'News'], ['saves', 'Save and load'],
 ];
 
@@ -103,7 +106,9 @@ VIEWS.matchday = () => matchdayView();
 VIEWS.live = () => liveView();
 VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
-VIEWS.player = (id) => playerView(id);
+VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerTransferBlock(world.players[id]) : '');
+VIEWS.transfers = () => transfersView();
+VIEWS.talk = () => talkView();
 VIEWS.training = () => trainingView();
 
 VIEWS.title = () => `
@@ -168,8 +173,9 @@ VIEWS.home = () => {
   ${next ? `<p>Next match: ${matchLine(next, id)}.</p>` : (!off ? '<p>No league matches left this season.</p>' : '')}
   ${po ? `<p>${po}</p>` : ''}
   ${squadNews(id)}
+  <p>${homeLine()}</p>
   <div class="actions">
-    ${off ? `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season</button>` : inFeeder(id) ? '<button type="button" data-act="end-season">Play to the end of the season</button>' : today ? `
+    ${off ? (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : inFeeder(id) ? '<button type="button" data-act="end-season">Play to the end of the season</button>' : today ? `
     <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>
     <button type="button" data-act="end-season">Play to the end of the season</button>` : `
     <button type="button" data-act="next-match">Play to our next match</button>
@@ -462,6 +468,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (mdClick(b)) return;
+  if (trClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
@@ -490,12 +497,13 @@ document.addEventListener('click', async (e) => {
       const ids = Object.values(world.clubs).filter(c => c.tier === t).map(c => c.id);
       return startGameWith(ids[Math.floor(Math.random() * ids.length)]);
     }
-    case 'start-season':
-      withRng(() => advanceDay(world));
+    case 'start-season': {
+      const r = withRng(() => advanceDay(world));
       go('home', null, false);
-      announce(`The ${seasonLabel(world.season)} season has started. Fixtures are out.`);
+      announce(r.windowOpened ? 'It is 15 June. The summer transfer window is open.' : `The ${seasonLabel(world.season)} season has started. Fixtures are out.`);
       autosave();
       return;
+    }
     case 'next-match': case 'next-day': case 'end-season':
       b.disabled = true;
       await new Promise(r => setTimeout(r, 10));
@@ -518,6 +526,7 @@ function confirmNew() {
 
 document.addEventListener('change', async (e) => {
   if (mdChange(e.target)) { autosave(); return; }
+  if (trChange(e.target)) { autosave(); return; }
   if (sqChange(e.target)) { autosave(); return; }
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
   if (e.target.id === 'div-select') {
@@ -539,6 +548,8 @@ document.addEventListener('change', async (e) => {
 });
 
 // ---------- Match day hooks ----------
+
+initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initSquadUI({ world: () => world, esc, announce, go: (v, arg, focus = true) => go(v, arg, focus) });
 

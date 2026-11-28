@@ -174,7 +174,7 @@ To keep a 210-country world fast:
 1. **Foundation (built):** world data format, one fully researched country (England-style pyramid as the test), clubs and players generated, league tables, fixtures, promotion and relegation, save and load. Results-only simulation.
 2. **Match engine (built):** commentary engine, match stats, tactics, substitutions, match viewing choices.
 3. **Squad management (built):** ratings, morale, fitness, injuries, training, suspensions.
-4. **Transfers and contracts:** windows, scouting, negotiations, loans, free agents, eligibility rules.
+4. **Transfers and contracts (built):** windows, scouting, negotiations, loans, free agents, eligibility rules.
 5. **Manager career:** contracts, salary, job market, sacking, qualifications, languages, agent, press.
 6. **Club side:** finances, board, staff, youth academy, facilities.
 7. **The world:** every country's real structure researched and added, cups, simulation levels.
@@ -222,3 +222,19 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 - **Training (weekly):** team focus (balanced, fitness, attacking, defending, passing and movement, match preparation, recovery), intensity (light, normal, heavy), individual skill focus, and learning a new position over a few months. Development now happens week by week instead of in one summer jump.
 - **Season stats:** games, substitute appearances, minutes, goals, assists, expected goals, expected assists, average rating, cards; career games and goals; top scorers and top assists for every division.
 - **Expected goals (xG) and expected assists (xA):** measure the quality of each chance the way a real xG model does, without the shooter's own skill. Over a season good finishers beat their xG (about 10% in testing) and poor ones fall short, with luck on top. xA is the xG of the shots a player sets up, whether or not they are scored.
+
+## 14. Transfers reference (Milestone 4)
+
+- **Windows (real 2026-27 pattern):** summer 15 June – 1 September, January 1 – 1 February. Free agents can be signed at any time.
+- **Contracts:** weekly wage, end date (30 June), and role (key player, first team, rotation, backup, youth prospect). Contracts end on 1 July; players who expected to start but are left out lose morale.
+- **Under-24 compensation (FA rules):** an out-of-contract player under 24 whose club offered a new deal costs his new English club compensation, set by a tribunal.
+- **Squad limits:** registered players aged 21 and over: 25 at the top two levels, 22 at levels 3 and 4, 26 in the National Conference; under-21s need not be registered.
+- **Loans:** Premier Division clubs can hold 2 loans at a time and 4 a season, no more than one from the same club; other levels can hold 5 (the most that can be named in a matchday squad). Wage share agreed per loan; until January or the end of the season.
+- **Bids:** clubs set asking prices from a player's value, role, contract length and whether he is listed; January sales of key players cost more. Offers 75% or more of the asking price get a counter; less is rejected. Optional sell-on clauses (10–20%) are paid when the player is sold on.
+- **Personal terms:** players want their going rate (more to drop a level, and they refuse to drop two levels before 29), a role that matches where they would rank in the squad, and longer deals when older. Free agents lower their demands the longer they are out of work.
+- **Pre-contracts:** players in the last year of a deal can agree to join on 1 July once the season has ended.
+- **Scouting:** other clubs' players show an estimated rating range (narrower for clubs at your level) until scouted; a scouting report takes a week.
+- **Money:** income by level and club size in real-world magnitudes; wage budgets near each league's cost rules; running costs; parachute payments for three seasons after relegation from the top division. The board blocks deals that push wages too far over budget.
+- **Computer-run clubs:** buy to fill gaps and upgrade their weakest area within budget, renew players they want to keep from January, loan out spare young players, sign free agents when short, and release players when the squad is too big. They also bid for your players, especially ones you list.
+- **Youth intake:** every club gets one to four academy players on 1 July, some of them real prospects.
+- **Long-run checks:** 14 simulated seasons with stable squad sizes, finances and playing standards at every level.

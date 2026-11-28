@@ -137,6 +137,7 @@ function effTactics(m, t) {
 function onPitch(t) { return t.on.filter(s => s.pid); }
 
 function weightedPick(items, weight) {
+  if (!items.length) return undefined;
   let tot = 0;
   const ws = items.map(x => { const w = Math.max(0, weight(x)); tot += w; return w; });
   if (tot <= 0) return items[0];
@@ -371,6 +372,7 @@ function attack(m, A, D) {
   }
   const type = chooseType(m, A, D);
   const out = onPitch(A).filter(s => s.role !== 'GK');
+  if (!out.length || !onPitch(D).length) return;
   const creator = weightedPick(out, s => {
     const a = P(m, s.pid).a;
     const k = type === 'cross' || type === 'cutback' ? a.cro : type === 'dribble' ? a.dri : a.pas * 0.6 + a.vis * 0.4;
@@ -384,6 +386,7 @@ function attack(m, A, D) {
     return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3));
   });
   if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2));
+  if (!shooter || !creator) return;
   const defn = weightedPick(onPitch(D).filter(s => s.role !== 'GK').concat(onPitch(D).length === 1 ? onPitch(D) : []), s => UNIT_W[s.role][0] + 0.05);
   // Penalties come from runs into the box.
   if ((type === 'dribble' || type === 'through') && chance(0.03)) {

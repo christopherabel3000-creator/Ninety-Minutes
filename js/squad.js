@@ -79,7 +79,8 @@ export function trainWeek(world, p, club) {
   const tr = clubTraining(club);
   const focus = TEAM_FOCUS[tr.focus] || TEAM_FOCUS.balanced, inten = INTENSITY[tr.intensity] || INTENSITY.normal;
   if (p.inj) return;
-  const trend = yearlyTrend(p) / 52;
+  const drift = world.devAdj ? (world.devAdj[Math.min(club.tier, world.devAdj.length - 1)] || 0) : 0;
+  const trend = (yearlyTrend(p) + drift) / 52;
   const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
   const indiv = p.train === 'gk' ? GK_ATTRS : p.train ? [p.train] : [];
   const growthF = (focus.growth ?? 1) * inten.growth;
