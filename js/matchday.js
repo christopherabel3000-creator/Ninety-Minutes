@@ -146,8 +146,8 @@ function opponentNote(m) {
 
 export function matchdayView() {
   const world = W();
-  const m = userMatchOn(X.nextDay());
-  if (m && world.date < m.day) X.withRng(() => prepareDay(world, m.day));
+  let m = userMatchOn(X.nextDay());
+  if (m && world.date < m.day) { X.withRng(() => prepareDay(world, m.day)); m = userMatchOn(m.day) || m; }
   if (!m) return `<h2>Match day</h2><p>There is no match for us on the next day of fixtures.</p><button type="button" data-nav="home">Back to home</button>`;
   const u = userTeam(m.tier);
   const home = m.h === world.followed;
