@@ -133,7 +133,8 @@ const BATCH1 = [
       ] },
     ],
     feeder: null,
-    cups: [],
+    // The national open cup: the league's clubs based in the United States (the lower leagues are not modelled).
+    cups: [{ name: 'American Open Cup', exclude: ['Montreal', 'Toronto', 'Vancouver'], final: [4, 21] }],
     // League roster and salary rules (2026 Roster Rules and Regulations; 2027 figures from the CBA schedule).
     roster: {
       size: 30, senior: 20, supplemental: 10, dpMax: 3, u22Max: 3,

@@ -784,7 +784,8 @@ function tryRelFinal(L, K) {
 function feederClubs(L) { const n = CFG[L.code].tiers.length; return Object.values(L.clubs).filter(c => c.t === n); }
 
 function makeCup(L, C, cu, cal, y) {
-  const entrants = Object.values(L.clubs).sort((a, b) => a.t - b.t || b.str - a.str).map(c => c.id);
+  // exclude: towns whose clubs do not enter (the US cup leaves out the Canadian clubs of the shared league).
+  const entrants = Object.values(L.clubs).filter(c => !(cu.exclude || []).includes(c.town)).sort((a, b) => a.t - b.t || b.str - a.str).map(c => c.id);
   const N = entrants.length;
   let P = 1; while (P * 2 <= N) P *= 2;
   const main = Math.log2(P);
@@ -931,7 +932,12 @@ function finishSeason(world, L) {
   const lastPhase = L.ko.filter(K => K.kind === 'apcl' && K.t === 0).pop();
   const fin = L.ko.find(K => K.kind === 'mls');
   const champ = fin ? fin.winners[0] : C.tiers[0].apcl && !C.tiers[0].apcl.annualTitle ? (lastPhase ? lastPhase.winners[0] : L.phaseWin[`0-${C.tiers[0].apcl.phases.length - 1}`]) : tables[0].rows[0].id;
-  L.history.push({ s: L.label, champ, cup: cup ? cup.winner : null });
+  // Each split-season tournament's final: [winner, runner-up] (for continental places).
+  const finals = L.ko.filter(K => K.kind === 'apcl' && K.t === 0).map(K => {
+    const last = K.rounds && K.rounds[K.rounds.length - 1], t = last && last.ties && last.ties[0];
+    return [K.winners[0], t ? (t.winner === K.winners[0] ? (t.winner === t.h ? t.a : t.h) : t.winner) : null];
+  });
+  L.history.push({ s: L.label, champ, cup: cup ? cup.winner : null, ...(finals.length ? { finals } : {}) });
   L.review = review;
 
   // Feeder clubs fill the places left at the lowest level.
