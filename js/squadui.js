@@ -8,6 +8,13 @@ export function initSquadUI(ctx) { X = ctx; }
 const W = () => X.world();
 const esc = s => X.esc(s);
 const FOOT = { R: 'Right', L: 'Left', B: 'Both' };
+const x1 = v => (v || 0).toFixed(1);
+// How a tally compares with what was expected, in words.
+function versus(actual, expected) {
+  const d = actual - (expected || 0);
+  if (Math.abs(d) < 1) return 'about as expected';
+  return d > 0 ? `${x1(d)} above expected` : `${x1(-d)} below expected`;
+}
 
 function playerButton(p) {
   return `<button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button>`;
@@ -20,8 +27,8 @@ export function squadTable(clubId) {
   const out = ps.filter(p => p.inj || p.ban > 0);
   return `${mine && out.length ? `<p>Unavailable: ${out.map(p => `${esc(playerName(p))} (${p.inj ? esc(injuryText(p.inj)) : `suspended for ${p.ban}`})`).join('; ')}.</p>` : ''}
   <table><caption>Squad, ${ps.length} players</caption>
-  <thead><tr><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th>${mine ? '<th scope="col">Condition</th><th scope="col">Morale</th><th scope="col">Availability</th>' : ''}<th scope="col">Games</th><th scope="col">Goals</th><th scope="col">Average rating</th></tr></thead>
-  <tbody>${ps.map(p => `<tr><th scope="row">${playerButton(p)}</th><td>${POSITIONS[p.pos].name}</td><td>${p.age}</td><td>${p.ovr}</td>${mine ? `<td>${Math.round(p.cond)}%</td><td>${moraleWord(p.mor)}</td><td>${esc(availabilityText(p))}</td>` : ''}<td>${p.st.apps}</td><td>${p.st.g}</td><td>${seasonAverage(p)}</td></tr>`).join('')}</tbody></table>`;
+  <thead><tr><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th>${mine ? '<th scope="col">Condition</th><th scope="col">Morale</th><th scope="col">Availability</th>' : ''}<th scope="col">Games</th><th scope="col">Goals</th><th scope="col">Expected goals</th><th scope="col">Assists</th><th scope="col">Expected assists</th><th scope="col">Average rating</th></tr></thead>
+  <tbody>${ps.map(p => `<tr><th scope="row">${playerButton(p)}</th><td>${POSITIONS[p.pos].name}</td><td>${p.age}</td><td>${p.ovr}</td>${mine ? `<td>${Math.round(p.cond)}%</td><td>${moraleWord(p.mor)}</td><td>${esc(availabilityText(p))}</td>` : ''}<td>${p.st.apps}</td><td>${p.st.g}</td><td>${x1(p.st.xg)}</td><td>${p.st.a}</td><td>${x1(p.st.xa)}</td><td>${seasonAverage(p)}</td></tr>`).join('')}</tbody></table>`;
 }
 
 export function playerView(id) {
@@ -47,7 +54,8 @@ export function playerView(id) {
   <p>${POSITIONS[p.pos].name}, age ${p.age}, ${NAT_NAMES[p.nat]}. ${FOOT[p.foot]} foot${p.foot === 'B' ? 'ed' : ''}. Rating ${p.ovr}${mine ? (p.pot > p.ovr + 2 ? `, could reach about ${Math.round(p.pot / 5) * 5}` : ', close to his best') : ''}.</p>
   <p>Knows: ${known.map(r => POSITIONS[r].name.toLowerCase()).join(', ')}.</p>
   ${mine ? `<p>Condition ${Math.round(p.cond)}%, match sharpness ${Math.round(p.sharp)}%, morale ${moraleWord(p.mor).toLowerCase()}. ${esc(availabilityText(p))}.</p>` : `<p>${esc(availabilityText(p))}.</p>`}
-  <p>This season: ${st.apps} ${st.apps === 1 ? 'game' : 'games'}${st.sub ? ` (${st.sub} as a substitute)` : ''}, ${st.g} ${st.g === 1 ? 'goal' : 'goals'}, ${st.a} ${st.a === 1 ? 'assist' : 'assists'}, average rating ${seasonAverage(p)}, ${st.y} yellow and ${st.r} red ${st.r === 1 ? 'card' : 'cards'}. Career: ${p.car.apps} games, ${p.car.g} goals.</p>
+  <p>This season: ${st.apps} ${st.apps === 1 ? 'game' : 'games'}${st.sub ? ` (${st.sub} as a substitute)` : ''}, ${st.min} minutes, average rating ${seasonAverage(p)}, ${st.y} yellow and ${st.r} red ${st.r === 1 ? 'card' : 'cards'}. Career: ${p.car.apps} games, ${p.car.g} goals.</p>
+  <p>Goals: ${st.g} from ${x1(st.xg)} expected, ${versus(st.g, st.xg)}. Assists: ${st.a} from ${x1(st.xa)} expected, ${versus(st.a, st.xa)}.${st.min >= 450 ? ` Per 90 minutes: ${(st.g * 90 / st.min).toFixed(2)} goals, ${((st.xg || 0) * 90 / st.min).toFixed(2)} expected goals, ${(st.a * 90 / st.min).toFixed(2)} assists, ${((st.xa || 0) * 90 / st.min).toFixed(2)} expected assists.` : ''}</p>
   <table><caption>Skills, out of 100</caption><thead><tr><th scope="col">Skill</th><th scope="col">Level</th></tr></thead>
   <tbody>${keys.map(k => `<tr><th scope="row">${ATTRS[k]}</th><td>${Math.round(p.a[k])}</td></tr>`).join('')}</tbody></table>
   <table><caption>Rating in each position, best first</caption><thead><tr><th scope="col">Position</th><th scope="col">Rating</th></tr></thead>
@@ -79,10 +87,12 @@ function intensityNote(k) {
 
 export function topScorers(div) {
   const world = W();
-  const ps = div.clubs.flatMap(cid => world.clubs[cid].squad.map(id => world.players[id])).filter(p => p.st.g > 0)
-    .sort((a, b) => b.st.g - a.st.g || b.st.a - a.st.a).slice(0, 10);
-  if (!ps.length) return '';
-  return `<h3>Top scorers</h3><ol>${ps.map(p => `<li>${playerButton(p)}, ${esc(world.clubs[p.club].name)}: ${p.st.g} ${p.st.g === 1 ? 'goal' : 'goals'}</li>`).join('')}</ol>`;
+  const all = div.clubs.flatMap(cid => world.clubs[cid].squad.map(id => world.players[id]));
+  const goals = all.filter(p => p.st.g > 0).sort((a, b) => b.st.g - a.st.g || b.st.a - a.st.a).slice(0, 10);
+  const assists = all.filter(p => p.st.a > 0).sort((a, b) => b.st.a - a.st.a || b.st.g - a.st.g).slice(0, 10);
+  if (!goals.length && !assists.length) return '';
+  return `<h3>Top scorers</h3><ol>${goals.map(p => `<li>${playerButton(p)}, ${esc(world.clubs[p.club].name)}: ${p.st.g} ${p.st.g === 1 ? 'goal' : 'goals'}, ${x1(p.st.xg)} expected</li>`).join('')}</ol>
+  <h3>Top assists</h3><ol>${assists.map(p => `<li>${playerButton(p)}, ${esc(world.clubs[p.club].name)}: ${p.st.a} ${p.st.a === 1 ? 'assist' : 'assists'}, ${x1(p.st.xa)} expected</li>`).join('')}</ol>`;
 }
 
 export function handleClick(b) {

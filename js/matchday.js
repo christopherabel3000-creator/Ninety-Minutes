@@ -373,9 +373,9 @@ function ratingsTable(m, t) {
   const rows = [...new Set(ids)].map(id => {
     const p = P(id), g = t.goals[id] || 0, as = t.assists[id] || 0;
     const notes = [g ? `${g} ${g === 1 ? 'goal' : 'goals'}` : '', as ? `${as} ${as === 1 ? 'assist' : 'assists'}` : '', t.used.includes(id) ? 'came on' : '', t.sentOff.has(id) ? 'sent off' : t.yellow.has(id) ? 'booked' : '', t.injured.has(id) ? 'injured' : ''].filter(Boolean).join(', ');
-    return `<tr><th scope="row">${esc(playerName(p))}</th><td>${roleOf(id) ? posName(roleOf(id)) : 'Substituted'}</td><td>${t.rating[id].toFixed(1)}</td><td>${notes}</td></tr>`;
+    return `<tr><th scope="row">${esc(playerName(p))}</th><td>${roleOf(id) ? posName(roleOf(id)) : 'Substituted'}</td><td>${t.rating[id].toFixed(1)}</td><td>${(t.xg[id] || 0).toFixed(2)}</td><td>${(t.xa[id] || 0).toFixed(2)}</td><td>${notes}</td></tr>`;
   }).join('');
-  return `<table><caption>${esc(t.name)} player ratings</caption><thead><tr><th scope="col">Player</th><th scope="col">Position at the end</th><th scope="col">Rating</th><th scope="col">Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table><caption>${esc(t.name)} player ratings</caption><thead><tr><th scope="col">Player</th><th scope="col">Position at the end</th><th scope="col">Rating</th><th scope="col">Expected goals</th><th scope="col">Expected assists</th><th scope="col">Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function scorersText(m, t) {

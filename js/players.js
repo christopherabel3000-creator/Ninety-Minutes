@@ -193,7 +193,7 @@ export function clubStrength(world, club) {
   return sum / 11;
 }
 
-export function newStats() { return { apps: 0, sub: 0, min: 0, g: 0, a: 0, rs: 0, y: 0, r: 0 }; }
+export function newStats() { return { apps: 0, sub: 0, min: 0, g: 0, a: 0, xg: 0, xa: 0, rs: 0, y: 0, r: 0 }; }
 
 // ---------- Development ----------
 

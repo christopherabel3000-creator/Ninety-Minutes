@@ -186,6 +186,7 @@ export function afterMatch(world, res, hId, aId, tierIdx, playoff) {
       p.sharp = Math.min(100, p.sharp + (l.min / 90) * 14);
       const s = p.st;
       s.apps++; if (l.sub) s.sub++; s.min += l.min; s.g += l.g; s.a += l.a; s.rs += l.rating;
+      s.xg = Math.round(((s.xg || 0) + (l.xg || 0)) * 100) / 100; s.xa = Math.round(((s.xa || 0) + (l.xa || 0)) * 100) / 100;
       p.car.apps++; p.car.g += l.g;
       p.mor = Math.max(5, Math.min(100, p.mor + resMor + (l.rating - 6.6) * 3 + (l.g ? 2 : 0)));
       if (l.y && !playoff) {

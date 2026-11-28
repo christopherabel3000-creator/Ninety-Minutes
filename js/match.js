@@ -35,7 +35,7 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
     tactics: { ...(tactics || defaultTactics()) },
     subsLeft: rules.subs, windowsLeft: rules.windows, used: [], off: [],
     energy: {}, rating: {}, injured: new Set(), yellow: new Set(), sentOff: new Set(),
-    goals: {}, assists: {}, shout: null, minOn: {}, minOff: {}, secondYellow: new Set(), banLen: {},
+    goals: {}, assists: {}, xg: {}, xa: {}, shout: null, minOn: {}, minOff: {}, secondYellow: new Set(), banLen: {},
     prep: (TEAM_FOCUS[clubTraining(club).focus] || {}).matchBonus || 1,
     st: { shots: 0, on: 0, xg: 0, corners: 0, fouls: 0, yel: 0, red: 0, poss: 0, offside: 0, saves: 0 },
     units: null,
@@ -355,6 +355,7 @@ function chooseType(m, A, D) {
 
 const SHOOT_W = { ST: 2.2, AM: 1.5, RW: 1.5, LW: 1.5, RM: 0.8, LM: 0.8, CM: 0.75, DM: 0.35, RB: 0.25, LB: 0.25, RWB: 0.4, LWB: 0.4, CB: 0.15, GK: 0 };
 const HEAD_W = { ST: 3, AM: 0.8, RW: 0.7, LW: 0.7, RM: 0.5, LM: 0.5, CM: 0.6, DM: 0.4, RB: 0.2, LB: 0.2, RWB: 0.3, LWB: 0.3, CB: 0.6, GK: 0 };
+const XG_SCALE = 1;
 const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78 };
 
 function attack(m, A, D) {
@@ -439,8 +440,10 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot) {
     defSkill = (isHeader ? d.hea * 0.5 + d.str * 0.2 + d.mar * 0.3 : d.mar * 0.4 + d.tac * 0.3 + d.pos * 0.3) * dc;
   }
   let xg = BASE_XG[type];
+  // The shooter-against-defender matchup: part of the real chance, but not something an xG model sees.
+  const skillF = type === 'pen' ? 1 : Math.exp((skill - defSkill) / 55);
+  xg *= skillF;
   if (type !== 'pen') {
-    xg *= Math.exp((skill - defSkill) / 55);
     if (type === 'through') {
       const lineD = effTactics(m, D).line - 1;
       xg *= 1 + 0.25 * lineD * (sp.a.pac - 55) / 25;
@@ -450,7 +453,12 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot) {
   const tempo = effTactics(m, A).tempo - 1;
   xg *= 1 - 0.04 * tempo;
   xg = clamp(xg, 0.01, 0.85);
-  A.st.shots++; A.st.xg += xg;
+  // Expected goals as a real xG model sees it: the quality of the chance, not the skill of the man shooting.
+  // A good finisher beats this number over a season; a poor one falls short.
+  const xgShown = clamp(xg / skillF * XG_SCALE, 0.01, 0.95);
+  A.st.shots++; A.st.xg += xgShown;
+  A.xg[sid] = (A.xg[sid] || 0) + xgShown;
+  if (creatorSlot && creatorSlot.pid && creatorSlot.pid !== sid) A.xa[creatorSlot.pid] = (A.xa[creatorSlot.pid] || 0) + xgShown;
   const gkSlot = onPitch(D).find(s => s.role === 'GK');
   const gk = D.units.gk;
   const gkName = gkSlot ? gkSlot.pid : null;
@@ -484,7 +492,7 @@ function goal(m, ctx) {
   const { A, D, sid, cid } = ctx;
   m.score[A.side]++;
   A.goals[sid] = (A.goals[sid] || 0) + 1;
-  const assist = cid && chance(0.85) ? cid : null;
+  const assist = cid && chance(0.95) ? cid : null;
   if (assist) A.assists[assist] = (A.assists[assist] || 0) + 1;
   rate(A, sid, 1.0); rate(A, assist, 0.6);
   for (const s of onPitch(D)) rate(D, s.pid, s.role === 'GK' ? -0.35 : UNIT_W[s.role][0] > 0.5 ? -0.15 : -0.05);
@@ -664,6 +672,7 @@ export function summary(m) {
       const end = t.minOff[id] ?? (m.period >= 3 ? 120 : 90);
       return {
         id, side: t.side, min: Math.max(1, end - t.minOn[id]), sub: t.minOn[id] > 0, g: t.goals[id] || 0, a: t.assists[id] || 0,
+        xg: t.xg[id] || 0, xa: t.xa[id] || 0,
         y: t.yellow.has(id) && !t.secondYellow.has(id), r: t.sentOff.has(id) ? (t.banLen[id] || 1) : 0,
         inj: t.injured.has(id), rating: Math.round(t.rating[id] * 10) / 10, energy: Math.round(t.energy[id]),
       };
