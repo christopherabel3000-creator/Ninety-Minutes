@@ -6,6 +6,7 @@ import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, 
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played } from './match.js';
 import * as sound from './sound.js';
 import { available, availabilityText, moraleWord, unavailableSet } from './squad.js';
+import { userCupMatch } from './cups.js';
 
 let X = null; // shared helpers from main.js
 export function initMatchday(ctx) { X = ctx; }
@@ -22,6 +23,8 @@ const SHOUTS = [['encourage', 'Encourage'], ['demand', 'Demand more'], ['push', 
 export function userMatchOn(day) {
   const world = W(), id = world.followed;
   if (!id) return null;
+  const cm = userCupMatch(world, day, id);
+  if (cm) return cm;
   const div = divisionOf(world, id);
   if (!div) return null;
   const tier = COUNTRY.tiers[div.t];
@@ -221,7 +224,7 @@ export function startLive(instant) {
   const side = mi.h === world.followed ? 0 : 1;
   const lineups = {}; lineups[side] = { formation: u.formation, slots: u.slots.map(s => ({ ...s })), bench: u.bench.slice() };
   const tactics = {}; tactics[side] = { ...u.tactics };
-  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics }));
+  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics }));
   live = { m, mi, timer: null, paused: false, pending: [], instant };
   if (instant) {
     X.withRng(() => { let g = 0; while (!m.over && g++ < 500) { step(m); m.attention = null; } });

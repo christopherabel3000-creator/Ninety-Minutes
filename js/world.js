@@ -7,8 +7,9 @@ import { setupMarket } from './transfers.js';
 import { setupManagers, setAllObjectives } from './manager.js';
 import { setupClubs } from './club.js';
 import { startSeason, tierStrengths } from './season.js';
+import { createLite } from './lite.js';
 
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -122,8 +123,21 @@ export function createWorld(seed) {
   world.nextWeek = world.date + 7;
   startSeason(world);
   setAllObjectives(world);
+  createLite(world);
   world.rng = rngState();
   return world;
+}
+
+// Older saves: add the other countries (and, from next season, the cups).
+export function migrate(world) {
+  if (world.version === 7) {
+    seedRng(world.rng);
+    world.cups = world.cups || [];
+    createLite(world);
+    world.rng = rngState();
+    world.version = 8;
+  }
+  return world.version === SAVE_VERSION;
 }
 
 // Put a tier's clubs into its divisions (geographically for regional tiers).

@@ -232,6 +232,13 @@ function endPeriod(m) {
   }
   if (m.period === 2) {
     m.score90 = m.score.slice();
+    if (m.knockout && level(m) && m.knockout.noET) {
+      // Some cups go straight to penalties after ninety minutes.
+      m.phase = 'pens';
+      m.pens = { score: [0, 0], taken: [0, 0], order: [shootoutOrder(m, A), shootoutOrder(m, B)], next: 0, done: false };
+      ev(m, 'ft90', null, C.straightToPens(m), true, { sound: 'whistle3' });
+      return;
+    }
     if (m.knockout && level(m)) {
       m.phase = 'et-break';
       ev(m, 'ft90', null, C.endNinety(m), true, { sound: 'whistle2' });

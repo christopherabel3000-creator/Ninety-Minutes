@@ -6,7 +6,9 @@
 //
 // Tier rules:
 //   up       = automatic promotion places per division (from the top)
-//   playoff  = 'efl'  : 4 clubs, two-legged semi-finals, one-off final at a neutral national stadium
+//   playoff  = 'efl6' : 6 clubs (Second Division from 2026-27): 3rd and 4th straight into two-legged semi-finals,
+//                       5th v 8th and 6th v 7th in one-off eliminators at the higher-placed club, final at the national stadium
+//              'efl'  : 4 clubs, two-legged semi-finals, one-off final at a neutral national stadium
 //              'nls6' : positions 2-7, qualifying round (4v7, 5v6), semi-finals (3 v QR1 winner, 2 v QR2 winner),
 //                       final; all one leg at the higher-placed club
 //              'nls4' : positions 2-5, semi-finals (2v5, 3v4), final at the higher-placed club
@@ -25,7 +27,7 @@ export const ENGLAND = {
     { level: 1, name: 'Premier Division', size: 20, up: 0, playoff: null, down: 3, tiebreak: 'efl',
       start: [8, 22], end: [5, 23], quality: 76, spread: 7, squad: 24, bench: 9, subs: 5, yellowCuts: [[5, 19, 1], [10, 32, 2], [15, Infinity, 3]],
       slots: [{ name: 'Premier Division' }] },
-    { level: 2, name: 'Second Division', size: 24, up: 2, playoff: { type: 'efl', from: 3 }, down: 3, tiebreak: 'efl',
+    { level: 2, name: 'Second Division', size: 24, up: 2, playoff: { type: 'efl6', from: 3 }, down: 3, tiebreak: 'efl',
       start: [8, 8], end: [5, 1], quality: 66, spread: 3.5, squad: 24, bench: 9, subs: 5,
       slots: [{ name: 'Second Division' }] },
     { level: 3, name: 'Third Division', size: 24, up: 2, playoff: { type: 'efl', from: 3 }, down: 4, tiebreak: 'efl',

@@ -177,7 +177,7 @@ To keep a 210-country world fast:
 4. **Transfers and contracts (built):** windows, scouting, negotiations, loans, free agents, eligibility rules.
 5. **Manager career (built):** contracts, salary, job market, sacking, qualifications, languages, agent, press.
 6. **Club side (built):** finances, board, staff, youth academy, facilities.
-7. **The world:** every country's real structure researched and added, cups, simulation levels.
+7. **The world (first batch built):** every country's real structure researched and added, cups, simulation levels. Batch 1: England's cups in full detail, plus eight countries at results level. More batches follow.
 8. **Continental and international:** coefficients, continental competitions, national teams, international breaks.
 9. **Balance and polish:** long-run world testing (50+ seasons), realism checks, performance.
 10. **App Store preparation:** iPhone wrapper, store materials, review.
@@ -191,7 +191,7 @@ Real 2026-27 structure used (from the FA National League System Regulations and 
 | Level | Our name | Divisions x clubs | Up | Play-offs | Down |
 |---|---|---|---|---|---|
 | 1 | Premier Division | 1 x 20 | — | — | 3 |
-| 2 | Second Division | 1 x 24 | 2 | 3rd–6th, two-legged semis, neutral final | 3 |
+| 2 | Second Division | 1 x 24 | 2 | 3rd–8th (from 2026-27): 5th v 8th and 6th v 7th one-off eliminators, then two-legged semis against 3rd and 4th, neutral final | 3 |
 | 3 | Third Division | 1 x 24 | 2 | 3rd–6th, as above | 4 |
 | 4 | Fourth Division | 1 x 24 | 3 | 4th–7th, as above | 2 |
 | 5 (step 1) | National Conference | 1 x 24 | 1 | 2nd–7th, one leg at higher-placed club | 4, to the feeder pool |
@@ -200,7 +200,7 @@ Feeder pool: 48 clubs standing in for real level 6 (two regional divisions). Eac
 
 Tie-breakers: levels 1–4 use points, goal difference, goals scored, then head-to-head; level 5 uses points, goal difference, goals scored, then wins.
 
-Placeholders until later milestones: squad turnover each summer stands in for the transfer market; ground grading for promotion is not yet checked; cups are not yet played.
+Placeholders until later milestones: squad turnover each summer stands in for the transfer market; ground grading for promotion is not yet checked.
 
 ## 12. Match engine reference (Milestone 2)
 
@@ -262,3 +262,31 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 - **Facilities:** training ground and youth academy facilities rated 1 to 10, and stadium capacity. Ask the board for upgrades; they approve if the club can afford it, results are good enough, and (for the stadium) the ground is usually full. Work takes six months (facilities) or about fourteen months (stadium).
 - **Youth academy:** two to five youngsters join each summer, their quality set by the youth facilities and the head of youth development. Give them a professional contract or release them; at 18 they must be signed or they leave.
 - **Long-run checks:** twelve simulated seasons: steady squads and playing standards, top clubs slowly richer, lower leagues around break-even, some National Conference clubs in debt.
+
+## 17. The world reference (Milestone 7, batch 1)
+
+### Simulation levels
+- **Full detail:** your own country (England for now). Every player, every match minute by minute, finances, staff and the rest.
+- **Results level:** every other modelled country. Real league sizes, calendars, splits, play-offs, play-outs, relegation play-offs and cups, but each club is a single playing strength on the same scale as squad ratings. Results come from a goals model driven by the strength difference, with home advantage, extra time and penalties where the rules call for them. Strength drifts each summer toward the level a club plays at and its natural size.
+- Later batches let you take a job abroad, at which point that country moves to full detail.
+
+### Names
+Leagues and cups use generic descriptive names rather than the real brands (for example Erste Liga, Prima Divisione, Spanish Cup). Clubs are fictional, in real towns, with real club names blocked.
+
+### Countries in batch 1 (2026-27 formats)
+| Country | Levels | Notable rules modelled |
+|---|---|---|
+| Scotland | 12, 10, 10, 10 | Top division splits after 33 games (top and bottom six, five more games). 11th meets the winner of the level 2 play-off (3rd v 4th, then v 2nd) over two legs. Level 2's 9th joins the level 3 play-offs, and level 3's 9th joins level 4's. Level 4's bottom club plays the winner of the feeder leagues' play-off. |
+| Spain | 20, 22, 2 x 20 | Level 2 play-off 3rd–6th. Level 3 in two regional groups: champions promoted, 2nd–5th play off across the groups for two more places (better-placed club goes through if level after extra time), bottom five of each group relegated. Head-to-head tie-breaker. |
+| Germany | 18, 18, 20 | 16th v 3rd of the level below over two legs at levels 1–2 and 2–3; bottom four of level 3 relegated. Winter break. |
+| Italy | 20, 20, 3 x 20 | Level 2 play-offs 3rd–8th (preliminary round one leg, then two legs; better-placed club goes through if level; not played if 3rd is 14+ points clear). Level 2 play-out 16th v 17th unless the gap is over 4 points. Level 3: three groups, winners promoted, national play-off for a fourth place, play-outs 16th v 19th and 17th v 18th (gap rule 8 points). Head-to-head tie-breaker. |
+| France | 18, 18, 18 | Level 2 play-off: 5th at 4th, winner at 3rd, then two legs against level 1's 16th. Level 3 play-off 3rd–6th, winner against level 2's 16th. |
+| Portugal | 18, 18 | Level 1's 16th v level 2's 3rd over two legs. |
+| Belgium | 18, 15 | No play-offs; two up, two down. |
+| United States and Canada | 2 x 15, closed | 2027 sprint season (one round of conference games, top 8 per conference in single-match play-offs), then July-to-May seasons from 2027-28: conference games home and away plus six against the other conference, top 9 per conference into the play-offs (wild card, best-of-three first round, then single matches). No promotion or relegation. |
+
+Simplifications: Italy's level 3 play-off goes straight to an eight-club national phase (2nd, 3rd and the best two 4th-placed clubs); Spain's level 3 cross-group play-off pairings are fixed rather than drawn; feeder leagues are a pool of clubs rather than full divisions.
+
+### Cups
+- **England (full detail):** English Cup, League Cup and National Trophy with the real 2026-27 round structure, entry points, replay rules (fourth qualifying round only), penalties after 90 minutes where used, two-legged League Cup semi-finals, neutral semi-finals and finals, prize money by round and shared gate receipts. Big cup weekends are kept free of league football at the levels involved; other clashes move the league match to a free midweek, with news when it is yours.
+- **Results-level countries:** each country's main cup, open to all its modelled and feeder clubs, with a preliminary round to reach a power of two, lower-division clubs hosting where the real rules say so, and two-legged semi-finals where used.

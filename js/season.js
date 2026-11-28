@@ -8,6 +8,8 @@ import { trainWeek } from './squad.js';
 import { managerWeek, boardAfterMatch, managerSeasonEnd, managerSummer } from './manager.js';
 import { dist } from './geo.js';
 import { playFast } from './match.js';
+import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
+import { liteAdvance } from './lite.js';
 
 // Fixture row: [day, home, away, homeGoals, awayGoals]; goals are -1 until played.
 const D = 0, H = 1, A = 2, HG = 3, AG = 4;
@@ -16,10 +18,11 @@ const D = 0, H = 1, A = 2, HG = 3, AG = 4;
 
 function weekday(day) { return new Date(day * 86400000).getUTCDay(); }
 
-function matchDates(startDay, endDay, rounds) {
+function matchDates(startDay, endDay, rounds, skip = new Set()) {
   const sats = [], tues = [];
   for (let d = startDay; d <= endDay; d++) {
     const w = weekday(d);
+    if (skip.has(d)) continue;
     if (w === 6) sats.push(d);
     else if (w === 2) tues.push(d);
   }
@@ -70,13 +73,14 @@ export function startSeason(world) {
   const y = world.season;
   world.divisions = [];
   for (const c of Object.values(world.clubs)) c.str = clubStrength(world, c);
+  const blank = cupBlankDays(y);
   COUNTRY.tiers.forEach((tier, t) => {
     tier.slots.forEach((slot, s) => {
       const clubs = Object.values(world.clubs).filter(c => c.tier === t && c.slot === s).map(c => c.id);
       const start = nearestSaturday(dayNumber(y, tier.start[0], tier.start[1]));
       const end = dayNumber(y + 1, tier.end[0], tier.end[1]);
       const rounds = roundRobin(clubs);
-      const dates = matchDates(start, end, rounds.length);
+      const dates = matchDates(start, end, rounds.length, new Set(blank[t] || []));
       const fx = [];
       rounds.forEach((games, r) => games.forEach(([h, a]) => fx.push([dates[r], h, a, -1, -1])));
       fx.sort((a, b) => a[D] - b[D]);
@@ -86,6 +90,7 @@ export function startSeason(world) {
     });
   });
   newSeasonState(world);
+  setupCups(world);
   world.phase = 'season';
   world.endDay = dayNumber(y + 1, 6, 1);
   world.startDay = null;
@@ -146,7 +151,7 @@ export function zoneFor(tier, div, pos, n) {
   const slot = tier.slots[div.s];
   if (tier.up && pos <= tier.up) return 'Promotion';
   if (tier.playoff && !slot.champOnly) {
-    const from = tier.playoff.from, to = from + (tier.playoff.type === 'nls6' ? 5 : 3);
+    const from = tier.playoff.from, to = from + (tier.playoff.type === 'nls6' || tier.playoff.type === 'efl6' ? 5 : 3);
     if (pos >= from && pos <= to) return 'Play-offs';
   }
   if (pos > n - tier.down) return 'Relegation';
@@ -163,12 +168,18 @@ function setupPlayoff(world, div) {
   const seed = pos => rows[pos - 1].id;
   const base = div.lastDay;
   const type = tier.playoff.type, from = tier.playoff.from;
-  const po = { type, round: 0, rounds: [], winner: null, log: [] };
+  const po = { type, from, round: 0, rounds: [], winner: null, log: [] };
   const tie = (hPos, aPos, opts = {}) => ({ hp: hPos, ap: aPos, h: seed(hPos), a: seed(aPos), ...opts, res: null, winner: null });
   if (type === 'efl') {
     po.names = ['Semi-final', 'Final'];
     po.dates = [[base + 4, base + 8], [base + 22]];
     po.rounds.push([tie(from, from + 3, { legs: 2 }), tie(from + 1, from + 2, { legs: 2 })]);
+  } else if (type === 'efl6') {
+    // From 2026-27: 3rd and 4th go straight to two-legged semi-finals; 5th v 8th and 6th v 7th in one-off
+    // eliminators at the higher-placed club; final at the national stadium.
+    po.names = ['Eliminators', 'Semi-final', 'Final'];
+    po.dates = [[base + 4], [base + 8, base + 12], [base + 22]];
+    po.rounds.push([tie(from + 2, from + 5), tie(from + 3, from + 4)]);
   } else if (type === 'nls6') {
     po.names = ['Qualifying round', 'Semi-final', 'Final'];
     po.dates = [[base + 4], [base + 8], [base + 12]];
@@ -182,9 +193,11 @@ function setupPlayoff(world, div) {
   div.po = po;
 }
 
+function from0(po) { return po.from; }
+
 // The knockout context for the next match of a tie, from the home side's point of view.
 export function tieMatch(po, t, leg) {
-  const neutral = po.type === 'efl' && po.round === po.names.length - 1;
+  const neutral = po.type.startsWith('efl') && po.round === po.names.length - 1;
   if (t.legs === 2 && leg === 0) return { h: t.a, a: t.h, neutral: false, knockout: null };
   if (t.legs === 2) return { h: t.h, a: t.a, neutral: false, knockout: { agg: [t.l1[0], t.l1[1]] } };
   return { h: t.h, a: t.a, neutral, knockout: { agg: [0, 0] } };
@@ -245,13 +258,17 @@ function playPlayoffDay(world, div, day, override) {
   }
   const seedPos = p => ({ id: po.seeds[p - 1], pos: p });
   let pairs;
-  if (po.type === 'nls6') {
+  if (po.type === 'efl6' && po.round === 1) {
+    const [w1, w2] = ws.slice().sort((x, y) => x.pos - y.pos);
+    pairs = [[seedPos(from0(po)), w2], [seedPos(from0(po) + 1), w1]];
+  } else if (po.type === 'nls6') {
     if (po.round === 1) pairs = [[seedPos(3), ws[0]], [seedPos(2), ws[1]]];
     else pairs = [ws[0].pos < ws[1].pos ? [ws[0], ws[1]] : [ws[1], ws[0]]];
   } else {
     pairs = [ws[0].pos < ws[1].pos ? [ws[0], ws[1]] : [ws[1], ws[0]]];
   }
-  po.rounds.push(pairs.map(([x, y]) => ({ hp: x.pos, ap: y.pos, h: x.id, a: y.id, res: null, winner: null })));
+  const legs = po.dates[po.round].length;
+  po.rounds.push(pairs.map(([x, y]) => ({ hp: x.pos, ap: y.pos, h: x.id, a: y.id, legs, res: null, winner: null })));
   return info;
 }
 
@@ -267,12 +284,20 @@ export function nextEventDay(world) {
     const open = dayNumber(world.season, 6, 15);
     return world.date < open ? open : world.startDay;
   }
-  let best = world.endDay;
+  const best = pendingDay(world);
+  return best === Infinity ? Math.max(world.endDay, world.date) : best;
+}
+
+// The next day with a league match, play-off or cup tie, or Infinity when the season's football is over.
+function pendingDay(world) {
+  let best = Infinity;
   for (const div of world.divisions) {
     for (const f of div.fx) { if (f[HG] < 0) { if (f[D] < best) best = f[D]; break; } }
     const pd = nextPlayoffDay(div.po);
     if (pd !== null && pd < best) best = pd;
   }
+  const cd = nextCupDay(world);
+  if (cd !== null && cd < best) best = cd;
   return best;
 }
 
@@ -297,13 +322,14 @@ export function prepareDay(world, day) {
     world.nextWeek += 7;
   }
   world.date = day;
+  liteAdvance(world, day);
 }
 
 // Play everything on the next day that has an event. Returns a report.
 export function advanceDay(world, override = null) {
   const day = nextEventDay(world);
   prepareDay(world, day);
-  const report = { day, results: [], playoffs: [], seasonEnded: false, seasonStarted: false };
+  const report = { day, results: [], playoffs: [], cups: [], seasonEnded: false, seasonStarted: false };
   if (world.phase === 'offseason') {
     if (day < world.startDay) { report.windowOpened = true; return report; }
     summerDay(world);
@@ -339,7 +365,8 @@ export function advanceDay(world, override = null) {
       if (info) report.playoffs.push(info);
     }
   }
-  if (day >= world.endDay) {
+  playCupsDay(world, day, override, report);
+  if (day >= world.endDay && pendingDay(world) === Infinity) {
     endSeason(world, report);
     report.seasonEnded = true;
   }
@@ -385,8 +412,9 @@ export function endSeason(world, report) {
     up.forEach(id => moves.up.push(id));
     down.forEach(id => moves.down.push(id));
   }
+  review.cups = (world.cups || []).filter(c => c.done).map(c => ({ key: c.key, name: c.name, winner: c.winner, runnerUp: c.runnerUp, final: c.log[c.log.length - 1] || '' }));
   world.review = review;
-  world.history.push({ s: label, champion: review.divisions[0].champion });
+  world.history.push({ s: label, champion: review.divisions[0].champion, cups: review.cups.map(c => [c.name, c.winner]) });
   managerSeasonEnd(world, review);
   clubSeasonEnd(world, review);
 
@@ -476,6 +504,8 @@ function offseasonSquads(world, promoted, relegated) {
       }
     }
   }
+  // Academy players grow up too, so they reach the age where the club must sign or release them.
+  for (const club of Object.values(world.clubs)) for (const id of club.academy || []) { const p = world.players[id]; if (p) ageOneYear(p); }
   for (const id of (world.free || []).slice()) {
     const p = world.players[id];
     if (!p) continue;

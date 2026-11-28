@@ -1,5 +1,5 @@
 import { seedRng, rngState } from './rng.js';
-import { createWorld, COUNTRY, formatDate, shortDate, seasonLabel, divKey, divisionName, SAVE_VERSION } from './world.js';
+import { createWorld, migrate, COUNTRY, formatDate, shortDate, seasonLabel, divKey, divisionName, SAVE_VERSION } from './world.js';
 import { advanceDay, table, divisionOf, clubFixtures, tieText, NOTE_CODES, nextEventDay, prepareDay, D, H, A, HG, AG } from './season.js';
 import { initMatchday, matchdayView, liveView, reportView, skillsView, userMatchOn, handleClick as mdClick, handleChange as mdChange, liveActive, onLiveRendered } from './matchday.js';
 import { POSITIONS, POS_ORDER, playerName } from './players.js';
@@ -13,6 +13,9 @@ import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
+import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview } from './worldui.js';
+import { CUP_NAMES } from './cups.js';
+import { tieText as koText } from './ko.js';
 
 let world = null;
 let view = 'title';
@@ -76,10 +79,10 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
   ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['saves', 'Save and load'],
 ];
-const NAV_NO_CLUB = ['home', 'tables', 'career', 'review', 'news', 'saves'];
+const NAV_NO_CLUB = ['home', 'tables', 'cups', 'career', 'review', 'news', 'saves'];
 
 function renderNav() {
   if (!world || !world.mgr || view === 'live' || view === 'report' || view === 'press' || view === 'newcareer') { $nav.hidden = true; return; }
@@ -121,11 +124,13 @@ VIEWS.newcareer = (offers) => newCareerView(offers);
 VIEWS.press = () => pressView();
 VIEWS.talk = () => talkView();
 VIEWS.training = () => trainingView();
+VIEWS.cups = (arg) => cupsView(arg);
+VIEWS.lclub = (arg) => liteClubView(arg);
 
 VIEWS.title = () => `
   <h2>Welcome</h2>
   <p>A football management career. Start at the bottom of the English pyramid and climb to the top.</p>
-  <p>This early version runs the English game from level 1 down to level 5, the top non-league division. You pick the team, tactics and substitutions on match day; transfers, training and the manager's career arrive in later versions.</p>
+  <p>This version runs the English game in full detail from level 1 down to level 5, the top non-league division, with its three cups. Scotland, Spain, Germany, Italy, France, Portugal, Belgium and the North American league run alongside at results level, with their real formats. More countries arrive in later versions.</p>
   <div class="actions">
     <button type="button" data-act="continue" id="btn-continue" hidden>Continue</button>
     <button type="button" data-act="new">New game</button>
@@ -184,12 +189,13 @@ VIEWS.home = () => {
   ${last ? `<p>Last match: ${matchLine(last, id)}.</p>` : ''}
   ${next ? `<p>Next match: ${matchLine(next, id)}.</p>` : (!off ? '<p>No league matches left this season.</p>' : '')}
   ${po ? `<p>${po}</p>` : ''}
+  ${nextCupLine(id)}
   ${squadNews(id)}
   <p>${homeLine()}</p>
   ${c.board && c.board.obj ? `<p>The board want you to ${esc(c.board.obj.toLowerCase())}. They are ${confWord(c.board.conf)}.</p>` : ''}
   ${(world.mgrOffers || []).length ? '<p>You have offers waiting on the Career page.</p>' : ''}
   <div class="actions">
-    ${off ? (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : inFeeder(id) ? '<button type="button" data-act="end-season">Play to the end of the season</button>' : today ? `
+    ${off ? (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : today ? `
     <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>
     <button type="button" data-act="end-season">Play to the end of the season</button>` : `
     <button type="button" data-act="next-match">Play to our next match</button>
@@ -199,6 +205,29 @@ VIEWS.home = () => {
   <h3>Latest news</h3>
   <ul>${world.news.slice(0, 5).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>`;
 };
+
+function nextCupLine(id) {
+  const out = [];
+  for (const cup of world.cups || []) {
+    if (cup.done) continue;
+    const R = cup.rounds[cup.r];
+    const t = R.ties.find(x => (x.h === id || x.a === id) && !x.winner);
+    if (!t) continue;
+    const opp = t.h === id ? t.a : t.h;
+    const leg = t.legs === 2 ? (cup.leg ? ', second leg' : ', first leg') : t.replay ? ', replay' : '';
+    const day = R.days[t.replay ? 1 : cup.leg];
+    const where = t.neutral ? 'at the national stadium against' : t.legs === 2 ? 'against' : (t.replay ? t.a === id : t.h === id) ? 'at home to' : 'away to';
+    out.push(`${esc(cup.name)} ${esc(R.name.toLowerCase())}${leg}: ${where} ${esc(cname(opp))}, ${formatDate(day)}.`);
+  }
+  return out.length ? `<p>${out.join(' ')}</p>` : '';
+}
+
+function honoursText(id) {
+  const c = club(id), list = [];
+  c.hist.filter(h => h[1] === 0 && h[3] === 1 && h[2] >= 0).forEach(h => list.push(`${COUNTRY.tiers[0].name} ${seasonLabel(h[0])}`));
+  (c.honours || []).forEach(([y, k]) => list.push(`${CUP_NAMES[k] || k} ${seasonLabel(y)}`));
+  return list.length ? `<p>Honours: ${list.map(esc).join('; ')}.</p>` : '';
+}
 
 function squadNews(id) {
   const ps = club(id).squad.map(pid => world.players[pid]);
@@ -234,6 +263,8 @@ function divisionSelect(t, s) {
 }
 
 VIEWS.tables = (arg) => {
+  if (arg && arg.c && arg.c !== COUNTRY.code) return liteTablesView(arg.c, arg.i || 0);
+  if (arg && arg.c) arg = null;
   let t, s;
   if (arg) [t, s] = arg; else if (world.followed) { const c = club(world.followed); t = c.tier; s = c.slot; } else { t = 0; s = 0; }
   if (!COUNTRY.tiers[t]) { t = COUNTRY.tiers.length - 1; s = 0; }
@@ -256,14 +287,14 @@ VIEWS.tables = (arg) => {
     ${latestResults(div)}
     ${topScorers(div)}`;
   }
-  return `<h2>Tables</h2>${divisionSelect(t, s)}${body}`;
+  return `<h2>Tables</h2>${countrySelect(COUNTRY.code)}${divisionSelect(t, s)}${body}`;
 };
 
 function rulesText(tier, s) {
   const parts = [];
   if (tier.up) parts.push(`${tier.up === 1 ? 'The champions are' : `The top ${tier.up} are`} promoted`);
   if (tier.playoff && !tier.slots[s].champOnly) {
-    const from = tier.playoff.from, n = tier.playoff.type === 'nls6' ? 6 : 4;
+    const from = tier.playoff.from, n = tier.playoff.type === 'nls6' || tier.playoff.type === 'efl6' ? 6 : 4;
     parts.push(`${ordinal(from)} to ${ordinal(from + n - 1)} play off for one more place`);
   }
   if (tier.down) parts.push(`the bottom ${tier.down} are relegated${tier.lowest ? ' to the feeder leagues' : ''}`);
@@ -299,7 +330,7 @@ function latestResults(div) {
 VIEWS.fixtures = () => {
   const id = world.followed;
   const fx = clubFixtures(world, id);
-  if (!fx.length) return `<h2>Fixtures</h2><p>The fixtures for ${seasonLabel(world.season)} are released when the season starts on 1 July.</p>`;
+  if (!fx.length) return `<h2>Fixtures</h2>${world.phase === 'offseason' ? `<p>The fixtures for ${seasonLabel(world.season)} are released when the season starts on 1 July.</p>` : '<p>We have no league fixtures at a modelled level this season.</p>'}${world.phase === 'offseason' ? '' : cupFixtures(id)}`;
   const rows = fx.map(f => {
     const home = f[H] === id, opp = home ? f[A] : f[H];
     let res = '';
@@ -312,8 +343,22 @@ VIEWS.fixtures = () => {
   <table><caption>${esc(cname(id))} league fixtures, ${seasonLabel(world.season)}</caption>
   <thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">Venue</th><th scope="col">Result</th></tr></thead>
   <tbody>${rows}</tbody></table>
-  ${mine.length ? `<h3>Play-off matches</h3><ul>${mine.map(t => `<li>${t.winner ? esc(tieText(world, t)) : `${esc(cname(t.h))} against ${esc(cname(t.a))}, to play`}</li>`).join('')}</ul>` : ''}`;
+  ${mine.length ? `<h3>Play-off matches</h3><ul>${mine.map(t => `<li>${t.winner ? esc(tieText(world, t)) : `${esc(cname(t.h))} against ${esc(cname(t.a))}, to play`}</li>`).join('')}</ul>` : ''}
+  ${cupFixtures(id)}`;
 };
+
+function cupFixtures(id) {
+  const items = [];
+  for (const cup of world.cups || []) {
+    cup.rounds.forEach((R, ri) => R.ties.filter(t => t.h === id || t.a === id).forEach(t => {
+      const opp = t.h === id ? t.a : t.h;
+      const txt = t.winner ? koText(cname, t) : `${t.neutral ? 'at the national stadium against' : t.legs === 2 ? 'over two legs against' : t.h === id ? 'at home to' : 'away to'} ${cname(opp)}, ${formatDate(R.days[0])}${t.replay ? ' (replay to come)' : ''}`;
+      items.push(`<li>${esc(cup.name)} ${esc(R.name.toLowerCase())}: ${esc(txt)}</li>`);
+      void ri;
+    }));
+  }
+  return items.length ? `<h3>Cup ties</h3><ul>${items.join('')}</ul>` : '';
+}
 
 VIEWS.club = (arg) => {
   const id = arg ?? world.followed, c = club(id);
@@ -325,6 +370,7 @@ VIEWS.club = (arg) => {
   ${back}
   ${clubSummary(id)}
   <p>Home town: ${esc(c.town)}. Average rating of the best eleven: ${Math.round(c.str)}.</p>
+  ${honoursText(id)}
   ${squadTable(id)}
   <h3>History</h3>
   ${hist.length ? `<table><caption>Season by season</caption>
@@ -356,11 +402,13 @@ VIEWS.review = () => {
     }
   });
   void mine;
+  html += cupsReview();
+  html += worldReview();
   return html;
 };
 
 VIEWS.news = () => `<h2>News</h2><ul>${world.news.map(n => `<li>${formatDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>
-  <h3>Past champions</h3><ul>${world.history.slice().reverse().map(h => `<li>${h.s}: ${clubButton(h.champion)}</li>`).join('') || '<li>None yet.</li>'}</ul>`;
+  <h3>Past winners</h3><ul>${world.history.slice().reverse().map(h => `<li>${h.s}: ${esc(COUNTRY.tiers[0].name)} ${clubButton(h.champion)}${(h.cups || []).map(([n, id]) => `; ${esc(n)} ${clubButton(id)}`).join('')}</li>`).join('') || '<li>None yet.</li>'}</ul>`;
 
 VIEWS.saves = (saves) => {
   const s = saves || {};
@@ -389,14 +437,15 @@ VIEWS.saves = (saves) => {
 function clubInReport(rep, id) {
   const m = rep.results.find(r => r.h === id || r.a === id);
   const ties = rep.playoffs.flatMap(p => p.ties.filter(t => t.h === id || t.a === id).map(t => ({ p, t })));
-  return { m, ties };
+  const cups = (rep.cups || []).flatMap(c => c.played.filter(x => x.host === id || x.away === id).map(x => ({ c, x })));
+  return { m, ties, cups };
 }
 
 function reportText(rep) {
   const id = world.followed;
   const bits = [];
   if (rep.seasonStarted) return `The ${seasonLabel(world.season)} season is under way. Fixtures are out.`;
-  const { m, ties } = clubInReport(rep, id);
+  const { m, ties, cups } = clubInReport(rep, id);
   if (m) {
     const home = m.h === id, us = home ? m.hg : m.ag, them = home ? m.ag : m.hg;
     bits.push(`${shortDate(rep.day)}: ${us > them ? 'won' : us < them ? 'lost' : 'drew'} ${us}–${them} ${home ? 'at home to' : 'away to'} ${cname(home ? m.a : m.h)}.`);
@@ -407,8 +456,14 @@ function reportText(rep) {
       bits.push(`Play-off ${p.round.toLowerCase()}, first leg: ${cname(t.a)} ${ag}, ${cname(t.h)} ${hg}.`);
     } else bits.push(`Play-off ${p.round.toLowerCase()}: ${tieText(world, t)}`);
   }
+  for (const { c, x } of cups) {
+    const t = x.t, label = `${c.name} ${c.round.toLowerCase()}`;
+    if (c.legs === 2 && c.leg === 0 && !c.replay) bits.push(`${label}, first leg: ${cname(x.host)} ${x.res.hg}, ${cname(x.away)} ${x.res.ag}.`);
+    else if (!t.winner && t.replay) bits.push(`${label}: ${cname(x.host)} ${x.res.hg}, ${cname(x.away)} ${x.res.ag}. There will be a replay at ${cname(x.away)}.`);
+    else bits.push(`${label}: ${koText(cname, t)}${t.winner === id ? (c.round === 'Final' ? ' We have won the cup!' : ' We are through.') : ' We are out.'}`);
+  }
   if (!bits.length) bits.push(`${shortDate(rep.day)}: fixtures played elsewhere.`);
-  if (m) {
+  if (m || (cups.length && divisionOf(world, id) && world.phase === 'season')) {
     const div = divisionOf(world, id), row = table(world, div).find(r => r.id === id);
     bits.push(`We are ${ordinal(row.pos)} with ${row.pts} ${row.pts === 1 ? "point" : "points"}.`);
   }
@@ -441,7 +496,7 @@ function play(mode) {
       const mine = clubInReport(rep, id);
       if (mode === 'next-day') break;
       if (rep.seasonEnded) break;
-      if (mode === 'next-match' && (mine.m || mine.ties.length)) break;
+      if (mode === 'next-match' && (mine.m || mine.ties.length || mine.cups.length)) break;
     } while (guard++ < 500);
   });
   if (!world.followed) { go('home'); announce(`${world.news[0] ? world.news[0].text : 'You have lost your job.'}`); autosave(); return; }
@@ -469,7 +524,7 @@ function startGameWith(id) {
 async function loadSlot(slot) {
   const save = await loadGame(slot);
   if (!save) { announce('That save is empty.'); return; }
-  if (save.data.version !== SAVE_VERSION) { announce('That save is from an incompatible version.'); return; }
+  if (!migrate(save.data)) { announce('That save is from an incompatible version.'); return; }
   world = save.data;
   go('home');
   announce(`Loaded. ${meta().club}, ${meta().date}.`);
@@ -490,6 +545,9 @@ document.addEventListener('click', async (e) => {
   const d = b.dataset;
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
   if (d.club) return go('club', +d.club);
+  if (d.lclub) return go('lclub', d.lclub);
+  if (d.ltables) return go('tables', { c: d.ltables });
+  if (d.cups) return go('cups', { key: d.cups });
   if (crClick(b)) return;
   if (d.press !== undefined) return pressPick(+d.press);
   if (d.load) return loadSlot(d.load);
@@ -559,6 +617,26 @@ document.addEventListener('change', async (e) => {
   if (trChange(e.target)) { autosave(); return; }
   if (sqChange(e.target)) { autosave(); return; }
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
+  if (e.target.id === 'country-select') {
+    view = 'tables'; viewArg = { c: e.target.value }; render();
+    document.getElementById('country-select').focus();
+    return;
+  }
+  if (e.target.id === 'ldiv-select') {
+    view = 'tables'; viewArg = { c: e.target.dataset.country, i: +e.target.value }; render();
+    document.getElementById('ldiv-select').focus();
+    return;
+  }
+  if (e.target.id === 'cup-select') {
+    view = 'cups'; viewArg = { key: e.target.value }; render();
+    document.getElementById('cup-select').focus();
+    return;
+  }
+  if (e.target.id === 'cupround-select') {
+    view = 'cups'; viewArg = { key: e.target.dataset.cup, r: +e.target.value }; render();
+    document.getElementById('cupround-select').focus();
+    return;
+  }
   if (e.target.id === 'div-select') {
     const [t, s] = e.target.value.split('-').map(Number);
     view = 'tables'; viewArg = [t, s]; render();
@@ -568,7 +646,7 @@ document.addEventListener('change', async (e) => {
   if (e.target.id === 'import-file' && e.target.files[0]) {
     try {
       const data = await readSaveFile(e.target.files[0]);
-      if (data.version !== SAVE_VERSION || !data.clubs) throw new Error('bad');
+      if (!data.clubs || !migrate(data)) throw new Error('bad');
       world = data;
       autosave();
       go('home');
@@ -582,6 +660,8 @@ document.addEventListener('change', async (e) => {
 initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
+
+initWorldUI({ world: () => world, esc, clubButton });
 
 initCareerUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 

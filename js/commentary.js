@@ -25,6 +25,7 @@ export const commentary = {
   restart: m => m.period === 2 ? `The second half is under way.` : m.period === 3 ? `Extra time begins.` : `The second half of extra time is under way.`,
   endNinety: m => `Ninety minutes are up. ${scoreLine(m)}${m.knockout.agg[0] || m.knockout.agg[1] ? `, ${m.score[0] + m.knockout.agg[0]}–${m.score[1] + m.knockout.agg[1]} on aggregate` : ''}. We go to extra time.`,
   etHalf: m => `Half-time in extra time. ${scoreLine(m)}.`,
+  straightToPens: m => `Ninety minutes are up. ${scoreLine(m)}${m.knockout.agg[0] || m.knockout.agg[1] ? `, ${m.score[0] + m.knockout.agg[0]}–${m.score[1] + m.knockout.agg[1]} on aggregate` : ''}. There is no extra time in this competition, so it goes straight to penalties.`,
   toPens: m => `Extra time is over. ${scoreLine(m)}. It goes to penalties.`,
   fulltime: m => {
     const [a, b] = m.teams, [x, y] = m.score;

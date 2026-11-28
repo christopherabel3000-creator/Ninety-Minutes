@@ -136,7 +136,7 @@ export function setObjective(world, club) {
   const rivals = Object.values(world.clubs).filter(c => c.tier === club.tier && c.slot === club.slot).sort((a, b) => b.rep - a.rep);
   const n = rivals.length, rank = rivals.findIndex(c => c.id === club.id) + 1;
   let obj, pos;
-  const poEnd = tier.playoff ? tier.playoff.from + (tier.playoff.type === 'nls6' ? 5 : 3) : tier.up;
+  const poEnd = tier.playoff ? tier.playoff.from + (tier.playoff.type === 'nls6' || tier.playoff.type === 'efl6' ? 5 : 3) : tier.up;
   if (club.tier === 0 && rank <= 2) { obj = 'Win the title'; pos = 1; }
   else if (tier.up && rank <= tier.up) { obj = 'Win promotion'; pos = tier.up; }
   else if (tier.up && rank <= poEnd) { obj = 'Reach the play-offs'; pos = poEnd; }

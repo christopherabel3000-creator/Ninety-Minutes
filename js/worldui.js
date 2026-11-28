@@ -1,0 +1,164 @@
+// Screens for the cups and for the other countries.
+import { COUNTRY, formatDate, shortDate, seasonLabel } from './world.js';
+import { CFG, liteTable, liteRules, liteName, liteKOText } from './lite.js';
+import { tieText, tieLeg } from './ko.js';
+import { roundRule } from './cups.js';
+
+let X = null;
+export function initWorldUI(ctx) { X = ctx; }
+const W = () => X.world();
+const esc = s => X.esc(s);
+
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+// ---------- Country choice on the tables screen ----------
+
+export function countrySelect(code) {
+  const world = W();
+  const opts = [[COUNTRY.code, `${COUNTRY.name} (your league, full detail)`], ...Object.keys((world.lite && world.lite.c) || {}).map(k => [k, CFG[k].name])];
+  return `<label for="country-select">Country</label><select id="country-select">${opts.map(([k, n]) => `<option value="${k}" ${k === code ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+}
+
+const lbtn = (L, id) => `<button type="button" class="link" data-lclub="${L.code}-${id}">${esc(liteName(L, id))}</button>`;
+
+export function liteTablesView(code, i = 0) {
+  const world = W(), L = world.lite.c[code], C = CFG[code];
+  const div = L.divs[i] || L.divs[0];
+  const sel = `<label for="ldiv-select">Division</label><select id="ldiv-select" data-country="${code}">${L.divs.map((d, k) => `<option value="${k}" ${d === div ? 'selected' : ''}>${esc(d.name)}${C.tiers.length > 1 ? `, level ${d.t + 1}` : ''}</option>`).join('')}</select>`;
+  const rows = liteTable(L, div);
+  const tableHtml = `<table>
+    <caption>${esc(div.name)} table, ${esc(L.label)}</caption>
+    <thead><tr><th scope="col">Pos</th><th scope="col">Club</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th><th scope="col">For</th><th scope="col">Against</th><th scope="col">GD</th><th scope="col">Points</th><th scope="col">Status</th></tr></thead>
+    <tbody>${rows.map(r => `<tr><td>${r.pos}</td><th scope="row">${lbtn(L, r.id)}</th><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f}</td><td>${r.a}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td>${r.pts}</td><td>${r.zone}</td></tr>`).join('')}</tbody>
+  </table>`;
+  const inDiv = new Set(div.clubs);
+  const allFx = L.divs.filter(d => d.t === div.t).flatMap(d => d.fx).filter(f => inDiv.has(f[1]) || inDiv.has(f[2])).sort((p, q) => p[0] - q[0]);
+  const played = allFx.filter(f => f[3] >= 0);
+  let latest = '';
+  if (played.length) {
+    const day = played[played.length - 1][0];
+    latest = `<h3>Latest results, ${formatDate(day)}</h3><ul>${played.filter(f => f[0] === day).map(f => `<li>${esc(liteName(L, f[1]))} ${f[3]}, ${esc(liteName(L, f[2]))} ${f[4]}</li>`).join('')}</ul>`;
+  } else if (allFx.length) latest = `<p>The season starts on ${formatDate(allFx[0][0])}.</p>`;
+  const kos = L.ko.filter(K => K.t === div.t && (!K.key.startsWith('out') || K.key === `out${div.t}-${div.g}`));
+  const koHtml = kos.map(K => {
+    let h = `<h3>${esc(K.label)}</h3>`;
+    if (K.log.length) h += `<ul>${K.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    if (!K.done && K.rounds[K.r]) {
+      const R = K.rounds[K.r];
+      h += `<p>${esc(R.name)}${R.days.length > 1 ? `, ${K.leg ? 'next match' : 'first match'}` : ''} on ${formatDate(R.days[K.leg] ?? R.days[0])}:</p><ul>${R.ties.filter(t => !t.winner).map(t => `<li>${esc(liteName(L, t.h))} against ${esc(liteName(L, t.a))}</li>`).join('')}</ul>`;
+    } else if (!K.done && K.wait) h += '<p>The final is played when the division above has finished.</p>';
+    return h;
+  }).join('');
+  const cup = L.cups[0];
+  const cupHtml = cup ? `<h3>${esc(cup.name)}</h3><p>${cup.done ? `Won by ${esc(liteName(L, cup.winner))}, beating ${esc(liteName(L, cup.runnerUp))} in the final.` : `${esc(cup.rounds[cup.r].name)} on ${formatDate(cup.rounds[cup.r].days[cup.leg])}.`} <button type="button" data-cups="${code}-0">See the ${esc(cup.name)}</button></p>` : '';
+  const hist = L.history.length ? `<h3>Past champions</h3><ul>${L.history.slice().reverse().slice(0, 10).map(h => `<li>${esc(h.s)}: ${lbtn(L, h.champ)}${h.cup ? `; cup: ${lbtn(L, h.cup)}` : ''}</li>`).join('')}</ul>` : '';
+  return `<h2>Tables</h2>${countrySelect(code)}${sel}
+  <p>${esc(C.name)} is simulated at results level: real league rules, but matches are played from each club's overall strength rather than full squads.</p>
+  ${tableHtml}${liteRules(L, div)}${koHtml}${latest}${cupHtml}${hist}`;
+}
+
+export function liteClubView(arg) {
+  const world = W();
+  const [code, sid] = arg.split('-'), id = +sid;
+  const L = world.lite.c[code], c = L.clubs[id], C = CFG[code];
+  const div = L.divs.find(d => d.st[id]);
+  let where = 'in the feeder leagues, below the modelled levels';
+  if (div) {
+    const r = liteTable(L, div).find(x => x.id === id);
+    where = `in ${esc(div.name)} (level ${div.t + 1}): ${ordinal(r.pos)} of ${div.clubs.length}, ${r.pts} points from ${r.p} ${r.p === 1 ? 'game' : 'games'}`;
+  }
+  return `<h2>${esc(c.name)}</h2>
+  <p>${esc(c.town)}, ${esc(C.name)}. Currently ${where}.</p>
+  <p>Playing strength ${Math.round(c.str)} (on the same scale as squad ratings at home). League titles: ${c.hon[0]}. Cup wins: ${c.hon[1]}.</p>
+  <h3>History</h3>
+  ${c.hist.length ? `<table><caption>Season by season</caption><thead><tr><th scope="col">Season</th><th scope="col">Division</th><th scope="col">Finish</th><th scope="col">Points</th><th scope="col">Outcome</th></tr></thead>
+  <tbody>${c.hist.slice().reverse().map(h => `<tr><th scope="row">${esc(h.s)}</th><td>${esc(h.div)}</td><td>${h.pos ? `${ordinal(h.pos)} of ${h.n}` : ''}</td><td>${h.pos ? h.pts : ''}</td><td>${esc(h.note)}</td></tr>`).join('')}</tbody></table>` : '<p>No completed seasons yet.</p>'}
+  <p><button type="button" data-ltables="${code}">Back to the ${esc(C.name)} tables</button></p>`;
+}
+
+// ---------- Cups ----------
+
+function allCups() {
+  const world = W(), out = [];
+  (world.cups || []).forEach((cup, i) => out.push({ key: `ENG-${i}`, cup, name: `${cup.name} (${COUNTRY.name})`, nm: id => world.clubs[id] ? world.clubs[id].name : 'Unknown', full: true }));
+  for (const [code, L] of Object.entries((world.lite && world.lite.c) || {})) L.cups.forEach((cup, i) => out.push({ key: `${code}-${i}`, cup, name: `${cup.name} (${CFG[code].name})`, nm: id => liteName(L, id) }));
+  return out;
+}
+
+export function cupsView(arg) {
+  const world = W();
+  const cups = allCups();
+  if (!cups.length) return `<h2>Cups</h2><p>The cups start with the new season.</p>`;
+  let key = arg && arg.key, ri = arg && arg.r;
+  if (typeof arg === 'string') key = arg;
+  const pick = cups.find(c => c.key === key) || cups[0];
+  const cup = pick.cup;
+  if (ri === undefined || ri === null || !cup.rounds[ri] || !cup.rounds[ri].ties.length) ri = cup.done ? cup.rounds.length - 1 : cup.r;
+  const R = cup.rounds[ri];
+  const me = world.followed;
+  const sel = `<label for="cup-select">Competition</label><select id="cup-select">${cups.map(c => `<option value="${c.key}" ${c === pick ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+  <label for="cupround-select">Round</label><select id="cupround-select" data-cup="${pick.key}">${cup.rounds.map((x, k) => `<option value="${k}" ${k === ri ? 'selected' : ''} ${x.ties.length ? '' : 'disabled'}>${esc(x.name)}${x.ties.length ? '' : ' (not drawn yet)'}</option>`).join('')}</select>`;
+  let status;
+  if (cup.done) status = `<p>${esc(pick.nm(cup.winner))} won the ${esc(cup.name)}, beating ${esc(pick.nm(cup.runnerUp))} in the final.</p>`;
+  else status = `<p>Next: ${esc(cup.rounds[cup.r].name)} on ${formatDate(cup.rounds[cup.r].days[cup.leg])}.</p>`;
+  let mine = '';
+  if (pick.full && me) {
+    const lines = cup.rounds.flatMap(x => x.ties.filter(t => t.h === me || t.a === me).map(t => ({ x, t })));
+    if (lines.length) mine = `<h3>Our ties</h3><ul>${lines.map(({ x, t }) => `<li>${esc(x.name)}: ${t.winner ? esc(tieText(pick.nm, t)) : `${esc(pick.nm(t.h))} against ${esc(pick.nm(t.a))}, ${shortDate(x.days[0])}`}</li>`).join('')}</ul>`;
+    else if (cup.rounds.some(x => x.enter.includes(me))) mine = `<p>We enter in the ${esc(cup.rounds.find(x => x.enter.includes(me)).name.toLowerCase())}.</p>`;
+  }
+  const rule = pick.full ? roundRule(cup, ri) : {};
+  const dates = R.days.map(d => formatDate(d)).join(R.days.length === 2 && !rule.replay ? ' and ' : '; replays ');
+  const ties = R.ties.map(t => {
+    const mineT = me && pick.full && (t.h === me || t.a === me);
+    let txt;
+    if (t.winner) txt = tieText(pick.nm, t);
+    else if (t.legs === 2 && t.l1) txt = `${pick.nm(t.h)} against ${pick.nm(t.a)}: first leg ${pick.nm(t.a)} ${t.l1[1]}, ${pick.nm(t.h)} ${t.l1[0]}; second leg to play`;
+    else if (t.replay) txt = `${pick.nm(t.h)} ${t.l2[0]}, ${pick.nm(t.a)} ${t.l2[1]}; replay to play at ${pick.nm(t.a)}`;
+    else txt = `${pick.nm(t.h)} against ${pick.nm(t.a)}${t.neutral ? ', at the national stadium' : ''}${t.legs === 2 ? ', two legs' : ''}`;
+    return `<li${mineT ? ' class="mine"' : ''}>${esc(txt)}${mineT ? ' (our tie)' : ''}</li>`;
+  }).join('');
+  void tieLeg;
+  return `<h2>Cups</h2>${sel}${status}${mine}
+  <h3>${esc(R.name)}, ${dates}</h3>
+  <p>${R.ties.length} ${R.ties.length === 1 ? 'tie' : 'ties'}${R.bye ? `; ${esc(pick.nm(R.bye))} had a bye` : ''}.</p>
+  <ul>${ties}</ul>
+  ${pick.full ? cupRules(cup) : ''}`;
+}
+
+function cupRules(cup) {
+  const txt = {
+    cup: 'Clubs from the National Conference and the feeder leagues start in the fourth qualifying round, where drawn ties are replayed. The Third and Fourth Divisions join in the first round, and the top two divisions in the third round. From the first round, level ties go to extra time and penalties. The semi-finals and final are at the national stadium. Gate receipts are shared between the two clubs.',
+    lc: 'The 92 clubs of the top four divisions. The first two rounds are drawn in northern and southern sections. Most Premier Division clubs join in the second round; the top eight from last season, standing in for the clubs in European competition, join in the third. Level ties go straight to penalties until the final. The semi-finals are over two legs, and the final is at the national stadium.',
+    trophy: 'For the National Conference and the feeder leagues. Conference clubs join in the third round. Level ties go straight to penalties until the final at the national stadium.',
+  };
+  return `<p>${txt[cup.key] || ''}</p>`;
+}
+
+// ---------- Around the world (season review) ----------
+
+export function worldReview() {
+  const world = W();
+  if (!world.lite) return '';
+  const parts = [];
+  for (const [code, L] of Object.entries(world.lite.c)) {
+    if (!L.review) continue;
+    const r = L.review, top = r.divisions.find(d => d.t === 0);
+    const mls = L.ko.length && CFG[code].mls;
+    const champ = CFG[code].mls ? (L.history[L.history.length - 1] || {}).champ : top.champion;
+    parts.push(`<li>${esc(CFG[code].name)}, ${esc(r.label)}: ${CFG[code].mls ? 'cup play-off winners' : 'champions'} ${lbtn(L, champ)}${r.cup ? `; ${esc(r.cup.name)} won by ${lbtn(L, r.cup.winner)}` : ''}.</li>`);
+    void mls;
+  }
+  return parts.length ? `<h3>Around the world</h3><ul>${parts.join('')}</ul>` : '';
+}
+
+export function cupsReview() {
+  const r = W().review;
+  if (!r || !r.cups || !r.cups.length) return '';
+  return `<h3>Cups</h3><ul>${r.cups.map(c => `<li>${esc(c.name)}: ${X.clubButton(c.winner)} beat ${X.clubButton(c.runnerUp)} in the final. ${esc(c.final.replace(/^Final: /, ''))}</li>`).join('')}</ul>`;
+}
+
+export function seasonsLabel(y) { return seasonLabel(y); }
