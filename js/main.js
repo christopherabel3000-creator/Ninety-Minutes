@@ -11,6 +11,7 @@ import { dayNumber } from './world.js';
 import { initCareerUI, newCareerView, careerView, unemployedHome, startingOffers, handleClick as crClick } from './careerui.js';
 import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
+import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
 
 let world = null;
@@ -75,7 +76,7 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'],
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
   ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['saves', 'Save and load'],
 ];
 const NAV_NO_CLUB = ['home', 'tables', 'career', 'review', 'news', 'saves'];
@@ -115,6 +116,7 @@ VIEWS.skills = () => skillsView();
 VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerTransferBlock(world.players[id]) : '');
 VIEWS.transfers = () => transfersView();
 VIEWS.career = () => careerView();
+VIEWS.clubpage = (sec) => clubView(sec);
 VIEWS.newcareer = (offers) => newCareerView(offers);
 VIEWS.press = () => pressView();
 VIEWS.talk = () => talkView();
@@ -483,6 +485,7 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   if (mdClick(b)) return;
   if (trClick(b)) return;
+  if (clClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
@@ -577,6 +580,8 @@ document.addEventListener('change', async (e) => {
 // ---------- Match day hooks ----------
 
 initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
+
+initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initCareerUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 

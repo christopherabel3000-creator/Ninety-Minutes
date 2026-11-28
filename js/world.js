@@ -5,9 +5,10 @@ import { buildSquad } from './players.js';
 import { randomFormation } from './tactics.js';
 import { setupMarket } from './transfers.js';
 import { setupManagers, setAllObjectives } from './manager.js';
+import { setupClubs } from './club.js';
 import { startSeason, tierStrengths } from './season.js';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -111,6 +112,7 @@ export function createWorld(seed) {
     buildSquad(world, c, c.rep, tier.squad);
   }
 
+  setupClubs(world);
   setupMarket(world);
   setupManagers(world);
   world.target = tierStrengths(world);

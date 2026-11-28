@@ -60,6 +60,7 @@ export function setupManagers(world) {
   for (const c of Object.values(world.clubs)) {
     c.mgr = makeAIManager(world, levelRep(c.tier) + (c.rep - (COUNTRY.tiers[c.tier] ? COUNTRY.tiers[c.tier].quality : 50)) * 1.2 + normal() * 6);
     c.board = { conf: 55 + rand() * 20, obj: null, objPos: 0 };
+    c.mgrSalary = salaryFor(world, c, c.mgr.rep);
   }
   for (let i = 0; i < 25; i++) world.aiMgrs.push(makeAIManager(world, 20 + rand() * 45));
 }
@@ -91,6 +92,7 @@ export function takeJob(world, clubId, salary, years) {
   if (club.mgr && club.mgr.ai) world.aiMgrs.push(club.mgr);
   club.mgr = { id: 0, name: m.name, rep: m.rep, ai: false };
   world.vacancies = world.vacancies.filter(v => v.club !== clubId);
+  club.mgrSalary = salary;
   m.club = clubId; m.salary = salary; m.conEnd = world.season + years; m.since = world.date; m.games = 0;
   m.unemployedSince = null; m.applied = [];
   m.hist.push({ club: clubId, name: club.name, from: world.date, to: null, w: 0, d: 0, l: 0, honours: [] });
@@ -261,6 +263,7 @@ function fillVacancies(world) {
       delete best.from;
     } else world.aiMgrs = world.aiMgrs.filter(x => x.id !== best.id);
     club.mgr = best;
+    club.mgrSalary = salaryFor(world, club, best.rep);
     club.board.conf = 60;
     world.vacancies = world.vacancies.filter(x => x !== v);
     world.news.unshift({ d: world.date, text: `${club.name} have appointed ${best.name} as manager.` });
@@ -323,6 +326,7 @@ export function acceptMgrOffer(world, o) {
   world.mgrOffers = world.mgrOffers.filter(x => x !== o);
   if (o.renewal) {
     m.salary = o.salary; m.conEnd = Math.max(m.conEnd, world.season + o.years);
+    world.clubs[m.club].mgrSalary = o.salary;
     world.news.unshift({ d: world.date, text: `${m.name} has signed a new contract until June ${m.conEnd}.` });
     return;
   }

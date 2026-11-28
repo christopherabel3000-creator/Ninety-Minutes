@@ -3,6 +3,7 @@
 import { rand, normal, chance, shuffle, randInt, pick } from './rng.js';
 import { COUNTRY, dayNumber, formatDate } from './world.js';
 import { makePlayer, squadKey, squadTemplate, playerName, POSITIONS, ratingAt } from './players.js';
+import { academyIntake, academySummer, scoutDays, scoutWidth } from './club.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
 // ---------- Windows (real 2026-27 pattern: 15 June – 1 September, 1 January – 1 February) ----------
@@ -125,6 +126,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   if (seller) {
     removeFrom(seller, p.id);
     seller.fin.bal += fee; seller.fin.got += fee;
+    if (seller.fin.led) seller.fin.led.sales += fee;
     seller.fin.tBudget += Math.round(fee * 0.5);
     // A sell-on clause from an earlier deal.
     if (p.sellOn && fee > 0) {
@@ -144,6 +146,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   }
   p.comp = null;
   buyer.fin.bal -= fee; buyer.fin.spent += fee;
+  if (buyer.fin.led) buyer.fin.led.fees += fee;
   buyer.fin.tBudget = Math.max(0, buyer.fin.tBudget - fee);
   buyer.squad.push(p.id);
   p.club = buyer.id;
@@ -346,6 +349,7 @@ function aiTry(world, club, kind) {
   for (const p of cands) {
     const seller = p.club ? world.clubs[p.club] : null;
     if (seller && kind !== 'window') continue;
+    if (seller && club.embargo === world.season) continue; // under a transfer embargo
     if (seller && seller.id !== world.followed && rankInSquad(world, seller, p) < 2 && seller.tier <= club.tier) continue; // rivals keep their best
     const fee = seller ? askingPrice(world, p) : 0;
     if (fee > club.fin.tBudget) continue;
@@ -447,7 +451,7 @@ export function marketWeek(world) {
     if (w && chance(w.kind === 'summer' ? 0.55 : 0.3)) aiTry(world, club, 'window');
     aiFreeAgent(world, club);
     const tmpl = COUNTRY.tiers[Math.min(club.tier, COUNTRY.tiers.length - 1)].squad;
-    if (club.squad.length < tmpl - 3) ensureMinimum(world, club, tmpl - 3, true);
+    if (club.squad.length < tmpl - 1) ensureMinimum(world, club, tmpl - 1, true);
     if (month >= 1 && month <= 5) aiRenewals(world, club);
     if (w && chance(0.15)) aiLoans(world, club);
     aiTrim(world, club);
@@ -531,7 +535,8 @@ export function setupMarket(world) {
 export function summerDay(world) {
   for (const c of Object.values(world.clubs)) if (c.parachute && c.parachute.seasons > 0) c.parachute.seasons--;
   contractDay(world);
-  youthIntake(world);
+  academySummer(world);
+  academyIntake(world);
   pruneFreeAgents(world);
   topUpFreeAgents(world);
   for (const c of Object.values(world.clubs)) { if (!c.fin) initFinances(world, c); c.loansThisSeason = 0; c.fin.spent = 0; c.fin.got = 0; setBudgets(world, c); }
@@ -545,10 +550,10 @@ export function ensureMinimum(world, club, min = 16, quiet = false) {
     const need = needFor(world, club) || { key: 'CM', q: club.rep - 3 };
     // Squad fillers: players around the club's own level, on wages it can afford.
     const target = club.rep - 3;
-    const pool = world.free.map(id => world.players[id]).filter(p => (squadKey(p.pos) === need.key || guard > 5) && p.ovr <= club.rep + 2)
+    const pool = world.free.map(id => world.players[id]).filter(p => (squadKey(p.pos) === need.key || guard > 5) && (p.ovr <= club.rep + 2 || guard > 8))
       .sort((a, b) => Math.abs(a.ovr - target) - Math.abs(b.ovr - target));
     const p = pool.find(x => canRegister(world, club, x, false).ok);
-    if (!p) break;
+    if (!p) { if (guard > 10) topUpFreeAgents(world); continue; }
     const levelWage = marketWage({ ovr: Math.round(club.rep), age: 26 });
     completeTransfer(world, p, club, 0, { wage: Math.min(marketWage(p), levelWage), years: 1, status: 'back' });
     if (!quiet) world.news.unshift({ d: world.date, text: `With the squad short of players, your assistant signed ${playerName(p)} on a one-year deal.` });
@@ -566,7 +571,8 @@ export function estimate(world, p) {
   if (knowsExactly(world, p)) return { lo: p.ovr, hi: p.ovr, exact: true };
   const mine = world.clubs[world.followed];
   const near = p.club && mine && world.clubs[p.club] && world.clubs[p.club].tier === mine.tier;
-  const w = near ? 3 : 6;
+  const sw = mine ? scoutWidth(mine) : 6;
+  const w = near ? Math.max(2, Math.round(sw / 2)) : sw;
   const off = ((p.id * 7919) % (w + 1)) - Math.floor(w / 2);
   const mid = p.ovr + off;
   return { lo: mid - w, hi: mid + w, exact: false };
@@ -579,7 +585,7 @@ export function estimateText(world, p) {
 
 export function startScouting(world, p) {
   if (knowsExactly(world, p) || world.scouting.some(s => s.pid === p.id)) return false;
-  world.scouting.push({ pid: p.id, done: world.date + 7 });
+  world.scouting.push({ pid: p.id, done: world.date + scoutDays(world.clubs[world.followed]) });
   return true;
 }
 

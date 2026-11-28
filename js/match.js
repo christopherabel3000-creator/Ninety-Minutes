@@ -5,6 +5,7 @@ import { POSITIONS, familiarity, roleScore, ratingAt } from './players.js';
 import { autoPick, FORMATIONS, defaultTactics, reshape } from './tactics.js';
 import { commentary as C } from './commentary.js';
 import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
+import { injuryRiskFactor } from './club.js';
 
 // How much each position contributes to defending, midfield control, chance creation and finishing.
 const UNIT_W = {
@@ -37,6 +38,7 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
     energy: {}, rating: {}, injured: new Set(), yellow: new Set(), sentOff: new Set(),
     goals: {}, assists: {}, xg: {}, xa: {}, shout: null, minOn: {}, minOff: {}, secondYellow: new Set(), banLen: {},
     prep: (TEAM_FOCUS[clubTraining(club).focus] || {}).matchBonus || 1,
+    injRisk: injuryRiskFactor(club),
     st: { shots: 0, on: 0, xg: 0, corners: 0, fouls: 0, yel: 0, red: 0, poss: 0, offside: 0, saves: 0 },
     units: null,
   };
@@ -197,7 +199,7 @@ export function step(m) {
   for (const t of m.teams) for (const s of onPitch(t)) {
     const p = P(m, s.pid);
     if (t.injured.has(s.pid)) continue;
-    if (chance(0.0004 * (p.prone ?? 1) * (1 + Math.max(0, 75 - t.energy[s.pid]) / 25))) { injury(m, t, s); happened = true; }
+    if (chance(0.0004 * (p.prone ?? 1) * t.injRisk * (1 + Math.max(0, 75 - t.energy[s.pid]) / 25))) { injury(m, t, s); happened = true; }
   }
   // AI changes
   for (const t of m.teams) if (t.side !== m.user) aiManage(m, t);
@@ -292,6 +294,7 @@ function rate(t, id, d) { if (id && t.rating[id] !== undefined) t.rating[id] = c
 function foul(m, D, A) {
   const fouler = weightedPick(onPitch(D), s => (s.role === 'GK' ? 0.05 : 1) * (0.5 + P(m, s.pid).a.tac / 100) * (UNIT_W[s.role][0] + 0.3));
   const victim = weightedPick(onPitch(A), s => (s.role === 'GK' ? 0.02 : 1) * (0.4 + P(m, s.pid).a.dri / 100));
+  if (!fouler || !victim) return;
   D.st.fouls++;
   rate(D, fouler.pid, -0.05);
   const sh = D.shout && D.shout.until > clockMinute(m) ? D.shout.kind : null;
@@ -360,6 +363,7 @@ const XG_SCALE = 1;
 const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78 };
 
 function attack(m, A, D) {
+  if (!onPitch(A).length || !onPitch(D).length) return;
   const ratio = A.units.att / Math.max(10, D.units.def);
   const pShot = clamp(0.5 * Math.pow(ratio, 0.8), 0.15, 0.8);
   if (!chance(pShot)) {

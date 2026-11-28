@@ -123,7 +123,19 @@ function opponentNote(m) {
   const c = world.clubs[opp];
   const pk = autoPick(world, c, c.formation || '4-4-2', new Set(), 0);
   const best = pk.slots.map(s => ({ p: P(s.pid), r: ratingAt(P(s.pid), s.role), role: s.role })).sort((a, b) => b.r - a.r).slice(0, 3);
-  return `<p>${esc(c.name)} usually play ${c.formation}. Players to watch: ${best.map(b => `${esc(playerName(b.p))} (${posName(b.role).toLowerCase()}, ${b.r})`).join(', ')}.</p>`;
+  // The assistant compares our best eleven in each formation.
+  const ours = world.clubs[world.followed], u = world.user;
+  const out = unavailableSet(world, ours);
+  const avgFor = f => { const pk2 = autoPick(world, ours, f, out, 0); return pk2.slots.reduce((s, x) => s + (x.pid ? ratingAt(P(x.pid), x.role) : 0), 0) / 11; };
+  let advice = '';
+  if (u && ours.staff && ours.staff.assistant) {
+    const now = avgFor(u.formation);
+    let bestF = u.formation, bestV = now;
+    for (const f of FORMATION_NAMES) { const v = avgFor(f); if (v > bestV + 0.8) { bestV = v; bestF = f; } }
+    const a = ours.staff.assistant;
+    advice = bestF !== u.formation ? ` Your assistant, ${esc(a.name)}, thinks ${bestF} suits the squad better (average ${Math.round(bestV)} against ${Math.round(now)}).` : ` Your assistant, ${esc(a.name)}, is happy with ${u.formation}.`;
+  }
+  return `<p>${esc(c.name)} usually play ${c.formation}. Players to watch: ${best.map(b => `${esc(playerName(b.p))} (${posName(b.role).toLowerCase()}, ${b.r})`).join(', ')}.${advice}</p>`;
 }
 
 export function matchdayView() {

@@ -4,7 +4,7 @@ A screen-reader-first, single-player football (soccer) management career game. S
 
 See [DESIGN.md](DESIGN.md) for the full design.
 
-## Status: Milestone 5 (manager career)
+## Status: Milestone 6 (the club)
 
 - England levels 1 to 5 (down to the top non-league division), using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers.
 - 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.
@@ -22,7 +22,9 @@ See [DESIGN.md](DESIGN.md) for the full design.
 
 - Manager career: board objectives and confidence, sackings, a manager at every club, vacancies, applications and approaches, reputation, salary and savings, coaching badges with real licence requirements, languages, an agent, and post-match press conferences.
 
-Club finances in depth, staff, the youth academy and facilities arrive in Milestone 6.
+- The club: income by stream and full accounts, gate receipts and supporters' mood, league cost rules and transfer embargoes, backroom staff with real effects, facilities and board requests, and a youth academy.
+
+Every other country, cups, continental and international football arrive in later milestones.
 
 ## Testing
 

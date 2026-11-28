@@ -2,6 +2,7 @@
 import { rand, normal, chance, pick, randInt } from './rng.js';
 import { COUNTRY } from './world.js';
 import { POSITIONS, OUTFIELD, GK_ATTRS, yearlyTrend, recomputeOvr, newStats, playerName, ratingAt } from './players.js';
+import { trainingFactor, recoveryFactor, physioFactor, injuryRiskFactor } from './club.js';
 
 // ---------- Injuries ----------
 // [name, shortest days, longest days, how common]
@@ -88,7 +89,7 @@ export function trainWeek(world, p, club) {
     let mult = 1;
     if (focus.attrs.length) mult = focus.attrs.includes(k) ? 1.5 : 0.85;
     if (indiv.length) mult *= indiv.includes(k) ? 2.2 : 0.9;
-    let d = trend > 0 ? trend * mult * growthF : trend * (focus.attrs.includes(k) ? 0.85 : 1);
+    let d = trend > 0 ? trend * mult * growthF * trainingFactor(club, k) : trend * (focus.attrs.includes(k) ? 0.85 : 1) / trainingFactor(club, k);
     if (p.age >= 29 && PHYS.includes(k)) d -= (1 + (p.age - 29) * 0.4) / 52 * (tr.focus === 'fitness' ? 0.7 : 1);
     if (p.age >= 27 && MENTAL.includes(k)) d += 0.6 / 52;
     d += normal() * 0.06;
@@ -109,7 +110,7 @@ export function trainWeek(world, p, club) {
     }
   }
   // Training injuries.
-  if (chance(0.006 * p.prone * inten.injury)) {
+  if (!p.acad && chance(0.006 * p.prone * inten.injury * injuryRiskFactor(club))) {
     p.inj = makeInjury(p);
     p.inj.days = Math.max(2, Math.round(p.inj.days * 0.8));
     if (club.id === world.followed) world.news.unshift({ d: world.date, text: `${playerName(p)} was hurt in training: ${injuryText(p.inj)}.` });
@@ -126,7 +127,7 @@ export function passDays(world, days) {
     for (const id of club.squad) {
       const p = world.players[id];
       if (p.sharp === undefined) initState(p);
-      const rec = 7.5 * (0.8 + p.a.sta / 250) * inten.recovery * (focus.recovery ?? 1);
+      const rec = 7.5 * (0.8 + p.a.sta / 250) * inten.recovery * (focus.recovery ?? 1) * recoveryFactor(club);
       p.cond = Math.min(100, p.cond + rec * days);
       // Sharpness fades without matches, down to what training keeps up.
       const floor = p.inj ? 20 : inten.sharp;
@@ -134,7 +135,7 @@ export function passDays(world, days) {
       // Morale drifts back toward normal.
       p.mor += (60 - p.mor) * Math.min(1, 0.015 * days);
       if (p.inj) {
-        p.inj.days -= days;
+        p.inj.days -= days * physioFactor(club);
         if (p.inj.days <= 0) {
           p.inj = null;
           p.cond = Math.min(p.cond, 75 + rand() * 10);

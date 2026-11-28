@@ -31,3 +31,5 @@ tr.mine { background: var(--mine); font-weight: 700; }
 .grid select { margin: 0.25rem 0 0; }
 li.key { font-weight: 700; }
 #scoreboard { font-size: 1.2rem; font-weight: 700; }
+.plain.inline { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.plain.inline button[aria-current="page"] { background: var(--accent); color: var(--bg); }

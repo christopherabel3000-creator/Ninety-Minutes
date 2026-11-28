@@ -3,7 +3,8 @@ import { COUNTRY, divKey, dayNumber, placeTier, divisionName, seasonLabel, tierC
 import { clubStrength, ageOneYear, retires, makePlayer, squadTemplate, squadKey } from './players.js';
 import { passDays, weekTick, afterMatch, newSeasonState } from './squad.js';
 import { marketWeek, scoutingWeek, summerDay, ensureMinimum } from './transfers.js';
-import { financeWeek } from './money.js';
+import { clubFinanceWeek, homeGate, fansAfterMatch, clubSeasonEnd, academyWeek } from './club.js';
+import { trainWeek } from './squad.js';
 import { managerWeek, boardAfterMatch, managerSeasonEnd, managerSummer } from './manager.js';
 import { dist } from './geo.js';
 import { playFast } from './match.js';
@@ -194,6 +195,7 @@ function playTie(world, div, po, t, leg, override) {
   const ov = override && override.h === tm.h && override.a === tm.a ? override.result : null;
   const r = ov || playFast(world, tm.h, tm.a, { tier: COUNTRY.tiers[div.t], neutral: tm.neutral, knockout: tm.knockout });
   afterMatch(world, r, tm.h, tm.a, div.t, true);
+  if (!tm.neutral) homeGate(world, tm.h, tm.a);
   if (t.legs === 2 && leg === 0) {
     t.l1 = [r.ag, r.hg]; // stored as [higher seed goals, lower seed goals]
     return;
@@ -290,7 +292,7 @@ export function prepareDay(world, day) {
   if (world.nextWeek === undefined) world.nextWeek = world.date + 7;
   while (world.nextWeek <= day) {
     world.date = world.nextWeek;
-    weekTick(world); financeWeek(world); marketWeek(world); scoutingWeek(world);
+    weekTick(world); academyWeek(world, trainWeek); clubFinanceWeek(world); marketWeek(world); scoutingWeek(world);
     if (world.phase === 'season') managerWeek(world, positionsMap(world)); else managerWeek(world, {});
     world.nextWeek += 7;
   }
@@ -319,6 +321,8 @@ export function advanceDay(world, override = null) {
       const r = ov || playFast(world, f[H], f[A], { tier: COUNTRY.tiers[div.t] });
       const hg = r.hg, ag = r.ag;
       afterMatch(world, r, f[H], f[A], div.t, false);
+      homeGate(world, f[H], f[A]);
+      fansAfterMatch(world, f[H], hg > ag, hg < ag); fansAfterMatch(world, f[A], ag > hg, ag < hg);
       boardAfterMatch(world, f[H], hg > ag, hg === ag, hg < ag);
       boardAfterMatch(world, f[A], ag > hg, hg === ag, ag < hg);
       f[HG] = hg; f[AG] = ag;
@@ -384,6 +388,7 @@ export function endSeason(world, report) {
   world.review = review;
   world.history.push({ s: label, champion: review.divisions[0].champion });
   managerSeasonEnd(world, review);
+  clubSeasonEnd(world, review);
 
   // Apply movements. Clubs relegated from the top division get parachute payments for two seasons.
   for (const [id, t] of Object.entries(nextTier)) {
@@ -499,7 +504,7 @@ function calibrate(world) {
   now.forEach((v, t) => { world.qAdj[t] = (world.target[t] - v) * 1.5; });
   // Development drifts a little toward each level's long-run standard so leagues keep their character.
   world.devAdj = world.devAdj || now.map(() => 0);
-  now.forEach((v, t) => { world.devAdj[t] = Math.max(-3, Math.min(3, world.devAdj[t] * 0.5 + (world.target[t] - v) * 0.8)); });
+  now.forEach((v, t) => { world.devAdj[t] = Math.max(-4, Math.min(4, world.devAdj[t] * 0.5 + (world.target[t] - v) * 1.2)); });
 }
 
 export function divisionOf(world, clubId) {

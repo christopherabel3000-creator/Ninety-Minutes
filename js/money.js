@@ -1,6 +1,7 @@
 // Money: player values and wages, club income, budgets and weekly finances. All amounts in pounds.
 import { rand, normal } from './rng.js';
 import { COUNTRY } from './world.js';
+import { projectedIncome, staffWages } from './club.js';
 
 export function money(v) {
   const a = Math.abs(v), sign = v < 0 ? 'minus ' : '';
@@ -35,7 +36,7 @@ export function playerValue(world, p) {
 // Going weekly wage for a player of this ability.
 export function marketWage(p) {
   // Wages climb faster at the top of the game.
-  let w = Math.pow(10, 3.25 + 0.08 * (Math.min(p.ovr, 66) - 57) + 0.095 * Math.max(0, p.ovr - 66));
+  let w = Math.min(500000, Math.pow(10, 3.25 + 0.08 * (Math.min(p.ovr, 66) - 57) + 0.115 * Math.max(0, p.ovr - 66)));
   if (p.age >= 30) w *= 0.92;
   if (p.age <= 20) w *= 0.6;
   return Math.max(150, Math.round(w / 50) * 50);
@@ -57,15 +58,17 @@ export function seasonIncome(club) {
 }
 
 // Share of income the board lets the manager spend on wages (close to each league's cost rules).
-const WAGE_SHARE = [0.62, 0.82, 0.68, 0.68, 0.78, 0.7];
+const WAGE_SHARE = [0.62, 0.78, 0.55, 0.5, 0.72, 0.65];
 // Running costs other than player wages (staff, stadium, travel, academy).
 const OPEX = 0.25;
 
 export function setBudgets(world, club) {
   const f = club.fin;
-  f.income = seasonIncome(club);
+  f.income = club.stadium ? projectedIncome(world, club) : seasonIncome(club);
   f.wBudget = Math.round(f.income * WAGE_SHARE[Math.min(club.tier, WAGE_SHARE.length - 1)] / 52);
-  f.tBudget = Math.max(0, Math.round(Math.min(f.bal * 0.6, f.income * 0.35) / 1000) * 1000);
+  f.tBudget = Math.max(0, Math.round(Math.min(f.bal * 0.6, f.income * 0.5) / 1000) * 1000);
+  // The board's budget for backroom staff tracks income too.
+  if (club.staff) f.sBudget = Math.round(Math.max(staffWages(club) * 1.1, f.income * 0.004 * (club.tier <= 1 ? 1 : 2.5) / 52 * 52 / 52) / 50) * 50;
 }
 
 // Weekly wages a club pays: its own players in full, borrowed players at the agreed share,
@@ -86,7 +89,7 @@ export function totalWages(world, club) {
 
 export function initFinances(world, club) {
   club.fin = { bal: 0, income: 0, wBudget: 0, tBudget: 0, spent: 0, got: 0 };
-  club.fin.income = seasonIncome(club);
+  club.fin.income = club.stadium ? projectedIncome(world, club) : seasonIncome(club);
   club.fin.bal = Math.round(club.fin.income * (0.15 + rand() * 0.25));
   setBudgets(world, club);
 }

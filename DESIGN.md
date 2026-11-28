@@ -176,7 +176,7 @@ To keep a 210-country world fast:
 3. **Squad management (built):** ratings, morale, fitness, injuries, training, suspensions.
 4. **Transfers and contracts (built):** windows, scouting, negotiations, loans, free agents, eligibility rules.
 5. **Manager career (built):** contracts, salary, job market, sacking, qualifications, languages, agent, press.
-6. **Club side:** finances, board, staff, youth academy, facilities.
+6. **Club side (built):** finances, board, staff, youth academy, facilities.
 7. **The world:** every country's real structure researched and added, cups, simulation levels.
 8. **Continental and international:** coefficients, continental competitions, national teams, international breaks.
 9. **Balance and polish:** long-run world testing (50+ seasons), realism checks, performance.
@@ -251,3 +251,14 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 - **Languages:** weekly lessons in 14 languages; they will matter when managing abroad.
 - **Agent:** takes 10% of salary; more approaches, about 15% better terms.
 - **Press conferences:** after each match, one or two questions (the result, a scorer, a player who struggled), with answers that move squad morale, a player's morale, and board confidence. You can send your assistant instead.
+
+## 16. Club reference (Milestone 6)
+
+- **Income, in real-world magnitudes by level:** TV and central payments (Premier Division £90 million plus about £2.8 million prize money per league place; Second Division about £8 million; down to about £250k in the National Conference), parachute payments for three seasons after relegation from the top, gate receipts from every home match (attendance from club size, level, the visitors and supporters' mood, capped by stadium capacity), commercial income by club size, player sales.
+- **Spending:** player wages, staff wages, the manager's salary, running costs (a share of income), transfer fees, building work, and interest on debt.
+- **Cost rules:** Premier Division and Second Division clubs may spend at most 85% of income on player wages (Squad Cost Rules); Third Division 60% and Fourth Division 55% (Salary Cost Management Protocol); no rule in the National Conference. Breaking the rule brings a transfer embargo the next season: no fees can be paid.
+- **Supporters:** mood moves with results, promotion and relegation, and drives attendance.
+- **Staff:** assistant manager (match-day formation advice), attacking, defending, fitness and goalkeeping coaches (training gains in their skills; the fitness coach also speeds recovery), head physio (shorter injuries, fewer injuries), chief scout (quicker, more accurate scouting), head of youth development (better youngsters, better estimates of potential). Hire from a pool of available staff within the board's staff budget; replacing someone costs half of his remaining contract.
+- **Facilities:** training ground and youth academy facilities rated 1 to 10, and stadium capacity. Ask the board for upgrades; they approve if the club can afford it, results are good enough, and (for the stadium) the ground is usually full. Work takes six months (facilities) or about fourteen months (stadium).
+- **Youth academy:** two to five youngsters join each summer, their quality set by the youth facilities and the head of youth development. Give them a professional contract or release them; at 18 they must be signed or they leave.
+- **Long-run checks:** twelve simulated seasons: steady squads and playing standards, top clubs slowly richer, lower leagues around break-even, some National Conference clubs in debt.

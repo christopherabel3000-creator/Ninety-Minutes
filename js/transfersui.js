@@ -125,6 +125,7 @@ function contractsTable(c) {
 export function playerTransferBlock(p) {
   const world = W(), c = clubOf(p), me = mine();
   const w = windowFor(world);
+  if (p.acad) return '<p>In the academy. Give him a professional contract from the Academy section of the Club page.</p>';
   if (p.club === world.followed && !p.loan) {
     return `<h3>Contract</h3>
     <p>${p.con ? `${weeklyM(p.con.wage)} until June ${p.con.end}, ${STATUS[p.con.status].toLowerCase()}.` : ''} Value ${money(playerValue(world, p))}.</p>
