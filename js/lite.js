@@ -460,7 +460,7 @@ function makePost(L, C) {
         } else makePhasePlayoff(L, tier, t, i, d);
         made = true;
       });
-      if (tier.apcl.final && !L.made[`fin${t}`] && tier.apcl.phases.every((_, i) => L.made[`ap${t}-${i}`]) && L.divs.filter(x => x.t === t).every(x => x.ptr >= x.fx.length)) {
+      if (tier.apcl.final && !L.made[`fin${t}`] && tier.apcl.phases.every((_, i) => L.made[`ap${t}-${i}`]) && L.ko.every(K => K.kind !== 'apcl' || K.t !== t || K.done) && L.divs.filter(x => x.t === t).every(x => x.ptr >= x.fx.length)) {
         makeYearFinal(L, tier, t);
         made = true;
       }
@@ -555,8 +555,9 @@ function makeYearFinal(L, tier, t) {
   L.made[`fin${t}`] = true;
   const ann = liteTable(L, annualDiv(L, t)), pos = id => ann.findIndex(r => r.id === id) + 1;
   const wins = tier.apcl.phases.map((_, i) => L.phaseWin[`${t}-${i}`]);
-  const day = Math.max(...L.divs.filter(x => x.t === t).map(x => x.fx[x.fx.length - 1][D])) + 4;
-  const label = `${tier.name} national title play-offs`, title = 'National champions';
+  const koEnd = L.ko.filter(K => K.kind === 'apcl' && K.t === t).flatMap(K => K.rounds.flatMap(r => r.days || []).concat((K.gfx || []).map(f => f[D])));
+  const day = Math.max(...L.divs.filter(x => x.t === t).map(x => x.fx[x.fx.length - 1][D]), ...koEnd) + 4;
+  const label = `${tier.name} ${tier.apcl.final === 'two' ? 'season final' : 'national title play-offs'}`, title = 'National champions';
   const direct = (id, why) => { L.ko.push({ key: `fin${t}`, t, label, kind: 'mls', title, done: true, rounds: [], log: [why], winners: [id], losers: [] }); };
   if (tier.apcl.final === 'four') {
     // Peru: the two tournament winners (if in the top seven overall) and the best of the rest overall, four in all.
@@ -566,6 +567,13 @@ function makeYearFinal(L, tier, t) {
     const seeds = ids.map(id => ({ id, pos: pos(id) })).sort((a, b) => a.pos - b.pos);
     const K = newKO(L, `fin${t}`, t, label, 'mls', {}, seeds, { name: 'Semi-finals', ties: [[seeds[0], seeds[3]], [seeds[1], seeds[2]]], day }, [2, 2], 'sf4');
     K.title = title;
+  } else if (tier.apcl.final === 'two') {
+    // Venezuela: the Apertura and Clausura champions meet over two legs for the season title.
+    const champs = tier.apcl.phases.map((_, i) => { const K = L.ko.find(x => x.kind === 'apcl' && x.t === t && x.phase === i); return K ? K.winners[0] : wins[i]; });
+    if (champs[0] === champs[1]) return direct(champs[0], `Not played: ${L.clubs[champs[0]].name} won both tournaments and are season champions.`);
+    const S = id => ({ id, pos: pos(id) });
+    const K = newKO(L, `fin${t}`, t, label, 'mls', {}, [], { name: 'Final', ties: [better(S(champs[0]), S(champs[1]))], day }, [2], 'one');
+    K.title = 'Season champions';
   } else if (tier.apcl.final === 'three') {
     // Uruguay: the two tournament winners meet once; the winner plays the top club in the overall table over two legs.
     const top = ann[0].id, others = [...new Set(wins.filter(id => id !== top))];
@@ -595,6 +603,21 @@ function makePhasePlayoff(L, tier, t, i, d) {
     groups.forEach(g => doubleRR(g.map(x => x.id)).forEach((round, r) => round.forEach(([h, a]) => K.gfx.push([day + r * 4, h, a, -1, -1]))));
     K.gfx.sort((p, q) => p[D] - q[D]);
     L.ko.push(K); L.made[K.key] = true;
+    return;
+  }
+  const day0 = d.fx[d.fx.length - 1][D] + 4, label0 = `${tier.name}, ${tier.apcl.phases[i].name} play-offs`;
+  if (po.n === 6) {
+    // 3rd v 6th and 4th v 5th; the winners meet the top two in the semi-finals.
+    const K = newKO(L, `ap${t}-${i}`, t, label0, 'apcl', {}, seeds, { name: 'Quarter-finals', ties: [[S(3), S(6)], [S(4), S(5)]], day: day0 }, po.legs, 'qf6');
+    K.phase = i; K.names = ['Quarter-finals', 'Semi-finals', 'Final'];
+    if (po.ruleByRound) K.ruleByRound = po.ruleByRound;
+    return;
+  }
+  if (po.n === 4) {
+    const K = newKO(L, `ap${t}-${i}`, t, label0, 'apcl', {}, seeds, { name: 'Semi-finals', ties: [[S(1), S(4)], [S(2), S(3)]], day: day0 }, po.legs, 'tree');
+    K.phase = i;
+    if (po.leaderFinal) K.leaderFinal = true;
+    if (po.ruleByRound) K.ruleByRound = po.ruleByRound;
     return;
   }
   const bracket = po.n === 16 ? [[1, 16], [8, 9], [4, 13], [5, 12], [2, 15], [7, 10], [3, 14], [6, 11]] : [[1, 8], [4, 5], [2, 7], [3, 6]];
@@ -701,6 +724,11 @@ function nextKORound(L, K, R) {
   const day = R.days[R.days.length - 1] + 4;
   const done = (winners, losers = []) => { K.r++; K.done = true; K.winners = winners; K.losers.push(...losers); };
   const champ = () => {
+    if (K.leaderFinal && !K.lfDone) {
+      // Costa Rica: the table leader meets the play-off winner over two legs, unless the leader won the play-offs too.
+      K.lfDone = true;
+      if (ws[0].id !== K.seeds[0].id) return next('Grand final', [[ws[0], K.seeds[0]]]);
+    }
     if (K.relFinal && !K.relDone) { K.pending = ws[0]; K.r++; K.wait = true; tryRelFinal(L, K); return; }
     done([ws[0].id], [R.ties[0].loser]);
   };

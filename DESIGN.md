@@ -372,3 +372,12 @@ All calendar-year seasons.
 - Chile: Primera División of 16, home and away, two down. Primera B (16): champions up, 2nd to 5th play two-legged play-offs for the second place, two down.
 - Ecuador: Serie A of 16 plays home and away, then the top six play home and away again for the title and the other ten once each, keeping their points; two down. Serie B of 10 plays three rounds, two up. (Provisional: Ecuador's format changes often.)
 Bolivia and Venezuela come later.
+
+### Countries in batch 8 (Bolivia, Venezuela, Central America and the Caribbean, Canada)
+One modelled level each; the second levels are largely semi-professional, so feeder clubs sit below.
+- Bolivia: 16 clubs, home and away, calendar year, one down (the 15th-placed club's play-off is not modelled).
+- Venezuela: 14 clubs, calendar year. Apertura and Clausura of 13 games; the top eight play two groups of four home and away and the group winners meet in a two-legged final. The two tournament champions then meet over two legs for the season title (no final if one club wins both). The bottom club overall goes down.
+- Costa Rica: 10 clubs, Apertura and Clausura of 18 games, two-legged semi-finals (1st v 4th, 2nd v 3rd) and final; if the table leader did not win them, it meets the winner in a two-legged grand final. Bottom of the season table down.
+- Honduras, Guatemala, El Salvador and Panama: 12 clubs, Apertura and Clausura of 22 games, then the top six play off (3rd v 6th and 4th v 5th for semi-final places against the top two). Honduras and Guatemala: two legs throughout; El Salvador: single-match final; Panama: single-match first round and final. Guatemala two down, the others one. Simplified: Honduras's north and centre groups and Panama's conferences are a single table, Honduras's last-place play-off is the season table, and El Salvador's cut to ten clubs is not modelled.
+- Jamaica: 14 clubs, three rounds (39 games), the top six play off for the title, two down.
+- Canada: 8 clubs, four rounds (28 games), closed; the top four play two-legged semi-finals and a single final hosted by the higher seed. (Its clubs' entry to the national cup with MLS clubs comes with Milestone 8.)

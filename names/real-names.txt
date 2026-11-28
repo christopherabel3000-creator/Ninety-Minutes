@@ -668,3 +668,37 @@ country ECU
 league 1: LigaPro Serie A
 league 2: LigaPro Serie B
 cup cup: Copa Ecuador
+
+country BOL
+league 1: División Profesional
+cup cup: Copa de la División Profesional
+
+country VEN
+league 1: Liga FUTVE
+cup cup: Copa Venezuela
+
+country CRC
+league 1: Liga de Fútbol de Primera División (Liga Promerica)
+cup cup: Copa de Costa Rica
+
+country HON
+league 1: Liga Nacional de Fútbol Profesional de Honduras
+cup cup: Copa de Honduras
+
+country GUA
+league 1: Liga Nacional de Fútbol de Guatemala (Liga Bantrab)
+cup cup: Copa de Guatemala
+
+country SLV
+league 1: Primera División de Fútbol de El Salvador (Liga GanaPlay)
+
+country PAN
+league 1: Liga Panameña de Fútbol (LPF)
+cup cup: Copa Panamá
+
+country JAM
+league 1: Jamaica Premier League
+cup cup: JFF Champions Cup
+
+country CAN
+league 1: Canadian Premier League
