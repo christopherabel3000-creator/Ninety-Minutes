@@ -1,6 +1,6 @@
 // Screens for the cups and for the other countries.
 import { COUNTRY, formatDate, shortDate, seasonLabel } from './world.js';
-import { CFG, liteTable, liteRules, liteName, liteKOText } from './lite.js';
+import { CFG, liteTable, liteRules, liteName, liteKOText, overallDiv, salaryBudget } from './lite.js';
 import { tieText, tieLeg } from './ko.js';
 import { roundRule } from './cups.js';
 
@@ -18,16 +18,17 @@ function ordinal(n) {
 
 export function countrySelect(code) {
   const world = W();
-  const opts = [[COUNTRY.code, `${COUNTRY.name} (your league, full detail)`], ...Object.keys((world.lite && world.lite.c) || {}).map(k => [k, CFG[k].name])];
+  const opts = [[COUNTRY.code, `${COUNTRY.name} (your league, full detail)`], ...Object.keys((world.lite && world.lite.c) || {}).map(k => [k, CFG[k].name]).sort((a, b) => a[1].localeCompare(b[1]))];
   return `<label for="country-select">Country</label><select id="country-select">${opts.map(([k, n]) => `<option value="${k}" ${k === code ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
 }
 
 const lbtn = (L, id) => `<button type="button" class="link" data-lclub="${L.code}-${id}">${esc(liteName(L, id))}</button>`;
 
-export function liteTablesView(code, i = 0) {
+export function liteTablesView(code, i) {
   const world = W(), L = world.lite.c[code], C = CFG[code];
-  const div = L.divs[i] || L.divs[0];
-  const sel = `<label for="ldiv-select">Division</label><select id="ldiv-select" data-country="${code}">${L.divs.map((d, k) => `<option value="${k}" ${d === div ? 'selected' : ''}>${esc(d.name)}${C.tiers.length > 1 ? `, level ${d.t + 1}` : ''}</option>`).join('')}</select>`;
+  const div = C.mls && (i === -1 || i === undefined) ? overallDiv(L) : (L.divs[i || 0] || L.divs[0]);
+  const opts = (C.mls ? [[-1, `${C.tiers[0].name}, all clubs`]] : []).concat(L.divs.map((d, k) => [k, `${d.name}${C.tiers.length > 1 ? `, level ${d.t + 1}` : ''}`]));
+  const sel = `<label for="ldiv-select">Table</label><select id="ldiv-select" data-country="${code}">${opts.map(([k, n]) => `<option value="${k}" ${(k === -1 ? div.g === -1 : L.divs[k] === div) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const rows = liteTable(L, div);
   const tableHtml = `<table>
     <caption>${esc(div.name)} table, ${esc(L.label)}</caption>
@@ -42,7 +43,7 @@ export function liteTablesView(code, i = 0) {
     const day = played[played.length - 1][0];
     latest = `<h3>Latest results, ${formatDate(day)}</h3><ul>${played.filter(f => f[0] === day).map(f => `<li>${esc(liteName(L, f[1]))} ${f[3]}, ${esc(liteName(L, f[2]))} ${f[4]}</li>`).join('')}</ul>`;
   } else if (allFx.length) latest = `<p>The season starts on ${formatDate(allFx[0][0])}.</p>`;
-  const kos = L.ko.filter(K => K.t === div.t && (!K.key.startsWith('out') || K.key === `out${div.t}-${div.g}`));
+  const kos = L.ko.filter(K => K.t === div.t && (!K.key.startsWith('out') || K.key === `out${div.t}-${div.g}`) && (!C.mls || div.g === -1));
   const koHtml = kos.map(K => {
     let h = `<h3>${esc(K.label)}</h3>`;
     if (K.log.length) h += `<ul>${K.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
@@ -57,7 +58,7 @@ export function liteTablesView(code, i = 0) {
   const hist = L.history.length ? `<h3>Past champions</h3><ul>${L.history.slice().reverse().slice(0, 10).map(h => `<li>${esc(h.s)}: ${lbtn(L, h.champ)}${h.cup ? `; cup: ${lbtn(L, h.cup)}` : ''}</li>`).join('')}</ul>` : '';
   return `<h2>Tables</h2>${countrySelect(code)}${sel}
   <p>${esc(C.name)} is simulated at results level: real league rules, but matches are played from each club's overall strength rather than full squads.</p>
-  ${tableHtml}${liteRules(L, div)}${koHtml}${latest}${cupHtml}${hist}`;
+  ${tableHtml}${liteRules(L, div)}${rosterRules(L)}${koHtml}${latest}${cupHtml}${hist}`;
 }
 
 export function liteClubView(arg) {
@@ -72,11 +73,29 @@ export function liteClubView(arg) {
   }
   return `<h2>${esc(c.name)}</h2>
   <p>${esc(c.town)}, ${esc(C.name)}. Currently ${where}.</p>
-  <p>Playing strength ${Math.round(c.str)} (on the same scale as squad ratings at home). League titles: ${c.hon[0]}. Cup wins: ${c.hon[1]}.</p>
+  <p>Playing strength ${Math.round(c.str)} (on the same scale as squad ratings at home). ${C.mls ? 'Cup play-off wins' : 'League titles'}: ${c.hon[0]}.${C.cups && C.cups.length ? ` Cup wins: ${c.hon[1]}.` : ''}</p>
+  ${C.roster ? `<p>Designated Players: ${c.dp.length} of ${C.roster.dpMax}. U22 Initiative players: ${c.u22} of ${C.roster.u22Max}. Salary budget this season: ${money(salaryBudget(C, L.season))}.</p>` : ''}
   <h3>History</h3>
   ${c.hist.length ? `<table><caption>Season by season</caption><thead><tr><th scope="col">Season</th><th scope="col">Division</th><th scope="col">Finish</th><th scope="col">Points</th><th scope="col">Outcome</th></tr></thead>
   <tbody>${c.hist.slice().reverse().map(h => `<tr><th scope="row">${esc(h.s)}</th><td>${esc(h.div)}</td><td>${h.pos ? `${ordinal(h.pos)} of ${h.n}` : ''}</td><td>${h.pos ? h.pts : ''}</td><td>${esc(h.note)}</td></tr>`).join('')}</tbody></table>` : '<p>No completed seasons yet.</p>'}
   <p><button type="button" data-ltables="${code}">Back to the ${esc(C.name)} tables</button></p>`;
+}
+
+function money(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+
+// The salary and roster rules of a capped league, as they apply this season.
+function rosterRules(L) {
+  const C = CFG[L.code], r = C.roster;
+  if (!r) return '';
+  const y = L.season;
+  const pick = (o) => o[y] ?? o[Math.max(...Object.keys(o).map(Number).filter(k => k <= y))];
+  return `<h3>Salary and roster rules</h3>
+  <ul>
+  <li>Rosters of up to ${r.size} players: ${r.senior} senior players count against the salary budget, the other ${r.supplemental} are supplemental (young, homegrown and minimum-salary players) outside it.</li>
+  <li>Salary budget: ${money(salaryBudget(C, y))} per club this season. No single player can count for more than ${money(pick(r.maxCharge))}; the senior minimum salary is ${money(pick(r.seniorMin))}.</li>
+  <li>Up to ${r.dpMax} Designated Players, whose pay and transfer fees can go beyond the budget, and up to ${r.u22Max} U22 Initiative players at a reduced budget charge. Allocation money lets clubs pay some players above the maximum charge.</li>
+  <li>Because every club works to the same budget, the gaps between clubs are small. Here the differences come mainly from each club's Designated and U22 players.</li>
+  </ul>`;
 }
 
 // ---------- Cups ----------

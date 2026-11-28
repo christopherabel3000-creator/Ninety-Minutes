@@ -9,7 +9,7 @@ import { setupClubs } from './club.js';
 import { startSeason, tierStrengths } from './season.js';
 import { createLite } from './lite.js';
 
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -136,6 +136,14 @@ export function migrate(world) {
     createLite(world);
     world.rng = rngState();
     world.version = 8;
+  }
+  if (world.version === 8) {
+    // The North American league moves to its full-season format; new countries join.
+    seedRng(world.rng);
+    if (world.lite) delete world.lite.c.USA;
+    createLite(world);
+    world.rng = rngState();
+    world.version = 9;
   }
   return world.version === SAVE_VERSION;
 }

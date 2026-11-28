@@ -283,10 +283,32 @@ Leagues and cups use generic descriptive names rather than the real brands (for 
 | France | 18, 18, 18 | Level 2 play-off: 5th at 4th, winner at 3rd, then two legs against level 1's 16th. Level 3 play-off 3rd–6th, winner against level 2's 16th. |
 | Portugal | 18, 18 | Level 1's 16th v level 2's 3rd over two legs. |
 | Belgium | 18, 15 | No play-offs; two up, two down. |
-| United States and Canada | 2 x 15, closed | 2027 sprint season (one round of conference games, top 8 per conference in single-match play-offs), then July-to-May seasons from 2027-28: conference games home and away plus six against the other conference, top 9 per conference into the play-offs (wild card, best-of-three first round, then single matches). No promotion or relegation. |
+| United States and Canada | 5 x 6, closed | The game starts straight in the league's summer-to-spring format (the real league plays a short transition season in spring 2027 first). Five divisions of six; 34 games: division rivals home and away, every other club once, the last five games against division rivals; mid-July to May with no games from mid-December to early February. Play-offs: the five division winners plus the next eleven in the overall table, 16 clubs seeded by points; two-legged round of 16 and quarter-finals (higher seed hosts the second leg, extra time and penalties if level on aggregate), one-off semi-finals and final at the higher seed. Tie-breaker: wins. Salary cap: every club has the same salary budget ($6,425,000 in 2026, $7,067,500 in 2027, then 5% a year as a placeholder until the next labour agreement), up to 3 Designated Players and 3 U22 Initiative players outside it; club strength comes mostly from those players and reverts strongly to the league average each summer. 30-man rosters (20 senior, 10 supplemental), maximum budget charge and senior minimum salary are recorded for full detail later. |
+
+Where the 2027-28 North American play-off details are not yet official (seeding and exact qualification split between division and overall table), the game uses division winners plus the best of the rest, seeded by points.
 
 Simplifications: Italy's level 3 play-off goes straight to an eight-club national phase (2nd, 3rd and the best two 4th-placed clubs); Spain's level 3 cross-group play-off pairings are fixed rather than drawn; feeder leagues are a pool of clubs rather than full divisions.
 
 ### Cups
 - **England (full detail):** English Cup, League Cup and National Trophy with the real 2026-27 round structure, entry points, replay rules (fourth qualifying round only), penalties after 90 minutes where used, two-legged League Cup semi-finals, neutral semi-finals and finals, prize money by round and shared gate receipts. Big cup weekends are kept free of league football at the levels involved; other clashes move the league match to a free midweek, with news when it is yours.
 - **Results-level countries:** each country's main cup, open to all its modelled and feeder clubs, with a preliminary round to reach a power of two, lower-division clubs hosting where the real rules say so, and two-legged semi-finals where used.
+
+### Countries in batch 2 (2026-27 formats)
+| Country | Levels | Notable rules modelled |
+|---|---|---|
+| Netherlands | 18, 20 | 16th meets the winner of the level 2 play-off (six clubs below the top two, two-legged rounds) over two legs. No relegation from level 2. |
+| Turkey | 18, 20, 2 x 18 | Level 2: two up; 3rd straight to the play-off final, 4th v 7th and 5th v 6th, two-legged semi-final, one-off final at a neutral ground. Level 3: two groups, winners up, 2nd–5th play off across groups at neutral grounds for one place. Head-to-head tie-breaker. |
+| Greece | 14, 2 x 10 | After 26 games: groups 1–4, 5–8 and 9–14, home and away, points kept; bottom two down. Level 2 simplified to two groups with the winners promoted. |
+| Austria | 12, 16 | After 22 games: two groups of six, points halved (rounded down), home and away; bottom club down. |
+| Switzerland | 12, 10 | After 33 games: top and bottom six, five more each; 12th down, 11th v level 2's 2nd over two legs. |
+| Denmark | 12, 12 | Both levels split after 22 games into groups of six, home and away, points kept. |
+| Sweden | 16, 16 | Calendar-year season. 15th and 16th down; 14th v level 2's 3rd. |
+| Norway | 16, 16 | Calendar-year season. 15th and 16th down; level 2 play-off (3rd–6th), winner v 14th over two legs. |
+| Poland | 18, 18 | Bottom three down; level 2: two up, one-off play-off 3rd–6th at the higher-placed club. |
+| Czech Republic | 16, 16 | After 30 games: groups 1–6, 7–10 and 11–16, once each, points kept; 16th down, 15th and 14th v level 2's 2nd and 3rd. |
+| Croatia | 10, 12 | Ten clubs meet four times; 10th down, 9th v level 2's 2nd. |
+| Serbia | 16, 16 | Both levels split after 30 games into top and bottom eight, seven more games each. |
+| Romania | 16, 20 | After 30 games: top six home and away, other ten once each, points halved (rounded up); 15th and 16th down, 13th and 14th v level 2's 4th and 3rd. |
+| Ukraine | 16, 16 | 15th and 16th down; 13th and 14th v level 2's 4th and 3rd. |
+
+Simplifications in batch 2: the Czech 7th–10th stage is played as a mini-league rather than a knockout; Sweden's cup ends with the league season rather than the following May; Romania's level 2 has 20 clubs and no split; play-offs for European places wait for Milestone 8.

@@ -16,11 +16,13 @@
 
 const T = s => s.trim().split(';').filter(Boolean).map(x => { const [n, lat, lon, w] = x.trim().split(':'); return { name: n, lat: +lat, lon: +lon, w: +(w || 1) }; });
 
-export const COUNTRIES = [
+import { BATCH2 } from './countries2.js';
+
+const BATCH1 = [
   {
     code: 'SCO', name: 'Scotland', conf: 'Europe', start: [8, 1], end: [5, 16],
     tiers: [
-      { name: 'Premier Division', size: 12, rr: 3, split: { top: 6 }, down: 1, quality: 62, spread: 6 },
+      { name: 'Premier Division', size: 12, rr: 3, split: { groups: [[1, 6], [7, 12]], rr: [1, 1], names: ['Top six', 'Bottom six'] }, down: 1, quality: 62, spread: 6 },
       { name: 'Second Division', size: 10, end: [5, 2], rr: 4, up: 1, down: 1, po: { seeds: [2, 3, 4], template: 'step3', legs: [2, 2], pens: true }, relWith: { upperPos: 11, source: 'po', legs: 2 }, quality: 52, spread: 3 },
       { name: 'Third Division', size: 10, end: [5, 2], rr: 4, up: 1, down: 1, po: { seeds: [2, 3, 4], template: 'sf4', legs: [2, 2] }, relWith: { upperPos: 9, source: 'joinPo' }, quality: 46, spread: 3 },
       { name: 'Fourth Division', size: 10, end: [5, 2], rr: 4, up: 1, po: { seeds: [2, 3, 4], template: 'sf4', legs: [2, 2] }, relWith: { upperPos: 9, source: 'joinPo' }, pyramid: true, quality: 41, spread: 3 },
@@ -36,7 +38,7 @@ export const COUNTRIES = [
     tiers: [
       { name: 'Primera División', size: 20, down: 3, quality: 77, spread: 7 },
       { name: 'Segunda División', size: 22, up: 2, down: 4, po: { seeds: [3, 4, 5, 6], template: 'sf4', legs: [2, 2] }, quality: 66, spread: 3.5 },
-      { name: 'Tercera División', size: 20, groups: [{ name: 'Group 1', lat: 42.3, lon: -5.0 }, { name: 'Group 2', lat: 38.8, lon: -1.0 }], up: 1, down: 5, po: { seeds: [2, 3, 4, 5], template: 'cross8', legs: [2, 2] }, quality: 57, spread: 3 },
+      { name: 'Tercera División', size: 20, groups: [{ name: 'Group 1', lat: 42.3, lon: -5.0 }, { name: 'Group 2', lat: 38.8, lon: -1.0 }], up: 1, down: 5, po: { seeds: [2, 3, 4, 5], template: 'cross8', legs: [2, 2], etThenSeed: true }, quality: 57, spread: 3 },
     ],
     feeder: { size: 30, quality: 50 },
     cups: [{ name: 'Spanish Cup', twoLegSemis: true, lowerHosts: true, final: [4, 24] }],
@@ -108,14 +110,34 @@ export const COUNTRIES = [
     towns: T(`Brussels:50.85:4.35:3;Antwerp:51.22:4.40:2;Ghent:51.05:3.72:2;Charleroi:50.41:4.44:2;Liège:50.63:5.57:2;Bruges:51.21:3.22:2;Namur:50.47:4.87;Leuven:50.88:4.70;Mons:50.45:3.95;Mechelen:51.03:4.48;Aalst:50.94:4.04;Kortrijk:50.83:3.26;Hasselt:50.93:5.34;Genk:50.97:5.50;Ostend:51.23:2.92;Sint-Truiden:50.82:5.19;Lier:51.13:4.57;Lokeren:51.10:3.99;Westerlo:51.09:4.92;Waregem:50.89:3.43;Beveren:51.21:4.25;Eupen:50.63:6.03;Seraing:50.60:5.51;Lommel:51.23:5.31;Deinze:50.98:3.53;La Louvière:50.48:4.19;Tubize:50.69:4.20;Virton:49.57:5.53;Dessel:51.24:5.12;Tournai:50.61:3.39;Roeselare:50.95:3.12;Turnhout:51.32:4.95;Mouscron:50.74:3.21;Knokke:51.35:3.29;Dendermonde:51.03:4.10`),
   },
   {
+    // Major League Soccer (closed, 30 clubs). The game starts straight in the summer-to-spring format the league
+    // adopts from 2027-28: five divisions of six, 34 games (division rivals twice, everyone else once, the last
+    // five games against division rivals), a winter break from mid-December to early February, and a 16-club
+    // play-off (two-legged round of 16 and quarter-finals, then one-off semi-finals and final at the higher seed).
     code: 'USA', name: 'United States and Canada', conf: 'North and Central America', mls: true, tiebreak: 'wins',
+    start: [7, 18], end: [5, 1], breaks: [[12, 13, 2, 5]],
     tiers: [
-      { name: 'Continental Soccer League', size: 15, groups: [{ name: 'Eastern Conference', lat: 40, lon: -78 }, { name: 'Western Conference', lat: 38, lon: -110 }], closed: true, quality: 63, spread: 4 },
+      { name: 'Continental Soccer League', size: 6, closed: true, quality: 63, spread: 4, groups: [
+        { name: 'Northeast Division', towns: ['New York', 'Boston', 'Philadelphia', 'Montreal', 'Toronto'] },
+        { name: 'Southeast Division', towns: ['Washington', 'Charlotte', 'Atlanta', 'Miami', 'Orlando', 'Nashville'] },
+        { name: 'Central Division', towns: ['Chicago', 'Columbus', 'Cincinnati', 'St. Louis', 'Kansas City', 'Minneapolis'] },
+        { name: 'South Division', towns: ['Dallas', 'Houston', 'Austin', 'Los Angeles', 'San Diego'] },
+        { name: 'West Division', towns: ['Seattle', 'Portland', 'Vancouver', 'San Jose', 'Salt Lake City', 'Denver'] },
+      ] },
     ],
     feeder: null,
     cups: [],
+    // League roster and salary rules (2026 Roster Rules and Regulations; 2027 figures from the CBA schedule).
+    roster: {
+      size: 30, senior: 20, supplemental: 10, dpMax: 3, u22Max: 3,
+      budget: { 2026: 6425000, 2027: 7067500 }, growth: 0.05,
+      maxCharge: { 2026: 803125, 2027: 883438 }, tamMax: { 2026: 1803125 },
+      seniorMin: { 2026: 113400, 2027: 125875 },
+    },
     suffix: ['{T} United', '{T} FC', '{T} SC', '{T} City', '{T} Athletic', '{T} Republic', '{T} Rovers', '{T} Union', '{T} Pioneers', '{T} Stars', '{T} Rangers', '{T} Wolves', '{T} Strikers', '{T} Harbour'],
     blocked: 'Atlanta United|Austin FC|Charlotte FC|Chicago Fire|FC Cincinnati|Colorado Rapids|Columbus Crew|D.C. United|FC Dallas|Houston Dynamo|Inter Miami|LA Galaxy|Los Angeles FC|Minnesota United|CF Montréal|Nashville SC|New England Revolution|New York City FC|New York Red Bulls|Orlando City|Philadelphia Union|Portland Timbers|Real Salt Lake|San Diego FC|San Jose Earthquakes|Seattle Sounders|Sporting Kansas City|St. Louis City|Toronto FC|Vancouver Whitecaps|Sacramento Republic|Louisville City|Phoenix Rising|Tampa Bay Rowdies|Detroit City|Indy Eleven|San Antonio FC|Las Vegas Lights|Miami FC|Orlando City SC|Austin FC|Charlotte Independence|Memphis 901|Oakland Roots|El Paso Locomotive|Pittsburgh Riverhounds|Birmingham Legion|Hartford Athletic|Rhode Island FC|Colorado Springs Switchbacks|Monterey Bay FC|New Mexico United|Orange County SC|Charleston Battery|Loudoun United|Tulsa Athletic',
     towns: T(`New York:40.71:-74.01:2;Los Angeles:34.05:-118.24:2;Chicago:41.88:-87.63;Houston:29.76:-95.37;Philadelphia:39.95:-75.17;Atlanta:33.75:-84.39;Miami:25.76:-80.19;Orlando:28.54:-81.38;Charlotte:35.23:-80.84;Washington:38.91:-77.04;Boston:42.36:-71.06;Columbus:39.96:-83.00;Cincinnati:39.10:-84.51;Nashville:36.16:-86.78;Toronto:43.65:-79.38;Montreal:45.50:-73.57;Seattle:47.61:-122.33;Portland:45.52:-122.68;Vancouver:49.28:-123.12;San Jose:37.34:-121.89;San Diego:32.72:-117.16;Salt Lake City:40.76:-111.89;Denver:39.74:-104.99;Dallas:32.78:-96.80;Austin:30.27:-97.74;Kansas City:39.10:-94.58;Minneapolis:44.98:-93.27;St. Louis:38.63:-90.20`),
   },
 ];
+
+export const COUNTRIES = [...BATCH1, ...BATCH2];

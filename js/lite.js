@@ -64,17 +64,16 @@ function genCountry(world, C) {
     i += n;
   });
   list.slice(i).forEach(c => { c.t = C.tiers.length; c.str = C.feeder.quality + normal() * 2; });
+  if (C.roster) for (const c of Object.values(L.clubs)) { rosterInit(C, c); c.str = rosterStrength(C, c) + normal() * 1.2; }
   return L;
 }
 
 // ---------- Calendars ----------
 
 function calendar(C, y) {
-  if (C.mls) {
-    if (y <= 2026) return { start: dayNumber(2027, 2, 20), end: dayNumber(2027, 5, 22), sprint: true, label: '2027 sprint season' };
-    return { start: onOrAfter(dayNumber(y, 7, 17), 6), end: dayNumber(y + 1, 5, 8), breaks: [[12, 13, 2, 5]], label: seasonLabel(y) };
-  }
-  return { start: onOrAfter(dn(y, C.start), 6), end: dn(y + 1, C.end), breaks: C.breaks || [], label: seasonLabel(y) };
+  // Calendar-year leagues (spring to autumn) carry the year they are played in.
+  if (C.calYear) return { start: onOrAfter(dn(y, C.start), 6), end: dn(y, C.end), breaks: C.breaks || [], label: String(y), endYear: y };
+  return { start: onOrAfter(dn(y, C.start), 6), end: dn(y + 1, C.end), breaks: C.breaks || [], label: seasonLabel(y), endYear: y + 1 };
 }
 
 // The season a country is playing (or about to play) on a given day: the one whose window,
@@ -82,11 +81,10 @@ function calendar(C, y) {
 function seasonFor(C, day) {
   const year = new Date(day * 86400000).getUTCFullYear();
   for (let y = year + 1; y >= year - 2; y--) {
-    if (C.mls && y < 2026) break;
-    const prevEnd = C.mls && y === 2026 ? -Infinity : calendar(C, y - 1).end;
+    const prevEnd = calendar(C, y - 1).end;
     if (day > prevEnd + 20 && day <= calendar(C, y).end + 20) return y;
   }
-  return C.mls ? Math.max(2026, year) : year;
+  return year;
 }
 
 function inBreak(cal, day) {
@@ -142,22 +140,40 @@ function rrRounds(ids, rr) {
   return out;
 }
 
+// Spread a list of pairings into rounds where no club plays twice.
+function scheduleRounds(pairs, ids) {
+  const rounds = [], left = pairs.slice();
+  while (left.length) {
+    const used = new Set(), round = [];
+    for (let i = 0; i < left.length;) {
+      const [h, a] = left[i];
+      if (!used.has(h) && !used.has(a)) { round.push(left[i]); used.add(h); used.add(a); left.splice(i, 1); } else i++;
+    }
+    rounds.push(round);
+    if (rounds.length > ids.length * 2) break;
+  }
+  return rounds;
+}
+
 // ---------- A new season ----------
 
 function newSeason(world, L, y) {
   const C = CFG[L.code], cal = calendar(C, y);
-  L.season = y; L.label = cal.label; L.sprint = !!cal.sprint;
+  L.season = y; L.label = cal.label;
   L.divs = []; L.ko = []; L.made = {}; L.tdone = C.tiers.map(() => null); L.over = false;
   const clubs = Object.values(L.clubs);
   C.tiers.forEach((tier, t) => {
     const mine = clubs.filter(c => c.t === t);
     const groups = tier.groups || [{ name: tier.name }];
-    if (tier.groups && !(tier.closed && mine.every(c => c.gset))) {
+    if (tier.groups && tier.groups[0].towns) {
+      // Fixed divisions (a closed league): clubs belong to the division of their home city.
+      mine.forEach(c => { c.g = Math.max(0, tier.groups.findIndex(gr => gr.towns.includes(c.town))); c.gset = true; });
+    } else if (tier.groups && !(tier.closed && mine.every(c => c.gset))) {
       const cap = groups.map(() => tier.size);
       const map = allocate(mine, groups, cap, cap, cap);
       mine.forEach(c => { c.g = map.get(c.id); c.gset = true; });
     } else if (!tier.groups) mine.forEach(c => { c.g = 0; });
-    const end = tier.end ? dn(y + 1, tier.end) : cal.end;
+    const end = tier.end ? dn(cal.endYear, tier.end) : cal.end;
     groups.forEach((gr, g) => {
       const ids = mine.filter(c => c.g === g).map(c => c.id);
       const st = {};
@@ -166,24 +182,23 @@ function newSeason(world, L, y) {
     });
     const divs = L.divs.filter(d => d.t === t);
     if (C.mls) {
-      // Conference games home and away (one round in the sprint season), plus six against the other conference.
-      const rr = divs.map(d => rrRounds(d.clubs, cal.sprint ? 1 : 2));
-      const nr = Math.max(...rr.map(r => r.length));
-      const rounds = Array.from({ length: nr }, (_, i) => rr.flatMap(r => r[i] || []));
-      if (!cal.sprint) {
-        const E = shuffle(divs[0].clubs.slice()), W = shuffle(divs[1].clubs.slice());
-        const off = Math.floor(rand() * E.length);
-        const cross = [];
-        for (let k = 0; k < 6; k++) cross.push(E.map((e, i) => (k % 2 ? [W[(i + k + off) % W.length], e] : [e, W[(i + k + off) % W.length]])));
-        rounds.push(...cross);
-        shuffle(rounds);
-      }
+      // 34 games: every other club once, then the five return games against division rivals at the end.
+      const all = divs.flatMap(d => d.clubs);
+      const rounds = doubleRR(all).slice(0, all.length - 1);
+      const back = divs.map(d => {
+        const first = new Set(rounds.flat().filter(([h, a]) => d.clubs.includes(h) && d.clubs.includes(a)).map(([h, a]) => `${h}-${a}`));
+        const pairs = [];
+        for (const h of d.clubs) for (const a of d.clubs) if (first.has(`${a}-${h}`)) pairs.push([h, a]);
+        return scheduleRounds(pairs, d.clubs);
+      });
+      const nb = Math.max(...back.map(b => b.length));
+      for (let i = 0; i < nb; i++) rounds.push(back.flatMap(b => b[i] || []));
       const ds = dates(cal, cal.start, cal.end, rounds.length);
       rounds.forEach((g, r) => g.forEach(([h, a]) => divs[0].fx.push([ds[r], h, a, -1, -1])));
     } else {
       for (const d of divs) {
         const rounds = rrRounds(d.clubs, tier.rr || 2);
-        const splitRounds = tier.split ? tier.size / 2 - 1 : 0;
+        const splitRounds = tier.split ? Math.max(...tier.split.groups.map(([a, b], i) => { const n = b - a + 1; return (n % 2 ? n : n - 1) * tier.split.rr[i]; })) : 0;
         const ds = dates(cal, cal.start, end - splitRounds * 7, rounds.length);
         rounds.forEach((g, r) => g.forEach(([h, a]) => d.fx.push([ds[r], h, a, -1, -1])));
       }
@@ -255,30 +270,40 @@ export function liteTable(L, div) {
   } else if (tb === 'wins') rows.sort((x, y) => y.pts - x.pts || y.w - x.w || y.gd - x.gd || y.f - x.f || x.id - y.id);
   else rows.sort((x, y) => y.pts - x.pts || y.gd - x.gd || y.f - x.f || y.w - x.w || x.id - y.id);
   if (div.split) {
-    const top = new Set(div.split);
-    const t = rows.filter(r => top.has(r.id)), b = rows.filter(r => !top.has(r.id));
-    rows.length = 0; rows.push(...t, ...b);
+    // After a split no club can move out of its group.
+    const parts = div.split.map(g => { const set = new Set(g); return rows.filter(r => set.has(r.id)); });
+    rows.length = 0; parts.forEach(p => rows.push(...p));
   }
-  rows.forEach((r, i) => { r.pos = i + 1; r.zone = zoneFor(L, div, i + 1, rows.length); });
+  rows.forEach((r, i) => { r.pos = i + 1; r.zone = zoneFor(L, div, i + 1, rows.length, r.id); });
   return rows;
 }
 
-function upperRel(C, t) { const low = C.tiers[t + 1]; return low && low.relWith ? low.relWith.upperPos : null; }
+export function relPairs(tier) {
+  const r = tier && tier.relWith;
+  if (!r) return [];
+  if (r.source === 'pos3') return [[r.upperPos, 3]];
+  if (r.source === 'pos') return r.pairs;
+  return [];
+}
+function upperRel(C, t) { const low = C.tiers[t + 1]; return low && low.relWith ? (low.relWith.pairs ? low.relWith.pairs.map(p => p[0]) : [low.relWith.upperPos]) : []; }
 
-export function zoneFor(L, div, pos, n) {
+export function zoneFor(L, div, pos, n, id) {
   const C = CFG[L.code], tier = C.tiers[div.t];
-  if (C.mls) return pos <= (L.sprint ? 8 : 9) ? 'Play-offs' : '';
+  if (C.mls) {
+    if (div.g === -1) { const q = mlsQualifiers(L); return q.leaders.includes(id) ? 'Division leader, play-offs' : q.ids.includes(id) ? 'Play-offs' : ''; }
+    return pos === 1 ? 'Division leader' : '';
+  }
   if (div.t === 0 && pos === 1) return 'Champions';
   if (div.t > 0 && tier.up && pos <= tier.up) return 'Promotion';
   if (tier.po && tier.po.seeds && tier.po.seeds.includes(pos)) return 'Play-offs';
   if (tier.po && tier.po.template === 'cross8' && pos >= 2 && pos <= 5) return 'Play-offs';
   if (tier.po && tier.po.template === 'national8' && pos >= 2 && pos <= 4) return 'Play-offs';
-  if (tier.relWith && tier.relWith.source === 'pos3' && pos === 3) return 'Promotion play-off';
-  if (upperRel(C, div.t) === pos) return 'Relegation play-off';
+  if (relPairs(tier).some(p => p[1] === pos)) return 'Promotion play-off';
+  if (upperRel(C, div.t).includes(pos)) return 'Relegation play-off';
   if (tier.playout && tier.playout.pairs.some(p => p.includes(pos))) return 'Play-out';
   if (tier.pyramid && pos === n) return 'Pyramid play-off';
   if (tier.down && pos > n - tier.down) return 'Relegation';
-  if (div.split) return pos <= C.tiers[div.t].split.top ? 'Top half' : 'Bottom half';
+  if (tier.split) { const i = tier.split.groups.findIndex(([a, b]) => pos >= a && pos <= b); if (i >= 0) return tier.split.names[i]; }
   return '';
 }
 
@@ -322,14 +347,14 @@ function liteStep(world, L, day) {
 }
 
 function makeSplit(L, div, tier, last) {
-  const rows = liteTable(L, div);
-  const top = rows.slice(0, tier.split.top).map(r => r.id), bottom = rows.slice(tier.split.top).map(r => r.id);
-  div.split = top;
-  const add = (ids) => {
-    const rounds = doubleRR(ids).slice(0, ids.length - 1);
+  const rows = liteTable(L, div), sp = tier.split;
+  div.split = sp.groups.map(([a, b]) => rows.slice(a - 1, b).map(r => r.id));
+  // Some leagues halve the points carried into the split.
+  if (sp.halve) for (const id of div.clubs) { const s = div.st[id]; s[6] = sp.halve === 'up' ? Math.ceil(s[6] / 2) : Math.floor(s[6] / 2); }
+  div.split.forEach((ids, i) => {
+    const rounds = rrRounds(ids, sp.rr[i]);
     rounds.forEach((g, r) => g.forEach(([h, a]) => div.fx.push([last + 7 * (r + 1), h, a, -1, -1])));
-  };
-  add(top); add(bottom);
+  });
   div.fx.sort((p, q) => p[D] - q[D]);
 }
 
@@ -367,12 +392,14 @@ function makePost(L, C) {
     if (C.mls && !L.made.mls) { makeMLS(L, day); made = true; return; }
     if (tier.po && !L.made[`po${t}`]) {
       const po = tier.po;
-      const rule = { seedWins: !!po.seedWins, etThenSeed: po.template === 'cross8' };
+      const rule = { seedWins: !!po.seedWins, etThenSeed: !!po.etThenSeed };
       if (po.template === 'cross8') {
         const g1 = tableOf(L, t, 0), g2 = tableOf(L, t, 1);
         const s = (rows, p, gi) => ({ id: rows[p - 1].id, pos: p, conf: gi });
         const pairs = [[s(g1, 2, 0), s(g2, 5, 1)], [s(g1, 3, 0), s(g2, 4, 1)], [s(g2, 2, 1), s(g1, 5, 0)], [s(g2, 3, 1), s(g1, 4, 0)]];
-        newKO(L, `po${t}`, t, `${tier.name} promotion play-offs`, 'po', rule, [], { name: 'Semi-finals', ties: pairs, day }, po.legs, 'cross8');
+        const K = newKO(L, `po${t}`, t, `${tier.name} promotion play-offs`, 'po', rule, [], { name: po.one ? 'Quarter-finals' : 'Semi-finals', ties: pairs, day }, po.legs, 'cross8');
+        if (po.one) K.one = true;
+        if (po.neutral) { K.neutral = true; K.rounds[0].ties.forEach(x => { x.neutral = true; }); }
         made = true;
       } else if (po.template === 'national8') {
         const ng = tier.groups.length, cand = [];
@@ -399,15 +426,18 @@ function makePost(L, C) {
         if (po.template === 'sf4') first = { name: 'Semi-finals', ties: [[seeds[0], seeds[3]], [seeds[1], seeds[2]]] };
         else if (po.template === 'step3') first = { name: seeds.length === 3 ? 'Quarter-final' : 'First round', ties: [[seeds[1], seeds[2]]] };
         else if (po.template === 'qf6') first = { name: 'Preliminary round', ties: [[seeds[2], seeds[5]], [seeds[3], seeds[4]]] };
+        else if (po.template === 'step4') first = { name: 'Quarter-finals', ties: [[seeds[1], seeds[4]], [seeds[2], seeds[3]]] };
         const K = newKO(L, `po${t}`, t, `${tier.name} promotion play-offs`, 'po', rule, seeds, { ...first, day }, po.legs, po.template);
+        if (po.neutralFinal) K.neutralFinal = true;
         if (tier.relWith && tier.relWith.source === 'po') K.relFinal = { upperPos: tier.relWith.upperPos, legs: tier.relWith.legs };
         made = true;
       }
     }
-    if (tier.relWith && tier.relWith.source === 'pos3' && !L.made[`rel${t}`] && L.tdone[t - 1] !== null) {
+    if (relPairs(tier).length && !L.made[`rel${t}`] && L.tdone[t - 1] !== null) {
       const up = tableOf(L, t - 1), low = tableOf(L, t);
       const d = Math.max(L.tdone[t - 1], ready) + 4;
-      newKO(L, `rel${t}`, t, `${C.tiers[t - 1].name} relegation play-off`, 'rel', {}, [], { name: 'Play-off', ties: [[{ id: up[tier.relWith.upperPos - 1].id, pos: 0, upper: true }, seedOf(low, 3)]], day: d }, [tier.relWith.legs], 'one');
+      const ties = relPairs(tier).map(([u, l]) => [{ id: up[u - 1].id, pos: 0, upper: true }, seedOf(low, l)]);
+      newKO(L, `rel${t}`, t, `${C.tiers[t - 1].name} relegation play-off${ties.length > 1 ? 's' : ''}`, 'rel', {}, [], { name: 'Play-off', ties, day: d }, [tier.relWith.legs], 'one');
       made = true;
     }
     if (tier.playout && !L.made[`out${t}`]) {
@@ -439,27 +469,44 @@ function makePost(L, C) {
 function postComplete(L, C) {
   if (C.mls) return !!L.made.mls;
   return C.tiers.every((tier, t) => (!tier.po || L.made[`po${t}`]) && (!tier.playout || L.made[`out${t}`]) && (!tier.pyramid || L.made[`pyr${t}`]) &&
-    (!(tier.relWith && tier.relWith.source === 'pos3') || L.made[`rel${t}`]));
+    (!relPairs(tier).length || L.made[`rel${t}`]));
+}
+
+// The 16 play-off clubs: the five division winners and the next eleven in the overall table, seeded by points.
+export function mlsQualifiers(L) {
+  const all = overallRows(L), leaders = L.divs.map(d => liteTable(L, d)[0].id);
+  const ids = [...leaders];
+  for (const r of all) { if (ids.length >= 16) break; if (!ids.includes(r.id)) ids.push(r.id); }
+  const order = all.map(r => r.id).filter(id => ids.includes(id));
+  return { ids: order, leaders };
+}
+
+export function overallDiv(L) {
+  const st = Object.assign({}, ...L.divs.map(d => d.st));
+  const div = { t: 0, g: -1, name: `${CFG[L.code].tiers[0].name}, all clubs`, clubs: L.divs.flatMap(d => d.clubs), st, fx: L.divs.flatMap(d => d.fx), split: null };
+  return div;
+}
+
+function overallRows(L) {
+  const div = overallDiv(L);
+  const C = CFG[L.code];
+  const rows = div.clubs.map(id => { const s = div.st[id]; return { id, p: s[0], w: s[1], d: s[2], l: s[3], f: s[4], a: s[5], gd: s[4] - s[5], pts: s[6] }; });
+  rows.sort((x, y) => y.pts - x.pts || y.w - x.w || y.gd - x.gd || y.f - x.f || x.id - y.id);
+  void C;
+  return rows;
 }
 
 function makeMLS(L, day) {
   L.made.mls = true;
-  const n = L.sprint ? 8 : 9;
-  const confs = [0, 1].map(g => tableOf(L, 0, g).slice(0, n).map(r => ({ id: r.id, pos: r.pos, conf: g, pts: r.pts, w: r.w })));
-  const K = { key: 'mls', t: 0, label: 'Cup play-offs', kind: 'mls', rule: {}, seeds: confs, rounds: [], r: 0, leg: 0, done: false, log: [], tpl: 'mls', winners: [], losers: [] };
-  L.ko.push(K);
-  if (L.sprint) pushRound(K, 'Conference quarter-finals', confs.flatMap(c => [[c[0], c[7]], [c[3], c[4]], [c[1], c[6]], [c[2], c[5]]]), day);
-  else {
-    K.wild = true;
-    pushRound(K, 'Wild card', confs.map(c => [c[7], c[8]]), day);
-    K.rules = [{ noET: true }];
-  }
+  const q = mlsQualifiers(L), all = overallRows(L);
+  const seeds = q.ids.map((id, i) => ({ id, pos: i + 1, pts: (all.find(r => r.id === id) || {}).pts }));
+  const S = i => seeds[i - 1];
+  // Fixed bracket: 1 v 16, 8 v 9, 4 v 13, 5 v 12, 2 v 15, 7 v 10, 3 v 14, 6 v 11.
+  const pairs = [[1, 16], [8, 9], [4, 13], [5, 12], [2, 15], [7, 10], [3, 14], [6, 11]].map(([a, b]) => [S(a), S(b)]);
+  newKO(L, 'mls', 0, 'Cup play-offs', 'mls', {}, seeds, { name: 'Round of 16', ties: pairs, day }, [2, 2, 1, 1], 'tree');
 }
 
-function roundRule(K, r) {
-  if (K.tpl === 'mls') return K.wild && r === 0 ? { noET: true } : {};
-  return K.rule || {};
-}
+function roundRule(K) { return K.rule || {}; }
 
 function stepKO(L, K, day) {
   if (K.done) return false;
@@ -467,7 +514,7 @@ function stepKO(L, K, day) {
   if (K.wait) { if (!tryRelFinal(L, K)) return false; prog = true; }
   let R = K.rounds[K.r];
   while (!K.done && !K.wait && R && R.days[K.leg] !== undefined && R.days[K.leg] <= day) {
-    const rule = roundRule(K, K.r);
+    const rule = roundRule(K);
     for (const t of R.ties) {
       const lg = tieLeg(t, K.leg, rule);
       if (!lg) continue;
@@ -488,6 +535,10 @@ function nextKORound(L, K, R) {
   const ws = R.ties.map(t => ({ id: t.winner, pos: t.winner === t.h ? t.hp : t.ap, conf: t.hc }));
   const day = R.days[R.days.length - 1] + 4;
   const done = (winners, losers = []) => { K.r++; K.done = true; K.winners = winners; K.losers.push(...losers); };
+  const champ = () => {
+    if (K.relFinal && !K.relDone) { K.pending = ws[0]; K.r++; K.wait = true; tryRelFinal(L, K); return; }
+    done([ws[0].id], [R.ties[0].loser]);
+  };
   const next = (name, pairs) => { K.r++; pushRound(K, name, pairs, day); };
   const final = R.ties.length === 1;
   switch (K.tpl) {
@@ -495,22 +546,27 @@ function nextKORound(L, K, R) {
     case 'sf4': case 'step3':
       if (K.tpl === 'step3' && K.rounds.length === 1) return next(K.kind === 'pyr' ? 'Final' : 'Semi-final', [better(K.seeds[0], ws[0])]);
       if (K.tpl === 'sf4' && K.rounds.length === 1) return next('Final', [better(ws[0], ws[1])]);
-      if (K.relFinal && !K.relDone) { K.pending = ws[0]; K.r++; K.wait = true; tryRelFinal(L, K); return; }
-      return done([ws[0].id], [R.ties[0].loser]);
+      return champ();
+    case 'step4':
+      if (K.rounds.length === 1) return next('Semi-final', [better(ws[0], ws[1])]);
+      if (K.rounds.length === 2) { next('Final', [better(K.seeds[0], ws[0])]); if (K.neutralFinal) K.rounds[K.rounds.length - 1].ties.forEach(x => { x.neutral = true; }); return; }
+      return champ();
     case 'qf6':
       if (K.rounds.length === 1) {
         const [w1, w2] = ws.slice().sort((a, b) => a.pos - b.pos);
         return next('Semi-finals', [[K.seeds[0], w2], [K.seeds[1], w1]]);
       }
       if (K.rounds.length === 2) return next('Final', [better(ws[0], ws[1])]);
-      return done([ws[0].id]);
-    case 'cross8':
-      if (K.rounds.length === 1) return next('Finals', [better(ws[0], ws[1]), better(ws[2], ws[3])]);
-      return done(ws.map(w => w.id));
+      return champ();
+    case 'cross8': {
+      const neut = () => { if (K.neutral) K.rounds[K.rounds.length - 1].ties.forEach(x => { x.neutral = true; }); };
+      if (K.rounds.length === 1) { next(K.one ? 'Semi-finals' : 'Finals', [better(ws[0], ws[1]), better(ws[2], ws[3])]); return neut(); }
+      if (K.one && K.rounds.length === 2) { next('Final', [better(ws[0], ws[1])]); return neut(); }
+      return K.one ? champ() : done(ws.map(w => w.id));
+    }
     case 'tree':
       if (!final) { const pairs = []; for (let i = 0; i < ws.length; i += 2) pairs.push(better(ws[i], ws[i + 1])); return next(roundNames(Math.log2(ws.length))[0], pairs); }
-      return done([ws[0].id]);
-    case 'mls': return nextMLS(L, K, R, ws, day);
+      return champ();
   }
 }
 
@@ -529,24 +585,6 @@ function tryRelFinal(L, K) {
   return true;
 }
 
-function nextMLS(L, K, R, ws, day) {
-  const confSeeds = K.seeds;
-  const rn = K.rounds.length;
-  const next = (name, pairs, bo3) => { K.r++; if (bo3) pairs.bo3 = true; pushRound(K, name, pairs, day); };
-  if (K.wild && rn === 1) {
-    const pairs = [0, 1].flatMap(g => { const c = confSeeds[g], wc = ws[g]; return [[c[0], wc], [c[3], c[4]], [c[1], c[6]], [c[2], c[5]]]; });
-    return next('Round one, best of three', pairs, true);
-  }
-  if (ws.length === 8) return next('Conference semi-finals', [0, 2, 4, 6].map(i => better(ws[i], ws[i + 1])));
-  if (ws.length === 4) return next('Conference finals', [better(ws[0], ws[1]), better(ws[2], ws[3])]);
-  if (ws.length === 2) {
-    const pts = id => { const r = [0, 1].flatMap(g => confSeeds[g]).find(s => s.id === id); return r ? r.pts * 1000 + r.w : 0; };
-    const [x, y] = pts(ws[0].id) >= pts(ws[1].id) ? [ws[0], ws[1]] : [ws[1], ws[0]];
-    return next('Cup final', [[{ ...x, pos: 1 }, { ...y, pos: 2 }]]);
-  }
-  K.r++; K.done = true; K.winners = [ws[0].id];
-}
-
 // ---------- Cups ----------
 
 function feederClubs(L) { const n = CFG[L.code].tiers.length; return Object.values(L.clubs).filter(c => c.t === n); }
@@ -558,7 +596,7 @@ function makeCup(L, C, cu, cal, y) {
   const main = Math.log2(P);
   const names = roundNames(main);
   const rounds = [];
-  const final = onOrAfter(dn(y + 1, cu.final), 6);
+  const final = onOrAfter(dn(cal.endYear, cu.final), 6);
   const first = cal.start + 28;
   const total = main + (N > P ? 1 : 0);
   const gap = (final - 21 - first) / Math.max(1, total - 1);
@@ -653,8 +691,7 @@ function finishSeason(world, L) {
       const up = K.seeds[0].id;
       if (K.winners[0] !== up) { next[up] = K.t; notes[up] = 'Relegated through the play-offs'; }
     }
-    if (K.kind === 'rel') {
-      const t = K.rounds[0].ties[0];
+    if (K.kind === 'rel') for (const t of K.rounds[0].ties) {
       if (t.winner === t.a) { next[t.a] = K.t - 1; notes[t.a] = 'Promoted through the play-off'; next[t.h] = K.t; notes[t.h] = 'Relegated through the play-off'; }
     }
     if (K.kind === 'out') K.losers.forEach(id => { next[id] = K.t + 1; notes[id] = 'Relegated'; });
@@ -696,13 +733,40 @@ function finishSeason(world, L) {
     c.t = next[c.id] ?? c.t;
     const tier = C.tiers[c.t];
     const target = tier ? tier.quality + tier.spread * (c.size - 50) / 50 : C.feeder.quality + (c.size - 50) / 25;
-    c.str = c.str * 0.74 + target * 0.26 + normal() * 1.3 + (c.t < was ? 0.6 : c.t > was ? -0.4 : 0);
+    if (C.roster) { rosterSummer(C, c); c.str = c.str * 0.45 + rosterStrength(C, c) * 0.55 + normal() * 1.2; }
+    else c.str = c.str * 0.74 + target * 0.26 + normal() * 1.3 + (c.t < was ? 0.6 : c.t > was ? -0.4 : 0);
     if (c.t === n && was < n) c.hist.push({ s: L.label, t: n, div: 'Feeder leagues', pos: 0, n: 0, pts: 0, note: 'Dropped to the feeder leagues' });
     if (was === n && c.t < n) c.hist.push({ s: L.label, t: n, div: 'Feeder leagues', pos: 0, n: 0, pts: 0, note: 'Promoted from the feeder leagues' });
     if (!C.tiers[c.t] || !C.tiers[c.t].closed) c.gset = false;
   }
   if (L.history.length > 60) L.history.shift();
   newSeason(world, L, L.season + 1);
+}
+
+// ---------- Salary-capped leagues ----------
+// Every club works to the same salary budget, so squads are close in strength. The differences come from
+// the players allowed outside the budget: up to three Designated Players and up to three U22 Initiative players.
+function rosterInit(C, c) {
+  const big = (c.size - 50) / 50;
+  c.dp = Array.from({ length: Math.max(0, Math.min(C.roster.dpMax, Math.round(1.6 + big * 1.6 + normal() * 0.7))) }, () => +(normal() * 0.5).toFixed(2));
+  c.u22 = Math.max(0, Math.min(C.roster.u22Max, Math.round(1.5 + normal() * 1)));
+}
+function rosterSummer(C, c) {
+  // Designated Player contracts end or are sold; ambitious owners replace them.
+  c.dp = c.dp.filter(() => rand() > 0.28);
+  const want = Math.max(0, Math.min(C.roster.dpMax, Math.round(1.6 + (c.size - 50) / 50 * 1.6 + normal() * 0.7)));
+  while (c.dp.length < want) c.dp.push(+(normal() * 0.5).toFixed(2));
+  c.u22 = Math.max(0, Math.min(C.roster.u22Max, c.u22 + Math.round(normal() * 0.8)));
+}
+function rosterStrength(C, c) {
+  const tier = C.tiers[0];
+  return tier.quality - 2.6 + c.dp.reduce((s, q) => s + 1 + q, 0) * 0.95 + c.u22 * 0.3;
+}
+export function salaryBudget(C, y) {
+  const r = C.roster;
+  if (r.budget[y]) return r.budget[y];
+  const last = Math.max(...Object.keys(r.budget).map(Number));
+  return Math.round(r.budget[last] * Math.pow(1 + r.growth, y - last) / 1000) * 1000;
 }
 
 // ---------- Lookups for the screens ----------
@@ -717,28 +781,32 @@ export function liteRules(L, div) {
   const C = CFG[L.code], tier = C.tiers[div.t], parts = [];
   const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   if (C.mls) {
-    parts.push(L.sprint ? 'This short season has one round of conference games; the top 8 in each conference reach single-match play-offs'
-      : 'Each club plays its conference rivals home and away plus six games against the other conference; the top 9 in each conference reach the play-offs (8th against 9th in a wild card match, then a best-of-three first round, then single matches to the cup final)');
+    parts.push('Five divisions of six. Each club plays its division rivals home and away and every other club once, 34 games, with the last five against division rivals');
+    parts.push('the five division winners and the next eleven in the overall table reach the 16-club play-offs, seeded by points: the round of 16 and quarter-finals over two legs (the higher seed at home in the second leg; extra time and penalties if level on aggregate), then one-off semi-finals and final at the higher seed');
     parts.push('there is no promotion or relegation');
     return `<p>${parts.join('; ')}. Clubs level on points are split by wins, then goal difference.</p>`;
   }
-  if (tier.split) parts.push(`after ${tier.size * 3 - 3} games the league splits into top and bottom halves for ${tier.size / 2 - 1} more; no club can climb out of its half`);
+  if (tier.split) {
+    const sp = tier.split, games = (tier.size - 1) * (tier.rr || 2);
+    parts.push(`after ${games} games the league splits into ${sp.groups.map(([a, b], i) => `${sp.names[i]} (${ord(a)} to ${ord(b)}, ${sp.rr[i] === 2 ? 'home and away' : 'playing each other once'})`).join(', ')}${sp.halve ? ', with points halved' : ', keeping their points'}; no club can move out of its group`);
+  }
   if (div.t === 0) parts.push('the champions win the title');
   if (div.t > 0 && tier.up) parts.push(`${tier.up === 1 ? (tier.groups ? 'each group winner is' : 'the champions are') : `the top ${tier.up} are`} promoted`);
   if (tier.po) {
     const po = tier.po;
-    if (po.template === 'cross8') parts.push('2nd to 5th in each group play off across the groups for two more places, two legs a round, the better-placed club going through if level after extra time');
+    if (po.template === 'cross8') parts.push(po.one ? '2nd to 5th in each group play off across the groups, one-off ties at neutral grounds, for one more place' : '2nd to 5th in each group play off across the groups for two more places, two legs a round, the better-placed club going through if level after extra time');
     else if (po.template === 'national8') parts.push('the runners-up and best third-placed clubs play a national play-off for one more place, two legs a round, the better-placed club going through if level');
     else {
       const join = tier.relWith && tier.relWith.source === 'joinPo';
-      parts.push(`${po.seeds.map(ord).join(', ')}${join ? ` and the ${ord(tier.relWith.upperPos)}-placed club from ${C.tiers[div.t - 1].name}` : ''} play off for ${join ? 'a place in ' + C.tiers[div.t - 1].name : 'one more place'}${po.seedWins ? ', the better-placed club going through if level' : ''}${po.directGap ? ` (not played if 3rd is ${po.directGap} or more points clear of 4th)` : ''}`);
+      if (po.template === 'step4') parts.push(`${ord(po.seeds[1])} to ${ord(po.seeds[4])} play one-off quarter-finals and a two-legged semi-final; the winner meets ${ord(po.seeds[0])} in a one-off final at a neutral ground for one more place`);
+      else parts.push(`${po.seeds.map(ord).join(', ')}${join ? ` and the ${ord(tier.relWith.upperPos)}-placed club from ${C.tiers[div.t - 1].name}` : ''} play off for ${join ? 'a place in ' + C.tiers[div.t - 1].name : 'one more place'}${po.seedWins ? ', the better-placed club going through if level' : ''}${po.directGap ? ` (not played if 3rd is ${po.directGap} or more points clear of 4th)` : ''}`);
       if (tier.relWith && tier.relWith.source === 'po') parts.push(`the play-off winners then meet the ${ord(tier.relWith.upperPos)}-placed club from ${C.tiers[div.t - 1].name} over two legs`);
     }
   }
-  if (tier.relWith && tier.relWith.source === 'pos3') parts.push(`3rd plays the ${ord(tier.relWith.upperPos)}-placed club from ${C.tiers[div.t - 1].name} over two legs`);
+  if (relPairs(tier).length) parts.push(`${relPairs(tier).map(([u, l]) => `${ord(l)} plays ${ord(u)} in ${C.tiers[div.t - 1].name}`).join(' and ')}, over two legs, for a place in ${C.tiers[div.t - 1].name}`);
   const low = C.tiers[div.t + 1];
-  if (low && low.relWith && low.relWith.source !== 'pos3' && low.relWith.source !== 'joinPo') parts.push(`${ord(low.relWith.upperPos)} faces the ${low.name} play-off winners`);
-  if (low && low.relWith && low.relWith.source === 'pos3') parts.push(`${ord(low.relWith.upperPos)} plays 3rd in ${low.name}`);
+  if (low && low.relWith && low.relWith.source === 'po') parts.push(`${ord(low.relWith.upperPos)} faces the ${low.name} play-off winners`);
+  if (relPairs(low).length) parts.push(`${relPairs(low).map(([u, l]) => `${ord(u)} plays ${ord(l)} in ${low.name}`).join(' and ')} over two legs to stay up`);
   if (low && low.relWith && low.relWith.source === 'joinPo') parts.push(`${ord(low.relWith.upperPos)} joins the ${low.name} play-offs`);
   if (tier.playout) parts.push(`${tier.playout.pairs.map(([p, q]) => `${ord(p)} plays ${ord(q)}`).join(' and ')} in two-legged play-outs, the loser relegated (the higher club survives a level tie${tier.playout.gap ? `; if the gap is more than ${tier.playout.gap} points the lower club goes straight down` : ''})`);
   if (tier.pyramid) parts.push('the bottom club plays the winner of the feeder leagues\' play-off');

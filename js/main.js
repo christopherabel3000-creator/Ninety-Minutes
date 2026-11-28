@@ -263,7 +263,7 @@ function divisionSelect(t, s) {
 }
 
 VIEWS.tables = (arg) => {
-  if (arg && arg.c && arg.c !== COUNTRY.code) return liteTablesView(arg.c, arg.i || 0);
+  if (arg && arg.c && arg.c !== COUNTRY.code) return liteTablesView(arg.c, arg.i);
   if (arg && arg.c) arg = null;
   let t, s;
   if (arg) [t, s] = arg; else if (world.followed) { const c = club(world.followed); t = c.tier; s = c.slot; } else { t = 0; s = 0; }
