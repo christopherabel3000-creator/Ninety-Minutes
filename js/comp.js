@@ -131,7 +131,7 @@ export function compDays(comp) {
   const out = [];
   const st = comp.stages[comp.stages.length - 1];
   if (!st || st.done) return out;
-  if (st.type === 'ko') { const R = st.rounds[st.rounds.length - 1]; if (!R.done) out.push(R.days[R.leg]); }
+  if (st.type === 'ko') { const R = st.rounds[st.rounds.length - 1]; if (R && !R.done) out.push(R.days[R.leg]); }
   else for (const f of st.fx) if (f[3] < 0) { out.push(f[0]); break; }
   return out;
 }
@@ -142,7 +142,7 @@ export function matchesOn(comp, day) {
   if (!st || st.done) return [];
   if (st.type === 'ko') {
     const R = st.rounds[st.rounds.length - 1];
-    if (R.done || R.days[R.leg] !== day) return [];
+    if (!R || R.done || R.days[R.leg] !== day) return [];
     return R.ties.map(t => ({ t, lg: tieLeg(t, R.leg, R.rule) })).filter(x => x.lg).map(({ t, lg }) => ({
       h: lg.host, a: lg.away, neutral: lg.neutral, ko: lg.ko, tie: t, round: R,
       apply: res => applyLeg(t, R.leg, R.rule, lg, res),
@@ -158,7 +158,7 @@ export function settle(comp, day) {
   if (!st || st.done) return false;
   if (st.type === 'ko') {
     const R = st.rounds[st.rounds.length - 1];
-    if (R.days[R.leg] !== day) return false;
+    if (!R || R.done || R.days[R.leg] !== day) return false;
     R.leg++;
     if (R.leg < R.days.length && R.ties.some(t => !t.winner)) return false;
     R.done = true;

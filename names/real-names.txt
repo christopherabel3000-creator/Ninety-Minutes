@@ -19,6 +19,7 @@ competition sud: CONMEBOL Sudamericana
 competition ccc: CONCACAF Champions Cup
 competition lgc: Leagues Cup
 competition cch: Canadian Championship
+competition usoc: U.S. Open Cup
 competition cac: CONCACAF Central American Cup
 competition cbc: CONCACAF Caribbean Cup
 competition acle: AFC Champions League Elite
@@ -790,7 +791,6 @@ club feeder: Thes Sport / Tessenderlo
 
 country USA
 league 1: Major League Soccer
-cup cup: U.S. Open Cup
 club 1.1: Philadelphia Union / Philadelphia
 club 1.1: New York City FC / New York
 club 1.1: New York Red Bulls / Harrison
