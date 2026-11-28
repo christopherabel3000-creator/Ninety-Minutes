@@ -1,0 +1,169 @@
+import { seedRng, rngState, rand, normal, shuffle, pick } from './rng.js';
+import { ENGLAND, TOWNS, BLOCKED_NAMES } from './data/england.js';
+import { allocate, dist } from './geo.js';
+import { buildSquad } from './players.js';
+import { startSeason, tierStrengths } from './season.js';
+
+export const SAVE_VERSION = 1;
+export const COUNTRY = ENGLAND;
+
+const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
+  'Sporting', 'Harriers', 'Corinthians', 'Olympic', 'Victoria', 'Swifts', 'Dynamo', 'Phoenix', 'Saints', 'Park',
+  'Alliance', 'Amateurs', 'Unity', 'Vale', 'Argonauts', 'Comets', 'Wednesday', 'Trinity', 'Invicta', 'Spartans'];
+const PREFIXES = ['North', 'South', 'East', 'West', 'Old', 'Real', 'AFC', 'FC', 'Sporting', 'New'];
+
+function makeName(town, used) {
+  const opts = shuffle(SUFFIXES.slice());
+  if (town.city) opts.unshift('City');
+  for (const suf of opts) {
+    const n = `${town.name} ${suf}`;
+    if (!used.has(n) && !BLOCKED_NAMES.has(n.toLowerCase())) return n;
+  }
+  for (const pre of shuffle(PREFIXES.slice())) {
+    const n = pre === 'AFC' || pre === 'FC' ? `${pre} ${town.name}` : `${pre} ${town.name} ${pick(SUFFIXES)}`;
+    if (!used.has(n) && !BLOCKED_NAMES.has(n.toLowerCase())) return n;
+  }
+  return `${town.name} ${used.size}`;
+}
+
+export function divKey(t, s) { return `${t}-${s}`; }
+
+export function tierClubCount(tier) { return tier.size * tier.slots.length; }
+
+export function seasonLabel(y) { return `${y}-${String((y + 1) % 100).padStart(2, '0')}`; }
+
+export function createWorld(seed) {
+  seedRng(seed);
+  const C = COUNTRY;
+  const needed = C.tiers.reduce((s, t) => s + tierClubCount(t), 0) + C.feederPerSlot * C.tiers[C.tiers.length - 1].slots.length;
+
+  // Decide how many clubs each place has, scaled to the size of the pyramid.
+  const base = TOWNS.reduce((s, t) => s + t.w, 0);
+  const counts = TOWNS.map(t => t.w);
+  let total = base;
+  const extraW = TOWNS.map(t => Math.sqrt(t.w));
+  const wsum = extraW.reduce((a, b) => a + b, 0);
+  while (total < needed) {
+    // Extra clubs go to places in proportion to their size.
+    let r = rand() * wsum, i = 0;
+    while ((r -= extraW[i]) > 0) i++;
+    counts[i]++; total++;
+  }
+  while (total > needed) {
+    const i = Math.floor(rand() * TOWNS.length);
+    if (counts[i] > 1) { counts[i]--; total--; }
+  }
+
+  const world = {
+    version: SAVE_VERSION, seed, country: C.code, season: 2026, date: 0, phase: 'offseason',
+    clubs: {}, players: {}, nextPlayerId: 1, nextClubId: 1,
+    divisions: [], feeder: [], followed: null, review: null, history: [], news: [],
+  };
+
+  const used = new Set();
+  const list = [];
+  TOWNS.forEach((town, ti) => {
+    for (let k = 0; k < counts[ti]; k++) {
+      const id = world.nextClubId++;
+      const name = makeName(town, used);
+      used.add(name);
+      // First club in a place tends to be the biggest.
+      const size = Math.max(5, Math.min(100, Math.round(18 + town.w * (k === 0 ? 11 : 5) + rand() * 28)));
+      const club = {
+        id, name, town: town.name,
+        lat: town.lat + normal() * 0.02, lon: town.lon + normal() * 0.03,
+        size, rep: 0, tier: -1, slot: -1, squad: [], hist: [], str: 0,
+      };
+      world.clubs[id] = club;
+      list.push(club);
+    }
+  });
+
+  // Rank clubs by size (with luck) to decide their starting level.
+  list.forEach(c => { c._r = c.size + normal() * 7; });
+  list.sort((a, b) => b._r - a._r);
+  let idx = 0;
+  const lowest = C.tiers.length - 1;
+  C.tiers.forEach((tier, t) => {
+    const n = tierClubCount(tier);
+    let group = list.slice(idx, idx + n);
+    if (t === lowest) {
+      // The lowest level and the feeder leagues are split by region, so every region has both.
+      const rest = list.slice(idx);
+      const per = tier.size + C.feederPerSlot;
+      const map = allocate(rest, tier.slots, tier.slots.map(() => per), tier.slots.map(() => tier.size), tier.slots.map(() => per * 2));
+      group = [];
+      tier.slots.forEach((_, si) => {
+        const mine = rest.filter(c => map.get(c.id) === si).sort((a, b) => b._r - a._r);
+        group.push(...mine.slice(0, tier.size));
+      });
+      const inGroup = new Set(group.map(c => c.id));
+      const others = rest.filter(c => !inGroup.has(c.id));
+      list.splice(idx, list.length - idx, ...group, ...others);
+    }
+    idx += group.length;
+    group.forEach((c, i) => {
+      c.tier = t;
+      const offset = tier.spread * (1 - 2 * i / Math.max(1, n - 1));
+      c.rep = tier.quality + offset + normal() * 1.2;
+    });
+    placeTier(world, t, group);
+  });
+  const rest = list.slice(idx);
+  rest.forEach(c => { c.tier = C.tiers.length; c.rep = C.feederQuality + normal() * 2; world.feeder.push(c.id); });
+  list.forEach(c => delete c._r);
+
+  for (const c of list) {
+    const tier = C.tiers[c.tier] || C.tiers[C.tiers.length - 1];
+    buildSquad(world, c, c.rep, tier.squad);
+  }
+
+  world.target = tierStrengths(world);
+  world.qAdj = world.target.map(() => 0);
+  // Season begins on 1 July.
+  world.date = dayNumber(world.season, 7, 1);
+  startSeason(world);
+  world.rng = rngState();
+  return world;
+}
+
+// Put a tier's clubs into its divisions (geographically for regional tiers).
+export function placeTier(world, t, clubs) {
+  const tier = COUNTRY.tiers[t];
+  if (tier.slots.length === 1) {
+    clubs.forEach(c => { c.tier = t; c.slot = 0; });
+    return;
+  }
+  const cap = tier.slots.map(() => tier.size);
+  const flex = tier.flex ?? 2;
+  const map = allocate(clubs, tier.slots, cap, cap.map(c => c - flex), cap.map(c => c + flex));
+  clubs.forEach(c => { c.tier = t; c.slot = map.get(c.id); });
+}
+
+export function dayNumber(y, m, d) { return Math.round(Date.UTC(y, m - 1, d) / 86400000); }
+export function dateOf(day) { return new Date(day * 86400000); }
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export function formatDate(day, withWeekday = true) {
+  const d = dateOf(day);
+  const s = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  return withWeekday ? `${DAYS[d.getUTCDay()]} ${s}` : s;
+}
+export function shortDate(day) {
+  const d = dateOf(day);
+  return `${DAYS[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()].slice(0, 3)}`;
+}
+
+export function divisionName(t, s) {
+  const tier = COUNTRY.tiers[t];
+  return tier ? tier.slots[s].name : 'Feeder leagues';
+}
+
+export function levelLabel(t) {
+  const tier = COUNTRY.tiers[t];
+  if (!tier) return 'Below level 10';
+  return `Level ${tier.level}`;
+}
+
+export { dist };

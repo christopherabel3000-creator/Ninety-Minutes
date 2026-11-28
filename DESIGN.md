@@ -169,7 +169,7 @@ To keep a 210-country world fast:
 
 ## 10. Milestones
 
-1. **Foundation:** world data format, one fully researched country (England-style pyramid as the test), clubs and players generated, league tables, fixtures, promotion and relegation, save and load. Results-only simulation.
+1. **Foundation (built):** world data format, one fully researched country (England-style pyramid as the test), clubs and players generated, league tables, fixtures, promotion and relegation, save and load. Results-only simulation.
 2. **Match engine:** commentary engine, match stats, tactics, substitutions, match viewing choices.
 3. **Squad management:** ratings, morale, fitness, injuries, training, suspensions.
 4. **Transfers and contracts:** windows, scouting, negotiations, loans, free agents, eligibility rules.
@@ -181,3 +181,24 @@ To keep a 210-country world fast:
 10. **App Store preparation:** iPhone wrapper, store materials, review.
 
 Milestone 1 is the first playable test: run seasons in one country, watch teams go up and down.
+
+## 11. England reference (Milestone 1)
+
+Real 2026-27 structure used (from the FA National League System Regulations and EFL/Premier League rules); all names are fictional.
+
+| Level | Our name | Divisions x clubs | Up | Play-offs | Down |
+|---|---|---|---|---|---|
+| 1 | Premier Division | 1 x 20 | — | — | 3 |
+| 2 | First Division | 1 x 24 | 2 | 3rd–6th, two-legged semis, neutral final | 3 |
+| 3 | Second Division | 1 x 24 | 2 | 3rd–6th, as above | 4 |
+| 4 | Third Division | 1 x 24 | 3 | 4th–7th, as above | 2 |
+| 5 (step 1) | National Conference | 1 x 24 | 1 | 2nd–7th, one leg at higher-placed club | 4 |
+| 6 (step 2) | Conference North and South | 2 x 24 | 1 each | 2nd–7th each | 4 each |
+| 7 (step 3) | Regional Premier | 4 x 22 | 1 each | 2nd–7th each | 4 each |
+| 8 (step 4) | Regional One | 8 x 22 | 1 each | 2nd–7th each | 4 each |
+| 9 (step 5) | Counties Premier | 16 x about 20 | 1 each | 2nd–5th each | 2 each |
+| 10 (step 6) | Counties One | 17 x about 20 | 1 each | 2nd–5th (not the two far south-west divisions) | 3 each, to feeder leagues |
+
+Tie-breakers: levels 1–4 use points, goal difference, goals scored, then head-to-head; levels 5–10 use points, goal difference, goals scored, then wins.
+
+Placeholders until later milestones: squad turnover each summer stands in for the transfer market; ground grading for promotion is not yet checked; cups are not yet played.

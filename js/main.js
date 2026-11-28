@@ -1,0 +1,508 @@
+import { seedRng, rngState } from './rng.js';
+import { createWorld, COUNTRY, formatDate, shortDate, seasonLabel, divKey, divisionName, SAVE_VERSION } from './world.js';
+import { advanceDay, table, divisionOf, clubFixtures, tieText, NOTE_CODES, D, H, A, HG, AG } from './season.js';
+import { POSITIONS, POS_ORDER, playerName } from './players.js';
+import { NAT_NAMES } from './data/names.js';
+import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
+
+let world = null;
+let view = 'title';
+let viewArg = null;
+
+const $main = document.getElementById('main');
+const $nav = document.getElementById('nav');
+const $status = document.getElementById('status');
+
+// ---------- Helpers ----------
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const club = id => world.clubs[id];
+const cname = id => club(id).name;
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+function announce(text) {
+  $status.textContent = '';
+  setTimeout(() => { $status.textContent = text; }, 50);
+}
+function withRng(fn) {
+  seedRng(world.rng);
+  const out = fn();
+  world.rng = rngState();
+  return out;
+}
+function clubButton(id) {
+  const mine = id === world.followed;
+  return `<button type="button" class="link" data-club="${id}">${esc(cname(id))}</button>${mine ? ' <span class="you">(your club)</span>' : ''}`;
+}
+function levelOf(t) { return COUNTRY.tiers[t] ? COUNTRY.tiers[t].level : COUNTRY.tiers.length + 1; }
+function divLabel(t, s) {
+  if (!COUNTRY.tiers[t]) return 'Feeder leagues (below level 10)';
+  return `${divisionName(t, s)}, level ${levelOf(t)}`;
+}
+
+// ---------- Saving ----------
+
+let saving = null;
+function meta() {
+  const c = world.followed ? club(world.followed) : null;
+  return { club: c ? c.name : '', season: seasonLabel(world.season), date: formatDate(world.date, false) };
+}
+function autosave() {
+  if (!world) return;
+  clearTimeout(saving);
+  saving = setTimeout(() => { saveGame('auto', world, meta()).catch(() => {}); }, 300);
+}
+
+// ---------- Navigation ----------
+
+const NAV = [
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['club', 'Club'],
+  ['review', 'Season review'], ['news', 'News'], ['saves', 'Save and load'],
+];
+
+function renderNav() {
+  if (!world || !world.followed) { $nav.hidden = true; return; }
+  $nav.hidden = false;
+  $nav.innerHTML = '<ul>' + NAV.map(([k, label]) =>
+    `<li><button type="button" data-nav="${k}" ${view === k ? 'aria-current="page"' : ''}>${label}</button></li>`).join('') + '</ul>';
+}
+
+function go(v, arg = null, focus = true) {
+  view = v; viewArg = arg;
+  render();
+  if (focus) {
+    const h = $main.querySelector('h2');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
+  }
+}
+
+function render() {
+  renderNav();
+  const fn = VIEWS[view] || VIEWS.home;
+  $main.innerHTML = fn(viewArg);
+  document.title = `${($main.querySelector('h2') || {}).textContent || 'Ninety Minutes'} – Ninety Minutes`;
+}
+
+// ---------- Views ----------
+
+const VIEWS = {};
+
+VIEWS.title = () => `
+  <h2>Welcome</h2>
+  <p>A football management career. Start at the bottom of the English pyramid and climb to the top.</p>
+  <p>This early version runs the full England pyramid from level 1 to level 10. Management arrives in later versions; for now you pick a club and follow it while the whole country plays.</p>
+  <div class="actions">
+    <button type="button" data-act="continue" id="btn-continue" hidden>Continue</button>
+    <button type="button" data-act="new">New game</button>
+    <button type="button" data-act="load-menu">Load a game</button>
+  </div>`;
+
+VIEWS.pick = (arg) => {
+  const t = COUNTRY.tiers.length - 1, tier = COUNTRY.tiers[t];
+  const s = arg ?? 0;
+  const div = world.divisions.find(d => d.t === t && d.s === s);
+  const clubs = div.clubs.slice().sort((a, b) => cname(a).localeCompare(cname(b)));
+  return `
+  <h2>Choose your club</h2>
+  <p>You start at the lowest level of the pyramid: ${esc(tier.name)}, level ${tier.level}. There are ${tier.slots.length} regional divisions of ${tier.size} clubs.</p>
+  <label for="pick-div">Division</label>
+  <select id="pick-div">${tier.slots.map((sl, i) => `<option value="${i}" ${i === s ? 'selected' : ''}>${esc(sl.name)}</option>`).join('')}</select>
+  <h3>Clubs in ${esc(tier.slots[s].name)}</h3>
+  <ul class="plain">${clubs.map(id => `<li><button type="button" data-pick="${id}">${esc(cname(id))}</button></li>`).join('')}</ul>
+  <button type="button" data-act="pick-random">Pick a random club for me</button>`;
+};
+
+const inFeeder = id => !COUNTRY.tiers[club(id).tier];
+
+function clubSummary(id) {
+  const c = club(id);
+  if (inFeeder(id)) return `<p>${esc(c.name)} in the feeder leagues below level ${COUNTRY.tiers.length}. Matches there are not played out in this version. Each summer the strongest feeder clubs in each region are promoted back to level ${COUNTRY.tiers.length}.</p>`;
+  if (world.phase === 'offseason' || !divisionOf(world, id)) {
+    return `<p>${esc(c.name)} will play in ${esc(divLabel(c.tier, c.slot))} in ${seasonLabel(world.season)}.</p>`;
+  }
+  const div = divisionOf(world, id);
+  const row = table(world, div).find(r => r.id === id);
+  return `<p>${esc(divLabel(div.t, div.s))}. ${ordinal(row.pos)} of ${div.clubs.length}, ${row.pts} points from ${row.p} ${row.p === 1 ? 'game' : 'games'}${row.zone ? `, in the ${row.zone.toLowerCase()} places` : ''}.</p>`;
+}
+
+function matchLine(f, id) {
+  const home = f[H] === id, opp = home ? f[A] : f[H];
+  if (f[HG] < 0) return `${formatDate(f[D])}, ${home ? 'at home to' : 'away to'} ${esc(cname(opp))}`;
+  const us = home ? f[HG] : f[AG], them = home ? f[AG] : f[HG];
+  const res = us > them ? 'Won' : us < them ? 'Lost' : 'Drew';
+  return `${res} ${us}–${them} ${home ? 'at home to' : 'away to'} ${esc(cname(opp))}, ${formatDate(f[D])}`;
+}
+
+VIEWS.home = () => {
+  const id = world.followed, c = club(id);
+  const fx = clubFixtures(world, id);
+  const next = fx.find(f => f[HG] < 0);
+  const last = [...fx].reverse().find(f => f[HG] >= 0);
+  const off = world.phase === 'offseason';
+  const po = playoffFor(id);
+  return `
+  <h2>${esc(c.name)}</h2>
+  <p>Today is ${formatDate(world.date)}. Season ${seasonLabel(off ? world.season : world.season)}${off ? ' starts on 1 July' : ''}.</p>
+  ${clubSummary(id)}
+  ${last ? `<p>Last match: ${matchLine(last, id)}.</p>` : ''}
+  ${next ? `<p>Next match: ${matchLine(next, id)}.</p>` : (!off ? '<p>No league matches left this season.</p>' : '')}
+  ${po ? `<p>${po}</p>` : ''}
+  <div class="actions">
+    ${off ? `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season</button>` : inFeeder(id) ? '<button type="button" data-act="end-season">Play to the end of the season</button>' : `
+    <button type="button" data-act="next-match">Play to our next match</button>
+    <button type="button" data-act="next-day">Play the next day of fixtures</button>
+    <button type="button" data-act="end-season">Play to the end of the season</button>`}
+  </div>
+  <h3>Latest news</h3>
+  <ul>${world.news.slice(0, 5).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>`;
+};
+
+function playoffFor(id) {
+  const div = divisionOf(world, id);
+  if (!div || !div.po) return '';
+  const po = div.po;
+  if (!po.seeds.slice(0, 8).includes(id)) return '';
+  const inRound = !po.winner && po.rounds[po.round].some(t => t.h === id || t.a === id);
+  if (po.winner === id) return 'We won the play-offs and are promoted.';
+  if (inRound) return `We are in the play-off ${po.names[po.round].toLowerCase()}.`;
+  const out = po.rounds.some(r => r.some(t => (t.h === id || t.a === id) && t.winner && t.winner !== id));
+  if (out) return 'We are out of the play-offs.';
+  return '';
+}
+
+function divisionSelect(t, s) {
+  let html = '<label for="div-select">Division</label><select id="div-select">';
+  COUNTRY.tiers.forEach((tier, ti) => {
+    html += `<optgroup label="Level ${tier.level}">`;
+    tier.slots.forEach((sl, si) => { html += `<option value="${ti}-${si}" ${ti === t && si === s ? 'selected' : ''}>${esc(sl.name)}</option>`; });
+    html += '</optgroup>';
+  });
+  return html + '</select>';
+}
+
+VIEWS.tables = (arg) => {
+  let t, s;
+  if (arg) [t, s] = arg; else { const c = club(world.followed); t = c.tier; s = c.slot; }
+  if (!COUNTRY.tiers[t]) { t = COUNTRY.tiers.length - 1; s = 0; }
+  const div = world.divisions.find(d => d.t === t && d.s === s);
+  const tier = COUNTRY.tiers[t];
+  let body = '';
+  if (!div || world.phase === 'offseason') {
+    const ids = Object.values(world.clubs).filter(c => c.tier === t && c.slot === s).map(c => c.id).sort((a, b) => cname(a).localeCompare(cname(b)));
+    body = `<p>The new season has not started. Clubs in this division for ${seasonLabel(world.season)}:</p><ul>${ids.map(id => `<li>${clubButton(id)}</li>`).join('')}</ul>`;
+  } else {
+    const rows = table(world, div);
+    body = `
+    <table>
+      <caption>${esc(tier.slots[s].name)} table, ${seasonLabel(world.season)}</caption>
+      <thead><tr><th scope="col">Pos</th><th scope="col">Club</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th><th scope="col">For</th><th scope="col">Against</th><th scope="col">GD</th><th scope="col">Points</th><th scope="col">Status</th></tr></thead>
+      <tbody>${rows.map(r => `<tr${r.id === world.followed ? ' class="mine"' : ''}><td>${r.pos}</td><th scope="row">${clubButton(r.id)}</th><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f}</td><td>${r.a}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td>${r.pts}</td><td>${r.zone}</td></tr>`).join('')}</tbody>
+    </table>
+    ${rulesText(tier, s)}
+    ${playoffBlock(div)}
+    ${latestResults(div)}`;
+  }
+  return `<h2>Tables</h2>${divisionSelect(t, s)}${body}`;
+};
+
+function rulesText(tier, s) {
+  const parts = [];
+  if (tier.up) parts.push(`${tier.up === 1 ? 'The champions are' : `The top ${tier.up} are`} promoted`);
+  if (tier.playoff && !tier.slots[s].champOnly) {
+    const from = tier.playoff.from, n = tier.playoff.type === 'nls6' ? 6 : 4;
+    parts.push(`${ordinal(from)} to ${ordinal(from + n - 1)} play off for one more place`);
+  }
+  if (tier.down) parts.push(`the bottom ${tier.down} are relegated${tier.lowest ? ' to the feeder leagues' : ''}`);
+  if (!tier.up) parts.unshift('The champions win the title');
+  const tb = tier.tiebreak === 'efl' ? 'Clubs level on points are split by goal difference, then goals scored, then head-to-head results.' : 'Clubs level on points are split by goal difference, then goals scored, then wins.';
+  return `<p>${parts.join('; ')}. ${tb}</p>`;
+}
+
+function playoffBlock(div) {
+  if (!div.po) return '';
+  const po = div.po;
+  let html = `<h3>Play-offs</h3>`;
+  if (po.log.length) html += `<ul>${po.log.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`;
+  if (!po.winner) {
+    const ties = po.rounds[po.round];
+    const day = po.dates[po.round][po.leg || 0];
+    html += `<p>${po.names[po.round]}${po.dates[po.round].length > 1 ? (po.leg ? ', second leg' : ', first leg') : ''} on ${formatDate(day)}:</p><ul>${ties.map(t => `<li>${esc(cname(t.h))} against ${esc(cname(t.a))}</li>`).join('')}</ul>`;
+  } else html += `<p>${esc(cname(po.winner))} won the play-offs and are promoted.</p>`;
+  return html;
+}
+
+function latestResults(div) {
+  const played = div.fx.filter(f => f[HG] >= 0);
+  if (!played.length) {
+    const first = div.fx[0];
+    return first ? `<p>The first matches are on ${formatDate(first[D])}.</p>` : '';
+  }
+  const day = played[played.length - 1][D];
+  const games = played.filter(f => f[D] === day);
+  return `<h3>Latest results, ${formatDate(day)}</h3><ul>${games.map(f => `<li>${esc(cname(f[H]))} ${f[HG]}, ${esc(cname(f[A]))} ${f[AG]}</li>`).join('')}</ul>`;
+}
+
+VIEWS.fixtures = () => {
+  const id = world.followed;
+  const fx = clubFixtures(world, id);
+  if (!fx.length) return `<h2>Fixtures</h2><p>The fixtures for ${seasonLabel(world.season)} are released when the season starts on 1 July.</p>`;
+  const rows = fx.map(f => {
+    const home = f[H] === id, opp = home ? f[A] : f[H];
+    let res = '';
+    if (f[HG] >= 0) { const us = home ? f[HG] : f[AG], them = home ? f[AG] : f[HG]; res = `${us > them ? 'Won' : us < them ? 'Lost' : 'Drew'} ${us}–${them}`; }
+    return `<tr><td>${shortDate(f[D])}</td><th scope="row">${clubButton(opp)}</th><td>${home ? 'Home' : 'Away'}</td><td>${res || 'To play'}</td></tr>`;
+  }).join('');
+  const div = divisionOf(world, id);
+  const mine = div && div.po ? div.po.rounds.flat().filter(t => t.h === id || t.a === id) : [];
+  return `<h2>Fixtures</h2>
+  <table><caption>${esc(cname(id))} league fixtures, ${seasonLabel(world.season)}</caption>
+  <thead><tr><th scope="col">Date</th><th scope="col">Opponent</th><th scope="col">Venue</th><th scope="col">Result</th></tr></thead>
+  <tbody>${rows}</tbody></table>
+  ${mine.length ? `<h3>Play-off matches</h3><ul>${mine.map(t => `<li>${t.winner ? esc(tieText(world, t)) : `${esc(cname(t.h))} against ${esc(cname(t.a))}, to play`}</li>`).join('')}</ul>` : ''}`;
+};
+
+VIEWS.club = (arg) => {
+  const id = arg ?? world.followed, c = club(id);
+  const players = c.squad.map(pid => world.players[pid])
+    .sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
+  const hist = c.hist.slice().reverse();
+  const back = id !== world.followed ? `<p><button type="button" data-club="${world.followed}">Back to my club</button></p>` : '';
+  return `<h2>${esc(c.name)}${id === world.followed ? ' (your club)' : ''}</h2>
+  ${back}
+  ${clubSummary(id)}
+  <p>Home town: ${esc(c.town)}. Average rating of the best eleven: ${Math.round(c.str)}.</p>
+  <table><caption>Squad, ${players.length} players</caption>
+  <thead><tr><th scope="col">Name</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th><th scope="col">Nationality</th></tr></thead>
+  <tbody>${players.map(p => `<tr><th scope="row">${esc(playerName(p))}</th><td>${POSITIONS[p.pos].name}</td><td>${p.age}</td><td>${p.ovr}</td><td>${NAT_NAMES[p.nat]}</td></tr>`).join('')}</tbody></table>
+  <h3>History</h3>
+  ${hist.length ? `<table><caption>Season by season</caption>
+  <thead><tr><th scope="col">Season</th><th scope="col">Division</th><th scope="col">Finish</th><th scope="col">Points</th><th scope="col">Outcome</th></tr></thead>
+  <tbody>${hist.map(h => {
+    const [y, t, s, pos, of, note, pts] = h;
+    if (s < 0) return `<tr><th scope="row">${seasonLabel(y)}</th><td>Feeder leagues</td><td>Not recorded</td><td></td><td>${NOTE_CODES[note]}</td></tr>`;
+    return `<tr><th scope="row">${seasonLabel(y)}</th><td>${esc(divisionName(t, s))} (level ${levelOf(t)})</td><td>${ordinal(pos)} of ${of}</td><td>${pts}</td><td>${NOTE_CODES[note]}</td></tr>`;
+  }).join('')}</tbody></table>` : '<p>No completed seasons yet.</p>'}`;
+};
+
+VIEWS.review = () => {
+  const r = world.review;
+  if (!r) return `<h2>Season review</h2><p>The review appears after the first season ends on 1 June.</p>`;
+  let html = `<h2>Season review, ${seasonLabel(r.season)}</h2>`;
+  const mine = r.divisions.find(d => [d.champion, ...d.promoted, ...d.relegated].includes(world.followed));
+  const ch = club(world.followed).hist.slice(-1)[0];
+  if (ch && ch[0] === r.season && ch[2] >= 0) html += `<p>${esc(cname(world.followed))} finished ${ordinal(ch[3])} in ${esc(divisionName(ch[1], ch[2]))}${NOTE_CODES[ch[5]] ? `: ${NOTE_CODES[ch[5]].toLowerCase()}` : ''}.</p>`;
+  COUNTRY.tiers.forEach((tier, t) => {
+    html += `<h3>Level ${tier.level}: ${esc(tier.name)}</h3>`;
+    for (const d of r.divisions.filter(x => x.t === t)) {
+      if (tier.slots.length > 1) html += `<h4>${esc(d.name)}</h4>`;
+      html += '<ul>';
+      html += `<li>Champions: ${clubButton(d.champion)}</li>`;
+      if (d.promoted.length) html += `<li>Promoted: ${d.promoted.map(clubButton).join(', ')}${d.playoffWinner ? ` (${esc(cname(d.playoffWinner))} through the play-offs)` : ''}</li>`;
+      html += `<li>Relegated: ${d.relegated.map(clubButton).join(', ')}</li>`;
+      if (d.playoffLog.length) html += `<li>Play-off final: ${esc(d.playoffLog[d.playoffLog.length - 1].replace(/^Final: /, ''))}</li>`;
+      html += '</ul>';
+    }
+  });
+  void mine;
+  return html;
+};
+
+VIEWS.news = () => `<h2>News</h2><ul>${world.news.map(n => `<li>${formatDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>
+  <h3>Past champions</h3><ul>${world.history.slice().reverse().map(h => `<li>${h.s}: ${clubButton(h.champion)}</li>`).join('') || '<li>None yet.</li>'}</ul>`;
+
+VIEWS.saves = (saves) => {
+  const s = saves || {};
+  const line = k => s[k] ? `${esc(s[k].club)}, ${esc(s[k].date)}` : 'Empty';
+  return `<h2>Save and load</h2>
+  <p>The game saves itself automatically after every action. You can also keep up to three saves of your own.</p>
+  <table><caption>Saves on this device</caption>
+  <thead><tr><th scope="col">Save</th><th scope="col">Contents</th><th scope="col">Actions</th></tr></thead>
+  <tbody>
+  <tr><th scope="row">Autosave</th><td>${line('auto')}</td><td>${s.auto ? '<button type="button" data-load="auto">Load autosave</button>' : ''}</td></tr>
+  ${['slot1', 'slot2', 'slot3'].map((k, i) => `<tr><th scope="row">Save ${i + 1}</th><td>${line(k)}</td><td>
+    ${world && world.followed ? `<button type="button" data-save="${k}">Save to save ${i + 1}</button>` : ''}
+    ${s[k] ? `<button type="button" data-load="${k}">Load save ${i + 1}</button>` : ''}</td></tr>`).join('')}
+  </tbody></table>
+  <h3>Save files</h3>
+  <div class="actions">
+    ${world && world.followed ? '<button type="button" data-act="export">Export this game to a file</button>' : ''}
+    <label for="import-file">Import a save file</label>
+    <input type="file" id="import-file" accept=".json,application/json">
+  </div>
+  ${world && world.followed ? '<h3>Start again</h3><button type="button" data-act="new">New game</button>' : '<button type="button" data-act="title">Back</button>'}`;
+};
+
+// ---------- Actions ----------
+
+function clubInReport(rep, id) {
+  const m = rep.results.find(r => r.h === id || r.a === id);
+  const ties = rep.playoffs.flatMap(p => p.ties.filter(t => t.h === id || t.a === id).map(t => ({ p, t })));
+  return { m, ties };
+}
+
+function reportText(rep) {
+  const id = world.followed;
+  const bits = [];
+  if (rep.seasonStarted) return `The ${seasonLabel(world.season)} season is under way. Fixtures are out.`;
+  const { m, ties } = clubInReport(rep, id);
+  if (m) {
+    const home = m.h === id, us = home ? m.hg : m.ag, them = home ? m.ag : m.hg;
+    bits.push(`${shortDate(rep.day)}: ${us > them ? 'won' : us < them ? 'lost' : 'drew'} ${us}–${them} ${home ? 'at home to' : 'away to'} ${cname(home ? m.a : m.h)}.`);
+  }
+  for (const { p, t } of ties) {
+    if (p.leg < p.legs - 1) {
+      const [hg, ag] = t.l1; // higher seed, lower seed
+      bits.push(`Play-off ${p.round.toLowerCase()}, first leg: ${cname(t.a)} ${ag}, ${cname(t.h)} ${hg}.`);
+    } else bits.push(`Play-off ${p.round.toLowerCase()}: ${tieText(world, t)}`);
+  }
+  if (!bits.length) bits.push(`${shortDate(rep.day)}: fixtures played elsewhere.`);
+  if (m) {
+    const div = divisionOf(world, id), row = table(world, div).find(r => r.id === id);
+    bits.push(`We are ${ordinal(row.pos)} with ${row.pts} ${row.pts === 1 ? "point" : "points"}.`);
+  }
+  if (rep.seasonEnded) bits.push(seasonEndText());
+  return bits.join(' ');
+}
+
+function seasonEndText() {
+  const r = world.review, id = world.followed;
+  const h = club(id).hist.slice(-1)[0];
+  const champ = cname(r.divisions[0].champion);
+  let s = `The ${seasonLabel(r.season)} season is over. ${champ} are ${COUNTRY.tiers[0].name} champions.`;
+  const now = club(id);
+  if (h && h[0] === r.season && h[2] < 0) s += now.tier < COUNTRY.tiers.length ? ' We have been promoted from the feeder leagues back to level ' + COUNTRY.tiers.length + '.' : ' We stay in the feeder leagues for another season.';
+  if (h && h[0] === r.season && h[2] >= 0) s += ` We finished ${ordinal(h[3])} in ${divisionName(h[1], h[2])}${NOTE_CODES[h[5]] ? ` and were ${NOTE_CODES[h[5]].toLowerCase().replace('champions, promoted', 'champions and promoted').replace('play-off winners, promoted', 'promoted through the play-offs')}` : ''}.`;
+  return s;
+}
+
+function play(mode) {
+  const id = world.followed;
+  let rep, guard = 0;
+  const texts = [];
+  withRng(() => {
+    do {
+      rep = advanceDay(world);
+      const mine = clubInReport(rep, id);
+      if (mode === 'next-day') break;
+      if (rep.seasonEnded) break;
+      if (mode === 'next-match' && (mine.m || mine.ties.length)) break;
+    } while (guard++ < 500);
+  });
+  texts.push(mode === 'end-season' ? seasonEndText() : reportText(rep));
+  go('home', null, false);
+  announce(texts.join(' '));
+  autosave();
+}
+
+function startGameWith(id) {
+  world.followed = id;
+  world.news.unshift({ d: world.date, text: `You are now following ${cname(id)}.` });
+  autosave();
+  go('home');
+  announce(`You are following ${cname(id)}.`);
+}
+
+async function loadSlot(slot) {
+  const save = await loadGame(slot);
+  if (!save) { announce('That save is empty.'); return; }
+  if (save.data.version !== SAVE_VERSION) { announce('That save is from an incompatible version.'); return; }
+  world = save.data;
+  go('home');
+  announce(`Loaded. ${meta().club}, ${meta().date}.`);
+}
+
+async function openSaves() {
+  const saves = await listSaves();
+  go('saves', saves);
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
+  if (d.club) return go('club', +d.club);
+  if (d.pick) return startGameWith(+d.pick);
+  if (d.load) return loadSlot(d.load);
+  if (d.save) {
+    await saveGame(d.save, world, meta());
+    announce('Game saved.');
+    return openSaves();
+  }
+  switch (d.act) {
+    case 'new': {
+      if (world && world.followed && !confirmNew()) return;
+      announce('Creating the world. This takes a moment.');
+      await new Promise(r => setTimeout(r, 30));
+      world = createWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+      go('pick', 0);
+      return;
+    }
+    case 'continue': return loadSlot('auto');
+    case 'load-menu': return openSaves();
+    case 'title': return go('title');
+    case 'pick-random': {
+      const t = COUNTRY.tiers.length - 1;
+      const ids = Object.values(world.clubs).filter(c => c.tier === t).map(c => c.id);
+      return startGameWith(ids[Math.floor(Math.random() * ids.length)]);
+    }
+    case 'start-season':
+      withRng(() => advanceDay(world));
+      go('home', null, false);
+      announce(`The ${seasonLabel(world.season)} season has started. Fixtures are out.`);
+      autosave();
+      return;
+    case 'next-match': case 'next-day': case 'end-season':
+      b.disabled = true;
+      await new Promise(r => setTimeout(r, 10));
+      play(d.act);
+      return;
+    case 'export':
+      exportSave(world, `ninety-minutes-${meta().club.replace(/\W+/g, '-').toLowerCase()}-${world.season}.json`);
+      announce('Save file exported.');
+      return;
+  }
+});
+
+let confirmArmed = 0;
+function confirmNew() {
+  if (Date.now() - confirmArmed < 8000) { confirmArmed = 0; return true; }
+  confirmArmed = Date.now();
+  announce('Starting a new game replaces the autosave. Press New game again to confirm. Use your own save slots to keep this game.');
+  return false;
+}
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
+  if (e.target.id === 'div-select') {
+    const [t, s] = e.target.value.split('-').map(Number);
+    view = 'tables'; viewArg = [t, s]; render();
+    document.getElementById('div-select').focus();
+    return;
+  }
+  if (e.target.id === 'import-file' && e.target.files[0]) {
+    try {
+      const data = await readSaveFile(e.target.files[0]);
+      if (data.version !== SAVE_VERSION || !data.clubs) throw new Error('bad');
+      world = data;
+      autosave();
+      go('home');
+      announce('Save file imported.');
+    } catch { announce('That file is not a Ninety Minutes save.'); }
+  }
+});
+
+// ---------- Start ----------
+
+(async function init() {
+  render();
+  try {
+    const saves = await listSaves();
+    if (saves.auto) {
+      const b = document.getElementById('btn-continue');
+      if (b) { b.hidden = false; b.textContent = `Continue: ${saves.auto.club}, ${saves.auto.date}`; }
+    }
+  } catch { /* storage unavailable */ }
+})();

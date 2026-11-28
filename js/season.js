@@ -1,0 +1,512 @@
+import { rand, normal, poisson, shuffle, randInt, chance } from './rng.js';
+import { COUNTRY, divKey, dayNumber, placeTier, divisionName, seasonLabel, tierClubCount } from './world.js';
+import { clubStrength, developPlayer, retires, makePlayer, squadTemplate, POSITIONS } from './players.js';
+import { dist } from './geo.js';
+
+// Fixture row: [day, home, away, homeGoals, awayGoals]; goals are -1 until played.
+const D = 0, H = 1, A = 2, HG = 3, AG = 4;
+
+// ---------- Calendar ----------
+
+function weekday(day) { return new Date(day * 86400000).getUTCDay(); }
+
+function matchDates(startDay, endDay, rounds) {
+  const sats = [], tues = [];
+  for (let d = startDay; d <= endDay; d++) {
+    const w = weekday(d);
+    if (w === 6) sats.push(d);
+    else if (w === 2) tues.push(d);
+  }
+  let dates;
+  if (sats.length >= rounds) {
+    dates = [];
+    for (let i = 0; i < rounds; i++) dates.push(sats[Math.round(i * (sats.length - 1) / Math.max(1, rounds - 1))]);
+  } else {
+    const extra = rounds - sats.length;
+    const mid = [];
+    // Spread midweek rounds through the season, avoiding the first and last fortnight.
+    const usable = tues.filter(d => d > startDay + 14 && d < endDay - 14);
+    for (let i = 0; i < extra; i++) mid.push(usable[Math.round((i + 0.5) * usable.length / extra) % usable.length]);
+    dates = [...new Set([...sats, ...mid])].sort((a, b) => a - b);
+    while (dates.length < rounds) dates.push(dates[dates.length - 1] + 3);
+  }
+  return dates.sort((a, b) => a - b);
+}
+
+function nearestSaturday(day) {
+  while (weekday(day) !== 6) day++;
+  return day;
+}
+
+// Double round robin by the circle method, home and away alternating.
+function roundRobin(ids) {
+  const t = shuffle(ids.slice());
+  if (t.length % 2) t.push(null);
+  const n = t.length, rounds = [];
+  for (let r = 0; r < n - 1; r++) {
+    const games = [];
+    for (let i = 0; i < n / 2; i++) {
+      const a = t[i], b = t[n - 1 - i];
+      if (a === null || b === null) continue;
+      const flip = (i === 0 ? r % 2 === 1 : (r + i) % 2 === 1);
+      games.push(flip ? [b, a] : [a, b]);
+    }
+    rounds.push(games);
+    t.splice(1, 0, t.pop());
+  }
+  const second = rounds.map(g => g.map(([h, a]) => [a, h]));
+  return shuffle(rounds).concat(shuffle(second));
+}
+
+// ---------- Season start ----------
+
+export function startSeason(world) {
+  const y = world.season;
+  world.divisions = [];
+  for (const c of Object.values(world.clubs)) c.str = clubStrength(world, c);
+  COUNTRY.tiers.forEach((tier, t) => {
+    tier.slots.forEach((slot, s) => {
+      const clubs = Object.values(world.clubs).filter(c => c.tier === t && c.slot === s).map(c => c.id);
+      const start = nearestSaturday(dayNumber(y, tier.start[0], tier.start[1]));
+      const end = dayNumber(y + 1, tier.end[0], tier.end[1]);
+      const rounds = roundRobin(clubs);
+      const dates = matchDates(start, end, rounds.length);
+      const fx = [];
+      rounds.forEach((games, r) => games.forEach(([h, a]) => fx.push([dates[r], h, a, -1, -1])));
+      fx.sort((a, b) => a[D] - b[D]);
+      const st = {};
+      clubs.forEach(id => { st[id] = [0, 0, 0, 0, 0, 0, 0, 0]; }); // P W D L F A Pts awayGoals
+      world.divisions.push({ key: divKey(t, s), t, s, clubs, fx, st, done: false, po: null, lastDay: dates[dates.length - 1] });
+    });
+  });
+  world.phase = 'season';
+  world.endDay = dayNumber(y + 1, 6, 1);
+  world.startDay = null;
+  world.news.unshift({ d: world.date, text: `The ${seasonLabel(y)} season fixtures are out.` });
+}
+
+// ---------- Match simulation ----------
+
+const HOME_ADV = 0.28;
+export function simMatch(hStr, aStr, neutral = false, scale = 1) {
+  const diff = (hStr - aStr) * 0.055;
+  const adv = neutral ? 0 : HOME_ADV;
+  const lh = scale * Math.exp(0.22 + diff / 2 + adv / 2 + normal() * 0.12);
+  const la = scale * Math.exp(0.22 - diff / 2 - adv / 2 + normal() * 0.12);
+  return [poisson(lh), poisson(la)];
+}
+
+// Extra time is 30 minutes: about a third of a match's goals.
+function extraTime(hStr, aStr, neutral) { return simMatch(hStr, aStr, neutral, 0.33); }
+
+function penalties() {
+  let h = 0, a = 0;
+  for (let i = 0; i < 5; i++) {
+    if (chance(0.76)) h++;
+    if (h > a + (5 - i)) break;
+    if (chance(0.76)) a++;
+    if (a > h + (4 - i)) break;
+  }
+  while (h === a) { const sh = chance(0.76), sa = chance(0.76); h += sh; a += sa; if (h !== a) break; }
+  return [h, a];
+}
+
+function strengthOf(world, id) {
+  const c = world.clubs[id];
+  return c.str + normal() * 1.5; // match-day form
+}
+
+function record(div, h, a, hg, ag) {
+  const sh = div.st[h], sa = div.st[a];
+  sh[0]++; sa[0]++;
+  sh[4] += hg; sh[5] += ag; sa[4] += ag; sa[5] += hg; sa[7] += ag;
+  if (hg > ag) { sh[1]++; sa[3]++; sh[6] += 3; }
+  else if (hg < ag) { sa[1]++; sh[3]++; sa[6] += 3; }
+  else { sh[2]++; sa[2]++; sh[6]++; sa[6]++; }
+}
+
+// ---------- Tables ----------
+
+function h2hPoints(div, ids) {
+  const set = new Set(ids), pts = {};
+  ids.forEach(id => { pts[id] = 0; });
+  for (const f of div.fx) {
+    if (f[HG] < 0 || !set.has(f[H]) || !set.has(f[A])) continue;
+    if (f[HG] > f[AG]) pts[f[H]] += 3; else if (f[HG] < f[AG]) pts[f[A]] += 3; else { pts[f[H]]++; pts[f[A]]++; }
+  }
+  return pts;
+}
+
+export function table(world, div) {
+  const tier = COUNTRY.tiers[div.t];
+  const rows = div.clubs.map(id => {
+    const s = div.st[id];
+    return { id, p: s[0], w: s[1], d: s[2], l: s[3], f: s[4], a: s[5], gd: s[4] - s[5], pts: s[6], ag: s[7] };
+  });
+  const base = (x, y) => y.pts - x.pts || y.gd - x.gd || y.f - x.f;
+  rows.sort(base);
+  if (tier.tiebreak === 'efl') {
+    // Head-to-head among clubs still level on points, goal difference and goals scored.
+    for (let i = 0; i < rows.length;) {
+      let j = i + 1;
+      while (j < rows.length && base(rows[i], rows[j]) === 0) j++;
+      if (j - i > 1) {
+        const grp = rows.slice(i, j), hp = h2hPoints(div, grp.map(r => r.id));
+        grp.sort((x, y) => hp[y.id] - hp[x.id] || y.w - x.w || y.ag - x.ag || x.id - y.id);
+        rows.splice(i, j - i, ...grp);
+      }
+      i = j;
+    }
+  } else {
+    rows.sort((x, y) => base(x, y) || y.w - x.w || x.id - y.id);
+  }
+  rows.forEach((r, i) => { r.pos = i + 1; r.zone = zoneFor(tier, div, i + 1, rows.length); });
+  return rows;
+}
+
+export function zoneFor(tier, div, pos, n) {
+  const slot = tier.slots[div.s];
+  if (tier.up && pos <= tier.up) return 'Promotion';
+  if (tier.playoff && !slot.champOnly) {
+    const from = tier.playoff.from, to = from + (tier.playoff.type === 'nls6' ? 5 : 3);
+    if (pos >= from && pos <= to) return 'Play-offs';
+  }
+  if (pos > n - tier.down) return 'Relegation';
+  if (div.t === 0 && pos === 1) return 'Champions';
+  return '';
+}
+
+// ---------- Play-offs ----------
+
+function setupPlayoff(world, div) {
+  const tier = COUNTRY.tiers[div.t];
+  if (!tier.playoff || tier.slots[div.s].champOnly) return;
+  const rows = table(world, div);
+  const seed = pos => rows[pos - 1].id;
+  const base = div.lastDay;
+  const type = tier.playoff.type, from = tier.playoff.from;
+  const po = { type, round: 0, rounds: [], winner: null, log: [] };
+  const tie = (hPos, aPos, opts = {}) => ({ hp: hPos, ap: aPos, h: seed(hPos), a: seed(aPos), ...opts, res: null, winner: null });
+  if (type === 'efl') {
+    po.names = ['Semi-final', 'Final'];
+    po.dates = [[base + 4, base + 8], [base + 22]];
+    po.rounds.push([tie(from, from + 3, { legs: 2 }), tie(from + 1, from + 2, { legs: 2 })]);
+  } else if (type === 'nls6') {
+    po.names = ['Qualifying round', 'Semi-final', 'Final'];
+    po.dates = [[base + 4], [base + 8], [base + 12]];
+    po.rounds.push([tie(from + 2, from + 5), tie(from + 3, from + 4)]);
+  } else {
+    po.names = ['Semi-final', 'Final'];
+    po.dates = [[base + 4], [base + 8]];
+    po.rounds.push([tie(from, from + 3), tie(from + 1, from + 2)]);
+  }
+  po.seeds = rows.slice(0, 8).map(r => r.id);
+  div.po = po;
+}
+
+function playTie(world, div, po, t, leg) {
+  const neutral = po.type === 'efl' && po.round === po.names.length - 1;
+  if (t.legs === 2) {
+    if (leg === 0) {
+      // Lower-placed club at home first.
+      const [g1, g2] = simMatch(strengthOf(world, t.a), strengthOf(world, t.h));
+      t.l1 = [g2, g1]; // stored as [higher seed goals, lower seed goals]
+      return;
+    }
+    const [g1, g2] = simMatch(strengthOf(world, t.h), strengthOf(world, t.a));
+    t.l2 = [g1, g2];
+    let hAgg = t.l1[0] + g1, aAgg = t.l1[1] + g2;
+    t.agg = [hAgg, aAgg];
+    finishTie(world, t, hAgg, aAgg, false);
+    return;
+  }
+  const [g1, g2] = simMatch(strengthOf(world, t.h), strengthOf(world, t.a), neutral);
+  t.l2 = [g1, g2];
+  finishTie(world, t, g1, g2, neutral);
+}
+
+function finishTie(world, t, hg, ag, neutral) {
+  if (hg !== ag) { t.winner = hg > ag ? t.h : t.a; return; }
+  const [eh, ea] = extraTime(strengthOf(world, t.h), strengthOf(world, t.a), neutral);
+  t.et = [eh, ea];
+  if (eh !== ea) { t.winner = eh > ea ? t.h : t.a; return; }
+  const [ph, pa] = penalties();
+  t.pens = [ph, pa];
+  t.winner = ph > pa ? t.h : t.a;
+}
+
+export function tieText(world, t) {
+  const n = id => world.clubs[id].name;
+  const et = t.et || [0, 0];
+  const aet = t.et ? ' after extra time' : '';
+  let s;
+  if (t.legs === 2) {
+    s = `${n(t.h)} against ${n(t.a)}: first leg ${n(t.a)} ${t.l1[1]}, ${n(t.h)} ${t.l1[0]}; second leg ${n(t.h)} ${t.l2[0] + et[0]}, ${n(t.a)} ${t.l2[1] + et[1]}${aet}; aggregate ${t.agg[0] + et[0]}–${t.agg[1] + et[1]}`;
+  } else {
+    s = `${n(t.h)} ${t.l2[0] + et[0]}, ${n(t.a)} ${t.l2[1] + et[1]}${aet}`;
+  }
+  if (t.pens) s += `; ${n(t.winner)} win ${Math.max(...t.pens)}–${Math.min(...t.pens)} on penalties`;
+  else if (t.legs === 2) s += `; ${n(t.winner)} go through`;
+  return s + '.';
+}
+
+function playPlayoffDay(world, div, day) {
+  const po = div.po;
+  const dates = po.dates[po.round];
+  const leg = po.leg || 0;
+  if (dates[leg] !== day) return null;
+  const ties = po.rounds[po.round];
+  for (const t of ties) playTie(world, div, po, t, leg);
+  const info = { div: div.key, round: po.names[po.round], leg, legs: dates.length, ties, final: po.round === po.names.length - 1 };
+  po.leg = leg + 1;
+  if (po.leg < dates.length) return info;
+  po.leg = 0;
+  ties.forEach(t => po.log.push(`${po.names[po.round]}: ${tieText(world, t)}`));
+  const ws = ties.map(t => ({ id: t.winner, pos: t.winner === t.h ? t.hp : t.ap }));
+  po.round++;
+  if (po.round >= po.names.length) {
+    po.winner = ws[0].id;
+    return info;
+  }
+  const seedPos = p => ({ id: po.seeds[p - 1], pos: p });
+  let pairs;
+  if (po.type === 'nls6') {
+    if (po.round === 1) pairs = [[seedPos(3), ws[0]], [seedPos(2), ws[1]]];
+    else pairs = [ws[0].pos < ws[1].pos ? [ws[0], ws[1]] : [ws[1], ws[0]]];
+  } else {
+    pairs = [ws[0].pos < ws[1].pos ? [ws[0], ws[1]] : [ws[1], ws[0]]];
+  }
+  po.rounds.push(pairs.map(([x, y]) => ({ hp: x.pos, ap: y.pos, h: x.id, a: y.id, res: null, winner: null })));
+  return info;
+}
+
+export function nextPlayoffDay(po) {
+  if (!po || po.winner) return null;
+  return po.dates[po.round][po.leg || 0];
+}
+
+// ---------- Advancing time ----------
+
+export function nextEventDay(world) {
+  if (world.phase === 'offseason') return world.startDay;
+  let best = world.endDay;
+  for (const div of world.divisions) {
+    for (const f of div.fx) { if (f[HG] < 0) { if (f[D] < best) best = f[D]; break; } }
+    const pd = nextPlayoffDay(div.po);
+    if (pd !== null && pd < best) best = pd;
+  }
+  return best;
+}
+
+// Play everything on the next day that has an event. Returns a report.
+export function advanceDay(world) {
+  const day = nextEventDay(world);
+  world.date = day;
+  const report = { day, results: [], playoffs: [], seasonEnded: false, seasonStarted: false };
+  if (world.phase === 'offseason') {
+    startSeason(world);
+    report.seasonStarted = true;
+    return report;
+  }
+  for (const div of world.divisions) {
+    let played = false;
+    for (const f of div.fx) {
+      if (f[D] !== day || f[HG] >= 0) continue;
+      const [hg, ag] = simMatch(strengthOf(world, f[H]), strengthOf(world, f[A]));
+      f[HG] = hg; f[AG] = ag;
+      record(div, f[H], f[A], hg, ag);
+      played = true;
+      report.results.push({ div: div.key, h: f[H], a: f[A], hg, ag });
+    }
+    if (played && !div.done && div.fx.every(f => f[HG] >= 0)) {
+      div.done = true;
+      setupPlayoff(world, div);
+    }
+    if (nextPlayoffDay(div.po) === day) {
+      const info = playPlayoffDay(world, div, day);
+      if (info) report.playoffs.push(info);
+    }
+  }
+  if (day >= world.endDay) {
+    endSeason(world, report);
+    report.seasonEnded = true;
+  }
+  return report;
+}
+
+// ---------- End of season ----------
+
+export const NOTE_CODES = ['', 'Champions', 'Champions, promoted', 'Promoted', 'Play-off winners, promoted', 'Relegated', 'Promoted from feeder leagues'];
+
+function tierRep(t) {
+  const tier = COUNTRY.tiers[t];
+  return tier ? tier.quality : COUNTRY.feederQuality;
+}
+
+export function endSeason(world, report) {
+  const C = COUNTRY, y = world.season, label = seasonLabel(y);
+  const nextTier = {};
+  const review = { season: y, divisions: [] };
+  const moves = { up: [], down: [] };
+
+  for (const div of world.divisions) {
+    const tier = C.tiers[div.t];
+    const rows = table(world, div);
+    const slot = tier.slots[div.s];
+    const up = div.t === 0 ? [] : rows.slice(0, tier.up).map(r => r.id);
+    const poWinner = div.po && div.po.winner;
+    if (poWinner) up.push(poWinner);
+    const down = rows.slice(rows.length - tier.down).map(r => r.id);
+    rows.forEach(r => {
+      nextTier[r.id] = div.t;
+      let note = '';
+      if (r.pos === 1) note = 'Champions';
+      if (up.includes(r.id) && div.t > 0) { nextTier[r.id] = div.t - 1; note = note ? 'Champions, promoted' : (r.id === poWinner ? 'Play-off winners, promoted' : 'Promoted'); }
+      if (down.includes(r.id)) { nextTier[r.id] = div.t + 1; note = 'Relegated'; }
+      world.clubs[r.id].hist.push([y, div.t, div.s, r.pos, rows.length, NOTE_CODES.indexOf(note), r.pts]);
+    });
+    review.divisions.push({
+      t: div.t, s: div.s, name: slot.name, champion: rows[0].id,
+      promoted: div.t === 0 ? [] : up, playoffWinner: poWinner || null, relegated: down,
+      playoffLog: div.po ? div.po.log.slice() : [],
+    });
+    up.forEach(id => moves.up.push(id));
+    down.forEach(id => moves.down.push(id));
+  }
+  world.review = review;
+  world.history.push({ s: label, champion: review.divisions[0].champion });
+
+  // Apply movements.
+  for (const [id, t] of Object.entries(nextTier)) world.clubs[id].tier = t;
+
+  // Feeder exchange below the lowest modelled tier.
+  const lowest = C.tiers.length - 1;
+  const lowTier = C.tiers[lowest];
+  const droppedToFeeder = Object.values(world.clubs).filter(c => c.tier === lowest + 1 && !world.feeder.includes(c.id));
+  const remaining = Object.values(world.clubs).filter(c => c.tier === lowest);
+  const need = tierClubCount(lowTier) - remaining.length;
+  const pool = world.feeder.map(id => world.clubs[id]);
+  const chosen = new Set();
+  // Each regional division is topped up from the feeder clubs nearest to it, by how many it is short.
+  const nearestSlot = c => {
+    let b = 0, bd = Infinity;
+    lowTier.slots.forEach((s, i) => { const v = dist(c.lat, c.lon, s.lat, s.lon); if (v < bd) { bd = v; b = i; } });
+    return b;
+  };
+  const have = lowTier.slots.map(() => 0);
+  remaining.forEach(c => have[nearestSlot(c)]++);
+  const short = have.map(h => Math.max(0, lowTier.size - h));
+  const pickNear = si => {
+    const s = lowTier.slots[si];
+    const near = pool.filter(c => !chosen.has(c.id))
+      .sort((a, b) => dist(a.lat, a.lon, s.lat, s.lon) - dist(b.lat, b.lon, s.lat, s.lon)).slice(0, 6);
+    if (!near.length) return false;
+    near.sort((a, b) => (b.rep + normal() * 3) - (a.rep + normal() * 3));
+    chosen.add(near[0].id);
+    return true;
+  };
+  for (let round = 0; chosen.size < need && short.some(v => v > 0); round++) {
+    for (let si = 0; si < short.length && chosen.size < need; si++) if (short[si] > 0) { if (pickNear(si)) short[si]--; else short[si] = 0; }
+  }
+  for (let si = 0, guard = 0; chosen.size < need && guard < 1000; si = (si + 1) % lowTier.slots.length, guard++) pickNear(si);
+  world.feeder.forEach(id => { if (!chosen.has(id)) world.clubs[id].hist.push([y, lowest + 1, -1, 0, 0, 0, 0]); });
+  world.feeder = world.feeder.filter(id => !chosen.has(id));
+  chosen.forEach(id => { world.clubs[id].tier = lowest; world.clubs[id].hist.push([y, lowest + 1, -1, 0, 0, NOTE_CODES.indexOf('Promoted from feeder leagues'), 0]); });
+  droppedToFeeder.forEach(c => { c.tier = lowest + 1; c.slot = -1; world.feeder.push(c.id); });
+
+  // Re-draw divisions for every tier.
+  C.tiers.forEach((tier, t) => {
+    placeTier(world, t, Object.values(world.clubs).filter(c => c.tier === t));
+  });
+
+  offseasonSquads(world, new Set(moves.up), new Set(moves.down));
+  calibrate(world);
+
+  // Champion news.
+  const champ = world.clubs[review.divisions[0].champion];
+  world.news.unshift({ d: world.date, text: `${champ.name} are ${C.tiers[0].name} champions for ${label}.` });
+  if (world.news.length > 60) world.news.length = 60;
+
+  world.season = y + 1;
+  world.phase = 'offseason';
+  world.startDay = dayNumber(y + 1, 7, 1);
+}
+
+// Placeholder squad turnover until the transfer market (Milestone 4) exists:
+// players age, develop and retire, and clubs re-sign players at the level their status attracts.
+function offseasonSquads(world, promoted, relegated) {
+  const C = COUNTRY;
+  for (const club of Object.values(world.clubs)) {
+    const t = club.tier;
+    const tier = C.tiers[Math.min(t, C.tiers.length - 1)];
+    const size = tier.squad;
+    const sizeAdj = (club.size - 50) / 50 * 2.5;
+    // Reputation drifts toward the level the club now plays at, plus its natural size.
+    club.rep = club.rep * 0.72 + (tierRep(t) + sizeAdj) * 0.28;
+    if (promoted.has(club.id)) club.rep += 0.8;
+    if (relegated.has(club.id)) club.rep -= 0.5;
+
+    const squad = club.squad.map(id => world.players[id]);
+    for (const p of squad) developPlayer(p);
+    let keep = squad.filter(p => !retires(p));
+    // Relegated clubs lose a couple of their best players; everyone releases a few of their weakest.
+    if (relegated.has(club.id)) {
+      keep.sort((a, b) => b.ovr - a.ovr);
+      keep.splice(0, randInt(1, 3));
+    }
+    keep.sort((a, b) => a.ovr - b.ovr);
+    const release = Math.min(keep.length, randInt(2, 5) + (promoted.has(club.id) ? 2 : 0));
+    keep.splice(0, release);
+    const gone = new Set(club.squad.filter(id => !keep.find(p => p.id === id)));
+    gone.forEach(id => { delete world.players[id]; });
+    club.squad = keep.map(p => p.id);
+
+    // Refill to the squad template, by position.
+    const have = {};
+    keep.forEach(p => { have[p.pos] = (have[p.pos] || 0) + 1; });
+    const want = {};
+    squadTemplate(size).forEach(pos => { want[pos] = (want[pos] || 0) + 1; });
+    let youth = randInt(1, 2);
+    for (const pos of Object.keys(want)) {
+      while ((have[pos] || 0) < want[pos]) {
+        const young = youth > 0 && chance(0.5);
+        if (young) youth--;
+        const adj = (world.qAdj && world.qAdj[Math.min(t, C.tiers.length)]) || 0;
+        const p = makePlayer(world, club.id, club.rep - 3 + adj + normal() * 2, pos, young ? randInt(17, 18) : undefined);
+        club.squad.push(p.id);
+        have[pos] = (have[pos] || 0) + 1;
+      }
+    }
+  }
+}
+
+// Keep each level's playing standard steady over the decades: compare average strength with the
+// level's target and nudge the quality of new signings.
+export function tierStrengths(world) {
+  const n = COUNTRY.tiers.length + 1, sum = Array(n).fill(0), cnt = Array(n).fill(0);
+  for (const c of Object.values(world.clubs)) {
+    c.str = clubStrength(world, c);
+    const t = Math.min(c.tier, n - 1);
+    sum[t] += c.str; cnt[t]++;
+  }
+  return sum.map((v, i) => v / Math.max(1, cnt[i]));
+}
+
+function calibrate(world) {
+  const now = tierStrengths(world);
+  if (!world.target) world.target = now;
+  world.qAdj = world.qAdj || now.map(() => 0);
+  now.forEach((v, t) => { world.qAdj[t] = (world.target[t] - v) * 1.5; });
+}
+
+export function divisionOf(world, clubId) {
+  return world.divisions.find(d => d.clubs.includes(clubId));
+}
+
+export function clubFixtures(world, clubId) {
+  const div = divisionOf(world, clubId);
+  if (!div) return [];
+  return div.fx.filter(f => f[H] === clubId || f[A] === clubId);
+}
+
+export { D, H, A, HG, AG };
