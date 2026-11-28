@@ -1,6 +1,6 @@
 # Ninety Minutes — Design Document
 
-A single-player, screen-reader-first football (soccer) management career game. You start as an unknown manager at the lowest modelled tier of any country in the world and try to climb to the top: bigger clubs, continental trophies, national teams.
+A single-player, screen-reader-first football (soccer) management career game. You start as an unknown manager at the lowest modelled level of any country in the world and try to climb to the top: bigger clubs, continental trophies, national teams.
 
 Goal: the most realistic management game possible in league structures, competition formats and rules.
 
@@ -28,8 +28,10 @@ Goal: the most realistic management game possible in league structures, competit
 - Fictional: all clubs, players, staff, competitions and governing bodies. Players can rename clubs and competitions.
 
 ### 3.2 League depth
-- Each country is modelled down to its lowest **regional semi-pro tier** (for example England's step 5–6 level). Below that is amateur football and is not modelled.
-- Smaller footballing nations may only have one to three tiers in real life; they get exactly what they really have.
+- **Rule for every country:** model leagues down to the last professional level, or the first level below it if players there are still on contracts and transfers still happen. Stop there.
+- Everything below the lowest modelled level is a feeder pool: those clubs are not simulated match by match, but each summer the strongest are promoted to replace the relegated clubs, following the country's real promotion numbers.
+- England: levels 1–5 (down to the top non-league division).
+- Smaller footballing nations may only have one or two professional tiers; they get exactly what the rule gives them.
 
 ### 3.3 Real structures (examples of what gets modelled)
 - Number of divisions and teams per division, regional splits in lower tiers.
@@ -192,13 +194,10 @@ Real 2026-27 structure used (from the FA National League System Regulations and 
 | 2 | First Division | 1 x 24 | 2 | 3rd–6th, two-legged semis, neutral final | 3 |
 | 3 | Second Division | 1 x 24 | 2 | 3rd–6th, as above | 4 |
 | 4 | Third Division | 1 x 24 | 3 | 4th–7th, as above | 2 |
-| 5 (step 1) | National Conference | 1 x 24 | 1 | 2nd–7th, one leg at higher-placed club | 4 |
-| 6 (step 2) | Conference North and South | 2 x 24 | 1 each | 2nd–7th each | 4 each |
-| 7 (step 3) | Regional Premier | 4 x 22 | 1 each | 2nd–7th each | 4 each |
-| 8 (step 4) | Regional One | 8 x 22 | 1 each | 2nd–7th each | 4 each |
-| 9 (step 5) | Counties Premier | 16 x about 20 | 1 each | 2nd–5th each | 2 each |
-| 10 (step 6) | Counties One | 17 x about 20 | 1 each | 2nd–5th (not the two far south-west divisions) | 3 each, to feeder leagues |
+| 5 (step 1) | National Conference | 1 x 24 | 1 | 2nd–7th, one leg at higher-placed club | 4, to the feeder pool |
 
-Tie-breakers: levels 1–4 use points, goal difference, goals scored, then head-to-head; levels 5–10 use points, goal difference, goals scored, then wins.
+Feeder pool: 48 clubs standing in for real level 6 (two regional divisions). Each summer 4 are promoted, matching the real number promoted from level 6.
+
+Tie-breakers: levels 1–4 use points, goal difference, goals scored, then head-to-head; level 5 uses points, goal difference, goals scored, then wins.
 
 Placeholders until later milestones: squad turnover each summer stands in for the transfer market; ground grading for promotion is not yet checked; cups are not yet played.

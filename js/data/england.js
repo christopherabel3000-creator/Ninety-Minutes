@@ -1,4 +1,7 @@
 // England: real league structure (2026-27 rules), fictional clubs and competition names.
+// Modelled levels follow the game-wide rule: down to the last professional level, or the first level
+// below it where players are still on contracts and transfers happen. For England that is level 5
+// (step 1 of the National League System), the top non-league division.
 // Sources: The FA National League System Regulations 2025-26 / 2026-27; EFL and Premier League regulations.
 //
 // Tier rules:
@@ -30,79 +33,13 @@ export const ENGLAND = {
       start: [8, 8], end: [5, 1], quality: 57, spread: 3, squad: 23,
       slots: [{ name: 'Third Division' }] },
     { level: 5, step: 1, name: 'National Conference', size: 24, up: 1, playoff: { type: 'nls6', from: 2 }, down: 4, tiebreak: 'nls',
-      start: [8, 8], end: [4, 25], quality: 53, spread: 3, squad: 22,
+      start: [8, 8], end: [4, 25], quality: 53, spread: 3, squad: 22, lowest: true,
       slots: [{ name: 'National Conference' }] },
-    { level: 6, step: 2, name: 'Conference', size: 24, up: 1, playoff: { type: 'nls6', from: 2 }, down: 4, tiebreak: 'nls',
-      start: [8, 15], end: [4, 25], quality: 49, spread: 3, squad: 22, regional: true, flex: 0,
-      slots: [
-        { name: 'Conference North', lat: 53.4, lon: -1.9 },
-        { name: 'Conference South', lat: 51.4, lon: -0.8 },
-      ] },
-    { level: 7, step: 3, name: 'Regional Premier', size: 22, up: 1, playoff: { type: 'nls6', from: 2 }, down: 4, tiebreak: 'nls',
-      start: [8, 15], end: [4, 25], quality: 45, spread: 3, squad: 21, regional: true, flex: 0,
-      slots: [
-        { name: 'Regional Premier North', lat: 53.7, lon: -2.0 },
-        { name: 'Regional Premier Midlands', lat: 52.5, lon: -1.5 },
-        { name: 'Regional Premier South and West', lat: 51.2, lon: -2.0 },
-        { name: 'Regional Premier London and South East', lat: 51.5, lon: 0.3 },
-      ] },
-    { level: 8, step: 4, name: 'Regional One', size: 22, up: 1, playoff: { type: 'nls6', from: 2 }, down: 4, tiebreak: 'nls',
-      start: [8, 15], end: [4, 25], quality: 41, spread: 3, squad: 21, regional: true, flex: 1,
-      slots: [
-        { name: 'Regional One North West', lat: 53.6, lon: -2.6 },
-        { name: 'Regional One North East', lat: 54.0, lon: -1.3 },
-        { name: 'Regional One Midlands', lat: 52.8, lon: -1.7 },
-        { name: 'Regional One Central', lat: 52.1, lon: -0.9 },
-        { name: 'Regional One South West', lat: 51.0, lon: -2.6 },
-        { name: 'Regional One East', lat: 51.9, lon: 0.7 },
-        { name: 'Regional One South Central', lat: 51.3, lon: -0.6 },
-        { name: 'Regional One South East', lat: 51.2, lon: 0.6 },
-      ] },
-    { level: 9, step: 5, name: 'Counties Premier', size: 20, up: 1, playoff: { type: 'nls4', from: 2 }, down: 2, tiebreak: 'nls',
-      start: [8, 1], end: [4, 25], quality: 36, spread: 3, squad: 20, regional: true,
-      slots: [
-        { name: 'Counties Premier North East', lat: 54.8, lon: -1.6 },
-        { name: 'Counties Premier North West', lat: 53.5, lon: -2.5 },
-        { name: 'Counties Premier Yorkshire', lat: 53.6, lon: -1.3 },
-        { name: 'Counties Premier West Midlands', lat: 52.5, lon: -2.0 },
-        { name: 'Counties Premier East Midlands', lat: 52.9, lon: -0.9 },
-        { name: 'Counties Premier South Midlands', lat: 52.3, lon: -0.6 },
-        { name: 'Counties Premier East Anglia', lat: 52.4, lon: 1.0 },
-        { name: 'Counties Premier Essex', lat: 51.7, lon: 0.5 },
-        { name: 'Counties Premier Home Counties', lat: 51.85, lon: -0.4 },
-        { name: 'Counties Premier Cotswolds', lat: 51.8, lon: -1.6 },
-        { name: 'Counties Premier Thames Valley', lat: 51.5, lon: -0.8 },
-        { name: 'Counties Premier Surrey', lat: 51.25, lon: -0.4 },
-        { name: 'Counties Premier Kent', lat: 51.25, lon: 0.8 },
-        { name: 'Counties Premier Sussex', lat: 50.9, lon: -0.2 },
-        { name: 'Counties Premier Wessex', lat: 50.9, lon: -1.5 },
-        { name: 'Counties Premier West Country', lat: 51.0, lon: -3.1 },
-      ] },
-    { level: 10, step: 6, name: 'Counties One', size: 20, up: 1, playoff: { type: 'nls4', from: 2 }, down: 3, tiebreak: 'nls',
-      start: [8, 1], end: [4, 25], quality: 31, spread: 3, squad: 20, regional: true, lowest: true,
-      slots: [
-        { name: 'Counties One North East', lat: 54.8, lon: -1.6 },
-        { name: 'Counties One Lancashire and Cumbria', lat: 53.9, lon: -2.7 },
-        { name: 'Counties One Cheshire and Merseyside', lat: 53.25, lon: -2.5 },
-        { name: 'Counties One Yorkshire', lat: 53.6, lon: -1.2 },
-        { name: 'Counties One West Midlands', lat: 52.4, lon: -1.9 },
-        { name: 'Counties One East Midlands', lat: 52.8, lon: -0.7 },
-        { name: 'Counties One Norfolk', lat: 52.6, lon: 1.1 },
-        { name: 'Counties One Suffolk and Essex', lat: 51.95, lon: 0.9 },
-        { name: 'Counties One Chilterns', lat: 51.9, lon: -0.6 },
-        { name: 'Counties One Cotswolds', lat: 51.8, lon: -1.9 },
-        { name: 'Counties One Surrey and Berkshire', lat: 51.4, lon: -0.4 },
-        { name: 'Counties One Kent', lat: 51.3, lon: 0.6 },
-        { name: 'Counties One Sussex', lat: 50.9, lon: -0.3 },
-        { name: 'Counties One Hampshire and Dorset', lat: 50.85, lon: -1.6 },
-        { name: 'Counties One Somerset and Wiltshire', lat: 51.3, lon: -2.5 },
-        { name: 'Counties One Devon', lat: 50.65, lon: -3.7, champOnly: true },
-        { name: 'Counties One Cornwall', lat: 50.3, lon: -5.0, champOnly: true },
-      ] },
   ],
-  // Clubs below the lowest modelled tier (feeder leagues). Not simulated match by match.
-  feederPerSlot: 10,
-  feederQuality: 25,
+  // Clubs below the lowest modelled level (the semi-pro regional leagues, real level 6 and below).
+  // Not simulated match by match; each summer the strongest are promoted to replace the relegated clubs.
+  feederSize: 48,
+  feederQuality: 49,
 };
 
 // Places in England: name:lat:lon:clubs ('c' = city, allows the "City" suffix).
@@ -113,7 +50,7 @@ Manchester:53.48:-2.24:6c;Liverpool:53.41:-2.98:5c;Salford:53.49:-2.29:2c;Stockp
 Birmingham:52.48:-1.89:7c;Coventry:52.41:-1.51:3c;Wolverhampton:52.59:-2.13:3c;Stoke:53.00:-2.18:3c;Walsall:52.59:-1.98:2;West Bromwich:52.52:-1.99:2;Dudley:52.51:-2.09:2;Solihull:52.41:-1.78:1;Sutton Coldfield:52.56:-1.82:1;Halesowen:52.45:-2.05:1;Stourbridge:52.46:-2.15:1;Kidderminster:52.39:-2.25:1;Worcester:52.19:-2.22:1c;Hereford:52.06:-2.72:1c;Shrewsbury:52.71:-2.75:1;Telford:52.68:-2.45:2;Nuneaton:52.52:-1.47:1;Rugby:52.37:-1.26:1;Leamington:52.29:-1.53:1;Stratford-upon-Avon:52.19:-1.71:1;Redditch:52.31:-1.94:1;Bromsgrove:52.34:-2.06:1;Tamworth:52.63:-1.69:1;Lichfield:52.68:-1.83:1c;Cannock:52.69:-2.03:1;Stafford:52.81:-2.12:1;Burton:52.80:-1.64:2;Newcastle-under-Lyme:53.01:-2.23:1;Leek:53.10:-2.02:1;Rushall:52.61:-1.96:1;Bedworth:52.48:-1.47:1;Atherstone:52.58:-1.55:1;Coleshill:52.50:-1.71:1;Evesham:52.09:-1.95:1;Malvern:52.11:-2.33:1;Ludlow:52.37:-2.72:1;Oswestry:52.86:-3.05:1;Market Drayton:52.90:-2.48:1;Whitchurch:52.97:-2.68:1;Bridgnorth:52.53:-2.42:1;Wellington:52.70:-2.52:1;Stourport:52.34:-2.28:1;Smethwick:52.49:-1.97:1;Wednesbury:52.55:-2.02:1;Willenhall:52.58:-2.05:1;Bilston:52.57:-2.07:1;Tipton:52.53:-2.07:1;Brierley Hill:52.48:-2.12:1;Hednesford:52.71:-2.00:1;Rugeley:52.76:-1.94:1;Uttoxeter:52.90:-1.86:1;Stone:52.90:-2.15:1;Chasetown:52.68:-1.93:1;Boldmere:52.54:-1.84:1;Studley:52.27:-1.89:1;Kenilworth:52.34:-1.58:1;Southam:52.25:-1.39:1;
 Nottingham:52.95:-1.15:4c;Leicester:52.64:-1.13:4c;Derby:52.92:-1.48:3c;Northampton:52.24:-0.90:2;Lincoln:53.23:-0.54:2c;Mansfield:53.14:-1.20:2;Chesterfield:53.24:-1.42:2;Loughborough:52.77:-1.21:1;Kettering:52.40:-0.73:1;Corby:52.49:-0.70:1;Wellingborough:52.30:-0.69:1;Rushden:52.29:-0.60:1;Hinckley:52.54:-1.37:1;Coalville:52.72:-1.37:1;Melton Mowbray:52.77:-0.89:1;Market Harborough:52.48:-0.92:1;Ilkeston:52.97:-1.31:1;Long Eaton:52.90:-1.27:1;Heanor:53.01:-1.35:1;Belper:53.02:-1.48:1;Matlock:53.14:-1.56:1;Buxton:53.26:-1.91:1;Alfreton:53.10:-1.38:1;Sutton-in-Ashfield:53.12:-1.26:1;Kirkby-in-Ashfield:53.10:-1.24:1;Hucknall:53.04:-1.20:1;Carlton:52.97:-1.08:1;Gedling:52.98:-1.08:1;Newark:53.08:-0.81:1;Grantham:52.91:-0.64:1;Boston:52.98:-0.03:1;Spalding:52.79:-0.15:1;Stamford:52.65:-0.48:1;Gainsborough:53.40:-0.78:1;Skegness:53.14:0.34:1;Sleaford:53.00:-0.41:1;Louth:53.37:-0.01:1;Retford:53.32:-0.94:1;Shepshed:52.77:-1.29:1;Barwell:52.57:-1.34:1;Oadby:52.61:-1.08:1;Quorn:52.74:-1.17:1;Daventry:52.26:-1.16:1;Brackley:52.03:-1.15:1;Desborough:52.44:-0.82:1;Raunds:52.34:-0.54:1;Oakham:52.67:-0.73:1;Bourne:52.77:-0.38:1;Holbeach:52.80:0.01:1;Basford:52.98:-1.18:1;Eastwood:53.00:-1.30:1;Clay Cross:53.16:-1.41:1;Staveley:53.27:-1.35:1;Dronfield:53.30:-1.47:1;Glapwell:53.19:-1.29:1;
 Norwich:52.63:1.30:3c;Ipswich:52.06:1.16:2;Peterborough:52.57:-0.24:2c;Cambridge:52.21:0.12:2c;Luton:51.88:-0.42:2;Southend:51.54:0.71:2;Colchester:51.89:0.90:2;Chelmsford:51.74:0.47:2c;Bedford:52.14:-0.47:2;Watford:51.66:-0.40:2;Stevenage:51.90:-0.20:1;St Albans:51.75:-0.34:1c;Hemel Hempstead:51.75:-0.47:1;Hitchin:51.95:-0.28:1;Letchworth:51.98:-0.23:1;Hertford:51.80:-0.08:1;Ware:51.81:-0.03:1;Bishop's Stortford:51.87:0.16:1;Harlow:51.77:0.09:1;Cheshunt:51.70:-0.03:1;Hoddesdon:51.76:-0.01:1;Welwyn:51.80:-0.21:1;Hatfield:51.76:-0.22:1;Royston:52.05:-0.02:1;Berkhamsted:51.76:-0.56:1;Tring:51.79:-0.66:1;Harpenden:51.82:-0.36:1;Potters Bar:51.69:-0.18:1;Borehamwood:51.66:-0.27:1;Basildon:51.58:0.46:1;Billericay:51.63:0.42:1;Brentwood:51.62:0.30:1;Braintree:51.88:0.55:1;Witham:51.80:0.64:1;Maldon:51.73:0.68:1;Clacton:51.79:1.15:1;Harwich:51.94:1.28:1;Canvey Island:51.52:0.58:1;Grays:51.48:0.32:1;Tilbury:51.46:0.36:1;Romford:51.58:0.18:2;Great Wakering:51.55:0.80:1;Saffron Walden:52.02:0.24:1;Stansted:51.90:0.20:1;Heybridge:51.74:0.69:1;Halstead:51.94:0.64:1;Brightlingsea:51.81:1.03:1;Felixstowe:51.96:1.35:1;Bury St Edmunds:52.25:0.71:1;Stowmarket:52.19:1.00:1;Sudbury:52.04:0.73:1;Haverhill:52.08:0.44:1;Newmarket:52.24:0.41:1;Lowestoft:52.48:1.75:1;Great Yarmouth:52.61:1.73:1;King's Lynn:52.75:0.40:1;Thetford:52.41:0.75:1;Dereham:52.68:0.94:1;Wroxham:52.70:1.40:1;Fakenham:52.83:0.85:1;Diss:52.38:1.11:1;Wisbech:52.67:0.16:1;March:52.55:0.09:1;Ely:52.40:0.26:1c;St Neots:52.23:-0.27:1;Huntingdon:52.33:-0.18:1;St Ives:52.33:-0.07:1;Biggleswade:52.09:-0.26:1;Dunstable:51.89:-0.52:1;Leighton Buzzard:51.92:-0.66:1;Kempston:52.11:-0.50:1;Arlesey:52.01:-0.26:1;Barton-le-Clay:51.96:-0.43:1;Woodbridge:52.09:1.32:1;Leiston:52.21:1.58:1;Mildenhall:52.34:0.51:1;Soham:52.33:0.34:1;Histon:52.25:0.10:1;Downham Market:52.60:0.38:1;Gorleston:52.58:1.72:1;
-Islington:51.54:-0.10:2;Hackney:51.55:-0.06:2;Tottenham:51.60:-0.07:1;Walthamstow:51.59:-0.02:1;Leyton:51.56:-0.01:1;Stratford:51.54:0.00:1;Barking:51.54:0.08:1;Dagenham:51.54:0.15:1;Ilford:51.56:0.07:1;Hornchurch:51.56:0.22:1;Upminster:51.56:0.25:1;Woodford:51.61:0.03:1;Enfield:51.65:-0.08:1;Edmonton:51.62:-0.06:1;Barnet:51.65:-0.20:1;Finchley:51.60:-0.19:1;Hendon:51.58:-0.23:1;Wembley:51.55:-0.30:1;Harrow:51.58:-0.34:1;Wealdstone:51.60:-0.33:1;Edgware:51.61:-0.27:1;Ealing:51.51:-0.30:1;Hanwell:51.51:-0.34:1;Southall:51.51:-0.38:1;Hayes:51.51:-0.42:1;Uxbridge:51.55:-0.48:1;Ruislip:51.57:-0.42:1;Hounslow:51.47:-0.36:1;Isleworth:51.48:-0.33:1;Hammersmith:51.49:-0.22:1;Fulham:51.47:-0.20:1;Chelsea:51.49:-0.17:1;Kensington:51.50:-0.19:1;Westminster:51.50:-0.13:1c;Camden:51.54:-0.14:1;Kilburn:51.54:-0.19:1;Paddington:51.52:-0.18:1;Wandsworth:51.46:-0.19:1;Battersea:51.47:-0.16:1;Clapham:51.46:-0.14:1;Brixton:51.46:-0.11:1;Lambeth:51.49:-0.12:1;Southwark:51.50:-0.09:1;Bermondsey:51.50:-0.07:1;Peckham:51.47:-0.07:1;Dulwich:51.45:-0.08:1;Lewisham:51.46:-0.01:1;Greenwich:51.48:0.00:1;Woolwich:51.49:0.07:1;Eltham:51.45:0.05:1;Catford:51.44:-0.02:1;Bromley:51.41:0.02:1;Beckenham:51.41:-0.03:1;Croydon:51.37:-0.10:2;Sutton:51.36:-0.19:1;Carshalton:51.37:-0.17:1;Kingston:51.41:-0.30:1;Wimbledon:51.42:-0.21:1;Tooting:51.43:-0.17:1;Merton:51.41:-0.19:1;Mitcham:51.40:-0.17:1;Streatham:51.43:-0.13:1;Norwood:51.42:-0.09:1;Richmond:51.46:-0.30:1;Twickenham:51.45:-0.33:1;Teddington:51.42:-0.33:1;Bexley:51.44:0.15:1;Erith:51.48:0.18:1;Welling:51.46:0.11:1;Sidcup:51.43:0.10:1;Orpington:51.37:0.10:1;Poplar:51.51:-0.02:1;Bow:51.53:-0.02:1;Whitechapel:51.52:-0.06:1;Shoreditch:51.53:-0.08:1;Haringey:51.59:-0.11:1;Hornsey:51.59:-0.12:1;Wood Green:51.60:-0.11:1;Southgate:51.63:-0.13:1;Cockfosters:51.65:-0.15:1;Chingford:51.63:0.00:1;
+Islington:51.54:-0.10:4;Hackney:51.55:-0.06:2;Tottenham:51.60:-0.07:4;Walthamstow:51.59:-0.02:1;Leyton:51.56:-0.01:1;Stratford:51.54:0.00:3;Barking:51.54:0.08:1;Dagenham:51.54:0.15:1;Ilford:51.56:0.07:1;Hornchurch:51.56:0.22:1;Upminster:51.56:0.25:1;Woodford:51.61:0.03:1;Enfield:51.65:-0.08:1;Edmonton:51.62:-0.06:1;Barnet:51.65:-0.20:1;Finchley:51.60:-0.19:1;Hendon:51.58:-0.23:1;Wembley:51.55:-0.30:1;Harrow:51.58:-0.34:1;Wealdstone:51.60:-0.33:1;Edgware:51.61:-0.27:1;Ealing:51.51:-0.30:1;Hanwell:51.51:-0.34:1;Southall:51.51:-0.38:1;Hayes:51.51:-0.42:1;Uxbridge:51.55:-0.48:1;Ruislip:51.57:-0.42:1;Hounslow:51.47:-0.36:1;Isleworth:51.48:-0.33:1;Hammersmith:51.49:-0.22:1;Fulham:51.47:-0.20:3;Chelsea:51.49:-0.17:4;Kensington:51.50:-0.19:1;Westminster:51.50:-0.13:1c;Camden:51.54:-0.14:1;Kilburn:51.54:-0.19:1;Paddington:51.52:-0.18:1;Wandsworth:51.46:-0.19:1;Battersea:51.47:-0.16:1;Clapham:51.46:-0.14:1;Brixton:51.46:-0.11:1;Lambeth:51.49:-0.12:1;Southwark:51.50:-0.09:1;Bermondsey:51.50:-0.07:1;Peckham:51.47:-0.07:1;Dulwich:51.45:-0.08:1;Lewisham:51.46:-0.01:1;Greenwich:51.48:0.00:2;Woolwich:51.49:0.07:1;Eltham:51.45:0.05:1;Catford:51.44:-0.02:1;Bromley:51.41:0.02:1;Beckenham:51.41:-0.03:1;Croydon:51.37:-0.10:3;Sutton:51.36:-0.19:1;Carshalton:51.37:-0.17:1;Kingston:51.41:-0.30:1;Wimbledon:51.42:-0.21:1;Tooting:51.43:-0.17:1;Merton:51.41:-0.19:1;Mitcham:51.40:-0.17:1;Streatham:51.43:-0.13:1;Norwood:51.42:-0.09:1;Richmond:51.46:-0.30:1;Twickenham:51.45:-0.33:1;Teddington:51.42:-0.33:1;Bexley:51.44:0.15:1;Erith:51.48:0.18:1;Welling:51.46:0.11:1;Sidcup:51.43:0.10:1;Orpington:51.37:0.10:1;Poplar:51.51:-0.02:1;Bow:51.53:-0.02:1;Whitechapel:51.52:-0.06:1;Shoreditch:51.53:-0.08:1;Haringey:51.59:-0.11:1;Hornsey:51.59:-0.12:1;Wood Green:51.60:-0.11:1;Southgate:51.63:-0.13:1;Cockfosters:51.65:-0.15:1;Chingford:51.63:0.00:1;
 Brighton:50.83:-0.14:3c;Southampton:50.91:-1.40:3c;Portsmouth:50.82:-1.09:3c;Reading:51.45:-0.97:3;Oxford:51.75:-1.26:2c;Milton Keynes:52.04:-0.76:2;Slough:51.51:-0.59:2;Crawley:51.11:-0.19:1;Worthing:50.82:-0.37:1;Eastbourne:50.77:0.28:2;Hastings:50.86:0.57:1;Bognor Regis:50.78:-0.68:1;Chichester:50.84:-0.78:1c;Horsham:51.06:-0.33:1;Haywards Heath:51.00:-0.10:1;Burgess Hill:50.96:-0.13:1;Lewes:50.87:0.01:1;Littlehampton:50.81:-0.54:1;Shoreham:50.83:-0.27:1;Lancing:50.83:-0.32:1;Peacehaven:50.79:0.00:1;Newhaven:50.79:0.05:1;Hove:50.83:-0.17:1;East Grinstead:51.12:-0.01:1;Crowborough:51.06:0.16:1;Uckfield:50.97:0.10:1;Hailsham:50.86:0.26:1;Bexhill:50.84:0.47:1;Rye:50.95:0.73:1;Maidstone:51.27:0.52:2;Canterbury:51.28:1.08:1c;Folkestone:51.08:1.17:1;Dover:51.13:1.31:1;Ashford:51.15:0.87:1;Margate:51.39:1.38:1;Ramsgate:51.34:1.42:1;Herne Bay:51.37:1.13:1;Whitstable:51.36:1.03:1;Faversham:51.32:0.89:1;Sittingbourne:51.34:0.73:1;Sheppey:51.42:0.80:1;Chatham:51.38:0.53:1;Gillingham:51.39:0.55:1;Rochester:51.39:0.50:1c;Dartford:51.44:0.22:1;Gravesend:51.44:0.37:1;Sevenoaks:51.27:0.19:1;Tonbridge:51.20:0.27:1;Tunbridge Wells:51.13:0.26:1;Deal:51.22:1.40:1;Hythe:51.07:1.08:1;Guildford:51.24:-0.57:1;Woking:51.32:-0.56:1;Farnborough:51.29:-0.75:1;Aldershot:51.25:-0.76:1;Camberley:51.34:-0.74:1;Farnham:51.21:-0.80:1;Epsom:51.33:-0.27:1;Leatherhead:51.30:-0.33:1;Dorking:51.23:-0.33:1;Redhill:51.24:-0.17:1;Reigate:51.24:-0.21:1;Walton-on-Thames:51.39:-0.42:1;Staines:51.43:-0.51:1;Egham:51.43:-0.55:1;Chertsey:51.39:-0.51:1;Weybridge:51.37:-0.46:1;Molesey:51.40:-0.36:1;Godalming:51.19:-0.61:1;Horley:51.17:-0.17:1;Merstham:51.26:-0.15:1;Banstead:51.32:-0.20:1;Cobham:51.33:-0.41:1;Ash:51.25:-0.72:1;Windsor:51.48:-0.61:1;Maidenhead:51.52:-0.72:1;Bracknell:51.41:-0.75:1;Wokingham:51.41:-0.84:1;Newbury:51.40:-1.32:1;Thatcham:51.40:-1.26:1;Basingstoke:51.27:-1.09:1;Andover:51.21:-1.48:1;Winchester:51.06:-1.31:1c;Eastleigh:50.97:-1.35:1;Fareham:50.85:-1.18:1;Gosport:50.79:-1.12:1;Havant:50.85:-0.98:1;Waterlooville:50.88:-1.03:1;Petersfield:51.00:-0.94:1;Alton:51.15:-0.97:1;Fleet:51.28:-0.84:1;Hartley Wintney:51.30:-0.90:1;Romsey:50.99:-1.50:1;Totton:50.92:-1.49:1;Lymington:50.76:-1.54:1;Ringwood:50.85:-1.79:1;Newport:50.70:-1.29:1;Ryde:50.73:-1.16:1;High Wycombe:51.63:-0.75:1;Aylesbury:51.82:-0.81:2;Marlow:51.57:-0.78:1;Chesham:51.71:-0.61:1;Amersham:51.67:-0.61:1;Beaconsfield:51.61:-0.64:1;Buckingham:52.00:-0.99:1;Banbury:52.06:-1.34:1;Bicester:51.90:-1.15:1;Witney:51.78:-1.49:1;Abingdon:51.67:-1.28:1;Didcot:51.61:-1.24:1;Thame:51.75:-0.98:1;Kidlington:51.82:-1.29:1;Wantage:51.59:-1.43:1;Henley:51.54:-0.90:1;Wallingford:51.60:-1.13:1;Burnham:51.53:-0.65:1;Bournemouth:50.72:-1.88:2;Poole:50.72:-1.98:2;Christchurch:50.73:-1.78:1;Wimborne:50.80:-1.99:1;Dorchester:50.71:-2.44:1;Weymouth:50.61:-2.46:1;Bridport:50.73:-2.76:1;Sherborne:50.95:-2.52:1;Shaftesbury:51.01:-2.20:1;Blandford:50.86:-2.16:1;Swanage:50.61:-1.96:1;Hamworthy:50.72:-2.01:1;
 Bristol:51.45:-2.59:5c;Plymouth:50.38:-4.14:3c;Exeter:50.72:-3.53:2c;Swindon:51.56:-1.78:2;Gloucester:51.86:-2.24:2c;Cheltenham:51.90:-2.08:2;Bath:51.38:-2.36:1c;Weston-super-Mare:51.35:-2.98:1;Taunton:51.02:-3.10:1;Yeovil:50.94:-2.63:1;Bridgwater:51.13:-3.00:1;Torquay:50.46:-3.53:1;Paignton:50.44:-3.57:1;Newton Abbot:50.53:-3.61:1;Tiverton:50.90:-3.49:1;Barnstaple:51.08:-4.06:1;Bideford:51.02:-4.21:1;Exmouth:50.62:-3.41:1;Tavistock:50.55:-4.14:1;Okehampton:50.74:-4.00:1;Ivybridge:50.39:-3.92:1;Dartmouth:50.35:-3.58:1;Brixham:50.39:-3.51:1;Honiton:50.80:-3.19:1;Crediton:50.79:-3.65:1;Cullompton:50.86:-3.39:1;Budleigh Salterton:50.63:-3.32:1;Teignmouth:50.55:-3.50:1;Truro:50.26:-5.05:1c;Falmouth:50.15:-5.07:1;Penzance:50.12:-5.54:1;St Austell:50.34:-4.79:1;Newquay:50.42:-5.07:1;Bodmin:50.47:-4.72:1;Saltash:50.41:-4.21:1;Liskeard:50.45:-4.47:1;Launceston:50.64:-4.36:1;Camborne:50.21:-5.30:1;Redruth:50.23:-5.23:1;Helston:50.10:-5.27:1;Wadebridge:50.52:-4.83:1;Bude:50.83:-4.54:1;St Blazey:50.36:-4.71:1;Torpoint:50.37:-4.20:1;Callington:50.50:-4.32:1;Millbrook:50.35:-4.22:1;Porthleven:50.08:-5.32:1;Mousehole:50.08:-5.54:1;Hayle:50.19:-5.42:1;Looe:50.36:-4.46:1;Holsworthy:50.81:-4.35:1;Stroud:51.75:-2.22:1;Cirencester:51.72:-1.97:1;Tewkesbury:51.99:-2.16:1;Clevedon:51.44:-2.85:1;Portishead:51.48:-2.77:1;Keynsham:51.41:-2.50:1;Chippenham:51.46:-2.12:1;Trowbridge:51.32:-2.21:1;Salisbury:51.07:-1.80:1c;Devizes:51.35:-1.99:1;Melksham:51.37:-2.14:1;Frome:51.23:-2.32:1;Wells:51.21:-2.65:1c;Street:51.13:-2.74:1;Shepton Mallet:51.19:-2.55:1;Radstock:51.29:-2.45:1;Paulton:51.31:-2.50:1;Chard:50.87:-2.96:1;Minehead:51.20:-3.48:1;Wellington Somerset:50.98:-3.23:1;Yate:51.54:-2.41:1;Thornbury:51.61:-2.52:1;Kingswood:51.45:-2.51:1;Bishop's Cleeve:51.95:-2.06:1;Westbury:51.26:-2.19:1;Corsham:51.43:-2.19:1;Calne:51.44:-2.00:1;Marlborough:51.42:-1.73:1;Highworth:51.63:-1.71:1;Malmesbury:51.58:-2.10:1;Lydney:51.73:-2.53:1;Cinderford:51.82:-2.50:1;Tuffley:51.83:-2.25:1;Ilminster:50.93:-2.91:1;Burnham-on-Sea:51.24:-2.99:1;Axminster:50.78:-3.00:1;Plympton:50.39:-4.05:1
 `;

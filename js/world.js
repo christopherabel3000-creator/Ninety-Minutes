@@ -35,24 +35,12 @@ export function seasonLabel(y) { return `${y}-${String((y + 1) % 100).padStart(2
 export function createWorld(seed) {
   seedRng(seed);
   const C = COUNTRY;
-  const needed = C.tiers.reduce((s, t) => s + tierClubCount(t), 0) + C.feederPerSlot * C.tiers[C.tiers.length - 1].slots.length;
+  const lowTier = C.tiers[C.tiers.length - 1];
+  const feederSize = C.feederSize ?? C.feederPerSlot * lowTier.slots.length;
+  const needed = C.tiers.reduce((s, t) => s + tierClubCount(t), 0) + feederSize;
 
-  // Decide how many clubs each place has, scaled to the size of the pyramid.
-  const base = TOWNS.reduce((s, t) => s + t.w, 0);
+  // Every place gets its clubs; the biggest clubs make up the modelled pyramid.
   const counts = TOWNS.map(t => t.w);
-  let total = base;
-  const extraW = TOWNS.map(t => Math.sqrt(t.w));
-  const wsum = extraW.reduce((a, b) => a + b, 0);
-  while (total < needed) {
-    // Extra clubs go to places in proportion to their size.
-    let r = rand() * wsum, i = 0;
-    while ((r -= extraW[i]) > 0) i++;
-    counts[i]++; total++;
-  }
-  while (total > needed) {
-    const i = Math.floor(rand() * TOWNS.length);
-    if (counts[i] > 1) { counts[i]--; total--; }
-  }
 
   const world = {
     version: SAVE_VERSION, seed, country: C.code, season: 2026, date: 0, phase: 'offseason',
@@ -82,12 +70,14 @@ export function createWorld(seed) {
   // Rank clubs by size (with luck) to decide their starting level.
   list.forEach(c => { c._r = c.size + normal() * 7; });
   list.sort((a, b) => b._r - a._r);
+  // Clubs too small for the modelled levels or the feeder pool are not part of the world.
+  list.splice(needed).forEach(c => { delete world.clubs[c.id]; });
   let idx = 0;
   const lowest = C.tiers.length - 1;
   C.tiers.forEach((tier, t) => {
     const n = tierClubCount(tier);
     let group = list.slice(idx, idx + n);
-    if (t === lowest) {
+    if (t === lowest && tier.slots.length > 1) {
       // The lowest level and the feeder leagues are split by region, so every region has both.
       const rest = list.slice(idx);
       const per = tier.size + C.feederPerSlot;
@@ -162,7 +152,7 @@ export function divisionName(t, s) {
 
 export function levelLabel(t) {
   const tier = COUNTRY.tiers[t];
-  if (!tier) return 'Below level 10';
+  if (!tier) return `Below level ${COUNTRY.tiers.length}`;
   return `Level ${tier.level}`;
 }
 

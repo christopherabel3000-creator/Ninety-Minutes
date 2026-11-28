@@ -387,14 +387,18 @@ export function endSeason(world, report) {
   const need = tierClubCount(lowTier) - remaining.length;
   const pool = world.feeder.map(id => world.clubs[id]);
   const chosen = new Set();
+  if (lowTier.slots.length === 1) {
+    // National lowest level: the strongest feeder clubs (with some luck) go up.
+    pool.slice().sort((a, b) => (b.rep + normal() * 2) - (a.rep + normal() * 2)).slice(0, need).forEach(c => chosen.add(c.id));
+  }
   // Each regional division is topped up from the feeder clubs nearest to it, by how many it is short.
   const nearestSlot = c => {
     let b = 0, bd = Infinity;
     lowTier.slots.forEach((s, i) => { const v = dist(c.lat, c.lon, s.lat, s.lon); if (v < bd) { bd = v; b = i; } });
     return b;
   };
-  const have = lowTier.slots.map(() => 0);
-  remaining.forEach(c => have[nearestSlot(c)]++);
+  const have = lowTier.slots.map(() => lowTier.size);
+  if (lowTier.slots.length > 1) { have.fill(0); remaining.forEach(c => have[nearestSlot(c)]++); }
   const short = have.map(h => Math.max(0, lowTier.size - h));
   const pickNear = si => {
     const s = lowTier.slots[si];
@@ -408,7 +412,7 @@ export function endSeason(world, report) {
   for (let round = 0; chosen.size < need && short.some(v => v > 0); round++) {
     for (let si = 0; si < short.length && chosen.size < need; si++) if (short[si] > 0) { if (pickNear(si)) short[si]--; else short[si] = 0; }
   }
-  for (let si = 0, guard = 0; chosen.size < need && guard < 1000; si = (si + 1) % lowTier.slots.length, guard++) pickNear(si);
+  for (let si = 0, guard = 0; lowTier.slots.length > 1 && chosen.size < need && guard < 1000; si = (si + 1) % lowTier.slots.length, guard++) pickNear(si);
   world.feeder.forEach(id => { if (!chosen.has(id)) world.clubs[id].hist.push([y, lowest + 1, -1, 0, 0, 0, 0]); });
   world.feeder = world.feeder.filter(id => !chosen.has(id));
   chosen.forEach(id => { world.clubs[id].tier = lowest; world.clubs[id].hist.push([y, lowest + 1, -1, 0, 0, NOTE_CODES.indexOf('Promoted from feeder leagues'), 0]); });

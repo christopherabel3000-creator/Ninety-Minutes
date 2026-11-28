@@ -6,10 +6,10 @@ See [DESIGN.md](DESIGN.md) for the full design.
 
 ## Status: Milestone 1 (England foundation)
 
-- The full England pyramid, levels 1 to 10, using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers. Lower levels are split into regional divisions by geography, redrawn every summer.
-- 1,258 fictional clubs in real English towns and cities, about 26,000 generated players.
-- Fixtures on real-style calendars (Saturdays plus midweek rounds), results, tables, play-offs with extra time and penalties, end-of-season promotion and relegation, and feeder leagues below level 10.
-- Pick a club at level 10 and follow it while the whole country plays.
+- England levels 1 to 5 (down to the top non-league division), using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers.
+- 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.
+- Fixtures on real-style calendars (Saturdays plus midweek rounds), results, tables, play-offs with extra time and penalties, end-of-season promotion and relegation, and a feeder pool below level 5.
+- Pick a club at level 5 and follow it while the whole country plays.
 - Autosave, three save slots, and save file export and import.
 
 Management (tactics, transfers, the manager career) arrives in later milestones.

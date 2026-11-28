@@ -38,7 +38,7 @@ function clubButton(id) {
 }
 function levelOf(t) { return COUNTRY.tiers[t] ? COUNTRY.tiers[t].level : COUNTRY.tiers.length + 1; }
 function divLabel(t, s) {
-  if (!COUNTRY.tiers[t]) return 'Feeder leagues (below level 10)';
+  if (!COUNTRY.tiers[t]) return `Feeder leagues (below level ${COUNTRY.tiers.length})`;
   return `${divisionName(t, s)}, level ${levelOf(t)}`;
 }
 
@@ -92,7 +92,7 @@ const VIEWS = {};
 VIEWS.title = () => `
   <h2>Welcome</h2>
   <p>A football management career. Start at the bottom of the English pyramid and climb to the top.</p>
-  <p>This early version runs the full England pyramid from level 1 to level 10. Management arrives in later versions; for now you pick a club and follow it while the whole country plays.</p>
+  <p>This early version runs the English game from level 1 down to level 5, the top non-league division. Management arrives in later versions; for now you pick a club and follow it while the whole country plays.</p>
   <div class="actions">
     <button type="button" data-act="continue" id="btn-continue" hidden>Continue</button>
     <button type="button" data-act="new">New game</button>
@@ -106,9 +106,9 @@ VIEWS.pick = (arg) => {
   const clubs = div.clubs.slice().sort((a, b) => cname(a).localeCompare(cname(b)));
   return `
   <h2>Choose your club</h2>
-  <p>You start at the lowest level of the pyramid: ${esc(tier.name)}, level ${tier.level}. There are ${tier.slots.length} regional divisions of ${tier.size} clubs.</p>
-  <label for="pick-div">Division</label>
-  <select id="pick-div">${tier.slots.map((sl, i) => `<option value="${i}" ${i === s ? 'selected' : ''}>${esc(sl.name)}</option>`).join('')}</select>
+  <p>You start at the lowest level: ${esc(tier.name)}, level ${tier.level}${tier.slots.length > 1 ? `. There are ${tier.slots.length} regional divisions of about ${tier.size} clubs` : `, with ${tier.size} clubs`}.</p>
+  ${tier.slots.length > 1 ? `<label for="pick-div">Division</label>
+  <select id="pick-div">${tier.slots.map((sl, i) => `<option value="${i}" ${i === s ? 'selected' : ''}>${esc(sl.name)}</option>`).join('')}</select>` : ''}
   <h3>Clubs in ${esc(tier.slots[s].name)}</h3>
   <ul class="plain">${clubs.map(id => `<li><button type="button" data-pick="${id}">${esc(cname(id))}</button></li>`).join('')}</ul>
   <button type="button" data-act="pick-random">Pick a random club for me</button>`;
