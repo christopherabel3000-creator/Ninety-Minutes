@@ -13,7 +13,8 @@ import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
-import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview } from './worldui.js';
+import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview, namesView, namesClick, namesChange, clubRenameField } from './worldui.js';
+import { applyLabels } from './names.js';
 import { CUP_NAMES } from './cups.js';
 import { tieText as koText } from './ko.js';
 
@@ -80,9 +81,9 @@ function autosave() {
 
 const NAV = [
   ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
-  ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['saves', 'Save and load'],
+  ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'],
 ];
-const NAV_NO_CLUB = ['home', 'tables', 'cups', 'career', 'review', 'news', 'saves'];
+const NAV_NO_CLUB = ['home', 'tables', 'cups', 'career', 'review', 'news', 'names', 'saves'];
 
 function renderNav() {
   if (!world || !world.mgr || view === 'live' || view === 'report' || view === 'press' || view === 'newcareer') { $nav.hidden = true; return; }
@@ -125,6 +126,7 @@ VIEWS.press = () => pressView();
 VIEWS.talk = () => talkView();
 VIEWS.training = () => trainingView();
 VIEWS.cups = (arg) => cupsView(arg);
+VIEWS.names = (arg) => namesView(arg);
 VIEWS.lclub = (arg) => liteClubView(arg);
 
 VIEWS.title = () => `
@@ -369,7 +371,8 @@ VIEWS.club = (arg) => {
   return `<h2>${esc(c.name)}${id === world.followed ? ' (your club)' : ''}</h2>
   ${back}
   ${clubSummary(id)}
-  <p>Home town: ${esc(c.town)}. Average rating of the best eleven: ${Math.round(c.str)}.</p>
+  <p>Home town: ${esc(c.dtown || c.town)}. Average rating of the best eleven: ${Math.round(c.str)}.</p>
+  ${clubRenameField(COUNTRY.code, id, c)}
   ${honoursText(id)}
   ${squadTable(id)}
   <h3>History</h3>
@@ -526,6 +529,7 @@ async function loadSlot(slot) {
   if (!save) { announce('That save is empty.'); return; }
   if (!migrate(save.data)) { announce('That save is from an incompatible version.'); return; }
   world = save.data;
+  applyLabels(world);
   go('home');
   announce(`Loaded. ${meta().club}, ${meta().date}.`);
 }
@@ -548,6 +552,7 @@ document.addEventListener('click', async (e) => {
   if (d.lclub) return go('lclub', d.lclub);
   if (d.ltables) return go('tables', { c: d.ltables });
   if (d.cups) return go('cups', { key: d.cups });
+  if (d.names) { const msg = await namesClick(b); if (d.names === 'load' || d.names === 'reset') autosave(); if (msg) { if (d.names !== 'copy' && d.names !== 'download' && !(d.names === 'reset' && b.dataset.sure === 'yes' && msg.startsWith('Press'))) { const keep = viewArg; go('names', keep); } announce(msg); } return; }
   if (crClick(b)) return;
   if (d.press !== undefined) return pressPick(+d.press);
   if (d.load) return loadSlot(d.load);
@@ -562,6 +567,7 @@ document.addEventListener('click', async (e) => {
       announce('Creating the world. This takes a moment.');
       await new Promise(r => setTimeout(r, 30));
       world = createWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+      applyLabels(world);
       go('newcareer', withRng(() => startingOffers(world)));
       return;
     }
@@ -613,6 +619,8 @@ function confirmNew() {
 }
 
 document.addEventListener('change', async (e) => {
+  if (e.target.id === 'names-country') { view = 'names'; viewArg = { c: e.target.value }; render(); document.getElementById('names-country').focus(); return; }
+  if (e.target.dataset && e.target.dataset.rename) { namesChange(e.target); autosave(); announce('Renamed.'); return; }
   if (mdChange(e.target)) { autosave(); return; }
   if (trChange(e.target)) { autosave(); return; }
   if (sqChange(e.target)) { autosave(); return; }
@@ -648,6 +656,7 @@ document.addEventListener('change', async (e) => {
       const data = await readSaveFile(e.target.files[0]);
       if (!data.clubs || !migrate(data)) throw new Error('bad');
       world = data;
+      applyLabels(world);
       autosave();
       go('home');
       announce('Save file imported.');

@@ -1,0 +1,569 @@
+# Ninety Minutes: real names list
+# For your own use. Load it from the Names screen (paste it in, or choose this file).
+# The game itself only ships made-up names; this file is kept separately and is never loaded automatically.
+# Club lines are listed strongest first at each level, so they rename the game's clubs from the top down.
+# Leagues and cups are filled in for every country; clubs are filled in for the countries marked below,
+# and more are added as countries are completed. Seasons: 2026-27 (calendar-year leagues: 2026/2027).
+# Clubs so far: England (all five levels and 48 feeder clubs from National League North and South);
+# the top divisions of Scotland, Spain, Germany, Italy and France; Major League Soccer.
+
+country ENG
+league 1: Premier League
+league 2: EFL Championship
+league 3: EFL League One
+league 4: EFL League Two
+league 5: National League
+cup cup: FA Cup
+cup lc: EFL Cup
+cup trophy: FA Trophy
+club 1: Arsenal / London
+club 1: Manchester City / Manchester
+club 1: Liverpool / Liverpool
+club 1: Chelsea / London
+club 1: Newcastle United / Newcastle upon Tyne
+club 1: Manchester United / Manchester
+club 1: Tottenham Hotspur / London
+club 1: Aston Villa / Birmingham
+club 1: Brighton & Hove Albion / Brighton
+club 1: Nottingham Forest / Nottingham
+club 1: Crystal Palace / London
+club 1: Brentford / London
+club 1: Bournemouth / Bournemouth
+club 1: Fulham / London
+club 1: Everton / Liverpool
+club 1: Sunderland / Sunderland
+club 1: Leeds United / Leeds
+club 1: Coventry City / Coventry
+club 1: Ipswich Town / Ipswich
+club 1: Hull City / Hull
+club 2: West Ham United / London
+club 2: Wolverhampton Wanderers / Wolverhampton
+club 2: Burnley / Burnley
+club 2: Southampton / Southampton
+club 2: Middlesbrough / Middlesbrough
+club 2: Sheffield United / Sheffield
+club 2: Norwich City / Norwich
+club 2: Watford / Watford
+club 2: Stoke City / Stoke-on-Trent
+club 2: Birmingham City / Birmingham
+club 2: Wrexham / Wrexham
+club 2: Derby County / Derby
+club 2: Bristol City / Bristol
+club 2: West Bromwich Albion / West Bromwich
+club 2: Millwall / London
+club 2: Queens Park Rangers / London
+club 2: Swansea City / Swansea
+club 2: Preston North End / Preston
+club 2: Portsmouth / Portsmouth
+club 2: Blackburn Rovers / Blackburn
+club 2: Cardiff City / Cardiff
+club 2: Charlton Athletic / London
+club 2: Bolton Wanderers / Bolton
+club 2: Lincoln City / Lincoln
+club 3: Leicester City / Leicester
+club 3: Luton Town / Luton
+club 3: Sheffield Wednesday / Sheffield
+club 3: Plymouth Argyle / Plymouth
+club 3: Huddersfield Town / Huddersfield
+club 3: Wigan Athletic / Wigan
+club 3: Reading / Reading
+club 3: Barnsley / Barnsley
+club 3: Stockport County / Stockport
+club 3: Bradford City / Bradford
+club 3: Peterborough United / Peterborough
+club 3: Blackpool / Blackpool
+club 3: Wycombe Wanderers / High Wycombe
+club 3: Doncaster Rovers / Doncaster
+club 3: Oxford United / Oxford
+club 3: Mansfield Town / Mansfield
+club 3: Leyton Orient / London
+club 3: Burton Albion / Burton upon Trent
+club 3: Milton Keynes Dons / Milton Keynes
+club 3: Notts County / Nottingham
+club 3: Cambridge United / Cambridge
+club 3: Bromley / London
+club 3: AFC Wimbledon / London
+club 3: Stevenage / Stevenage
+club 4: Rotherham United / Rotherham
+club 4: Bristol Rovers / Bristol
+club 4: Shrewsbury Town / Shrewsbury
+club 4: Crawley Town / Crawley
+club 4: Exeter City / Exeter
+club 4: Northampton Town / Northampton
+club 4: Port Vale / Stoke-on-Trent
+club 4: Fleetwood Town / Fleetwood
+club 4: Chesterfield / Chesterfield
+club 4: Swindon Town / Swindon
+club 4: Gillingham / Gillingham
+club 4: Colchester United / Colchester
+club 4: Salford City / Salford
+club 4: Grimsby Town / Cleethorpes
+club 4: Oldham Athletic / Oldham
+club 4: Tranmere Rovers / Birkenhead
+club 4: Walsall / Walsall
+club 4: Crewe Alexandra / Crewe
+club 4: Cheltenham Town / Cheltenham
+club 4: Newport County / Newport
+club 4: Accrington Stanley / Accrington
+club 4: Barnet / London
+club 4: York City / York
+club 4: Rochdale / Rochdale
+club 5: Carlisle United / Carlisle
+club 5: Southend United / Southend-on-Sea
+club 5: Hartlepool United / Hartlepool
+club 5: Forest Green Rovers / Nailsworth
+club 5: Scunthorpe United / Scunthorpe
+club 5: Yeovil Town / Yeovil
+club 5: Barrow / Barrow-in-Furness
+club 5: Harrogate Town / Harrogate
+club 5: Woking / Woking
+club 5: Aldershot Town / Aldershot
+club 5: Altrincham / Altrincham
+club 5: Solihull Moors / Solihull
+club 5: FC Halifax Town / Halifax
+club 5: Gateshead / Gateshead
+club 5: Sutton United / London
+club 5: Eastleigh / Eastleigh
+club 5: Wealdstone / London
+club 5: Boston United / Boston
+club 5: Tamworth / Tamworth
+club 5: Kidderminster Harriers / Kidderminster
+club 5: Boreham Wood / Borehamwood
+club 5: AFC Fylde / Wesham
+club 5: Hornchurch / London
+club 5: Worthing / Worthing
+club feeder: Morecambe / Morecambe
+club feeder: Torquay United / Torquay
+club feeder: Dagenham & Redbridge / London
+club feeder: Chester / Chester
+club feeder: Darlington / Darlington
+club feeder: Macclesfield / Macclesfield
+club feeder: Ebbsfleet United / Northfleet
+club feeder: Maidstone United / Maidstone
+club feeder: Scarborough Athletic / Scarborough
+club feeder: South Shields / South Shields
+club feeder: Hereford / Hereford
+club feeder: AFC Telford United / Telford
+club feeder: King's Lynn Town / King's Lynn
+club feeder: Chorley / Chorley
+club feeder: Southport / Southport
+club feeder: Spennymoor Town / Spennymoor
+club feeder: Brackley Town / Brackley
+club feeder: Buxton / Buxton
+club feeder: Radcliffe / Radcliffe
+club feeder: Marine / Crosby
+club feeder: Oxford City / Oxford
+club feeder: Merthyr Town / Merthyr Tydfil
+club feeder: Hednesford Town / Hednesford
+club feeder: Bedford Town / Bedford
+club feeder: Harborough Town / Market Harborough
+club feeder: Hebburn Town / Hebburn
+club feeder: Spalding United / Spalding
+club feeder: Worksop Town / Worksop
+club feeder: Chelmsford City / Chelmsford
+club feeder: Braintree Town / Braintree
+club feeder: Dorking Wanderers / Dorking
+club feeder: Farnborough / Farnborough
+club feeder: Maidenhead United / Maidenhead
+club feeder: Hampton & Richmond Borough / London
+club feeder: Slough Town / Slough
+club feeder: Tonbridge Angels / Tonbridge
+club feeder: Dover Athletic / Dover
+club feeder: Salisbury / Salisbury
+club feeder: Truro City / Truro
+club feeder: Weston-super-Mare / Weston-super-Mare
+club feeder: Hemel Hempstead Town / Hemel Hempstead
+club feeder: Chesham United / Chesham
+club feeder: Billericay Town / Billericay
+club feeder: Horsham / Horsham
+club feeder: Folkestone Invicta / Folkestone
+club feeder: Farnham Town / Farnham
+club feeder: AFC Totton / Totton
+club feeder: Walton & Hersham / Walton-on-Thames
+
+country SCO
+league 1: Scottish Premiership
+league 2: Scottish Championship
+league 3: Scottish League One
+league 4: Scottish League Two
+cup cup: Scottish Cup
+club 1: Celtic / Glasgow
+club 1: Rangers / Glasgow
+club 1: Heart of Midlothian / Edinburgh
+club 1: Hibernian / Edinburgh
+club 1: Aberdeen / Aberdeen
+club 1: Motherwell / Motherwell
+club 1: Dundee United / Dundee
+club 1: Falkirk / Falkirk
+club 1: Kilmarnock / Kilmarnock
+club 1: St Mirren / Paisley
+club 1: Dundee / Dundee
+club 1: St Johnstone / Perth
+
+country ESP
+league 1: LaLiga
+league 2: LaLiga 2
+league 3: Primera Federación
+group 3.1: Grupo 1
+group 3.2: Grupo 2
+cup cup: Copa del Rey
+club 1: Real Madrid / Madrid
+club 1: Barcelona / Barcelona
+club 1: Atlético Madrid / Madrid
+club 1: Athletic Club / Bilbao
+club 1: Villarreal / Villarreal
+club 1: Real Betis / Seville
+club 1: Real Sociedad / San Sebastián
+club 1: Sevilla / Seville
+club 1: Celta Vigo / Vigo
+club 1: Osasuna / Pamplona
+club 1: Valencia / Valencia
+club 1: Rayo Vallecano / Madrid
+club 1: Getafe / Getafe
+club 1: Espanyol / Barcelona
+club 1: Alavés / Vitoria-Gasteiz
+club 1: Elche / Elche
+club 1: Levante / Valencia
+club 1: Deportivo de La Coruña / A Coruña
+club 1: Racing de Santander / Santander
+club 1: Málaga / Málaga
+
+country GER
+league 1: Bundesliga
+league 2: 2. Bundesliga
+league 3: 3. Liga
+cup cup: DFB-Pokal
+club 1: Bayern Munich / Munich
+club 1: Bayer Leverkusen / Leverkusen
+club 1: Borussia Dortmund / Dortmund
+club 1: RB Leipzig / Leipzig
+club 1: Eintracht Frankfurt / Frankfurt
+club 1: VfB Stuttgart / Stuttgart
+club 1: SC Freiburg / Freiburg
+club 1: TSG Hoffenheim / Sinsheim
+club 1: Borussia Mönchengladbach / Mönchengladbach
+club 1: Werder Bremen / Bremen
+club 1: Mainz 05 / Mainz
+club 1: FC Augsburg / Augsburg
+club 1: Union Berlin / Berlin
+club 1: 1. FC Köln / Cologne
+club 1: Hamburger SV / Hamburg
+club 1: Schalke 04 / Gelsenkirchen
+club 1: SC Paderborn / Paderborn
+club 1: SV Elversberg / Spiesen-Elversberg
+
+country ITA
+league 1: Serie A
+league 2: Serie B
+league 3: Serie C
+group 3.1: Girone A
+group 3.2: Girone B
+group 3.3: Girone C
+cup cup: Coppa Italia
+club 1: Inter / Milan
+club 1: Napoli / Naples
+club 1: Juventus / Turin
+club 1: AC Milan / Milan
+club 1: Atalanta / Bergamo
+club 1: Roma / Rome
+club 1: Como / Como
+club 1: Lazio / Rome
+club 1: Bologna / Bologna
+club 1: Fiorentina / Florence
+club 1: Torino / Turin
+club 1: Udinese / Udine
+club 1: Genoa / Genoa
+club 1: Cagliari / Cagliari
+club 1: Parma / Parma
+club 1: Sassuolo / Reggio Emilia
+club 1: Lecce / Lecce
+club 1: Monza / Monza
+club 1: Venezia / Venice
+club 1: Frosinone / Frosinone
+
+country FRA
+league 1: Ligue 1
+league 2: Ligue 2
+league 3: Ligue 3
+cup cup: Coupe de France
+club 1: Paris Saint-Germain / Paris
+club 1: Marseille / Marseille
+club 1: Monaco / Monaco
+club 1: Lille / Lille
+club 1: Lyon / Lyon
+club 1: Lens / Lens
+club 1: Nice / Nice
+club 1: Strasbourg / Strasbourg
+club 1: Rennes / Rennes
+club 1: Toulouse / Toulouse
+club 1: Brest / Brest
+club 1: Paris FC / Paris
+club 1: Auxerre / Auxerre
+club 1: Angers / Angers
+club 1: Le Havre / Le Havre
+club 1: Lorient / Lorient
+club 1: Le Mans / Le Mans
+club 1: Troyes / Troyes
+
+country POR
+league 1: Liga Portugal
+league 2: Liga Portugal 2
+cup cup: Taça de Portugal
+
+country BEL
+league 1: Jupiler Pro League
+league 2: Challenger Pro League
+cup cup: Belgian Cup
+
+country USA
+league 1: Major League Soccer
+club 1.1: Philadelphia Union / Philadelphia
+club 1.1: New York City FC / New York
+club 1.1: New York Red Bulls / Harrison
+club 1.1: New England Revolution / Foxborough
+club 1.1: Toronto FC / Toronto
+club 1.1: CF Montréal / Montreal
+club 1.2: Inter Miami / Fort Lauderdale
+club 1.2: Charlotte FC / Charlotte
+club 1.2: Nashville SC / Nashville
+club 1.2: Orlando City / Orlando
+club 1.2: Atlanta United / Atlanta
+club 1.2: D.C. United / Washington
+club 1.3: FC Cincinnati / Cincinnati
+club 1.3: Columbus Crew / Columbus
+club 1.3: Chicago Fire / Chicago
+club 1.3: Minnesota United / Saint Paul
+club 1.3: St. Louis City SC / St. Louis
+club 1.3: Sporting Kansas City / Kansas City
+club 1.4: Los Angeles FC / Los Angeles
+club 1.4: San Diego FC / San Diego
+club 1.4: LA Galaxy / Carson
+club 1.4: Austin FC / Austin
+club 1.4: Houston Dynamo / Houston
+club 1.4: FC Dallas / Frisco
+club 1.5: Seattle Sounders / Seattle
+club 1.5: Vancouver Whitecaps / Vancouver
+club 1.5: Portland Timbers / Portland
+club 1.5: Real Salt Lake / Sandy
+club 1.5: Colorado Rapids / Commerce City
+club 1.5: San Jose Earthquakes / San Jose
+
+country NED
+league 1: Eredivisie
+league 2: Eerste Divisie
+cup cup: KNVB Cup
+
+country TUR
+league 1: Süper Lig
+league 2: TFF 1. Lig
+league 3: TFF 2. Lig
+group 3.1: Beyaz Grup
+group 3.2: Kırmızı Grup
+cup cup: Türkiye Kupası
+
+country GRE
+league 1: Super League Greece
+league 2: Super League 2
+group 2.1: North Group
+group 2.2: South Group
+cup cup: Greek Football Cup
+
+country AUT
+league 1: Austrian Bundesliga
+league 2: 2. Liga
+cup cup: ÖFB-Cup
+
+country SUI
+league 1: Swiss Super League
+league 2: Challenge League
+cup cup: Swiss Cup
+
+country DEN
+league 1: Danish Superliga
+league 2: Danish 1st Division
+cup cup: Danish Cup
+
+country SWE
+league 1: Allsvenskan
+league 2: Superettan
+cup cup: Svenska Cupen
+
+country NOR
+league 1: Eliteserien
+league 2: OBOS-ligaen
+cup cup: Norwegian Cup
+
+country POL
+league 1: Ekstraklasa
+league 2: I liga
+cup cup: Puchar Polski
+
+country CZE
+league 1: Czech First League
+league 2: Czech National Football League
+cup cup: Czech Cup
+
+country CRO
+league 1: HNL
+league 2: Prva NL
+cup cup: Croatian Cup
+
+country SRB
+league 1: Serbian SuperLiga
+league 2: Serbian First League
+cup cup: Serbian Cup
+
+country ROU
+league 1: SuperLiga
+league 2: Liga II
+cup cup: Cupa României
+
+country UKR
+league 1: Ukrainian Premier League
+league 2: Ukrainian First League
+cup cup: Ukrainian Cup
+
+country MEX
+league 1: Liga MX
+
+country ARG
+league 1: Liga Profesional
+league 2: Primera Nacional
+group 2.1: Zona A
+group 2.2: Zona B
+cup cup: Copa Argentina
+
+country BRA
+league 1: Série A
+league 2: Série B
+league 3: Série C
+cup cup: Copa do Brasil
+
+country RUS
+league 1: Russian Premier League
+league 2: Russian First League
+cup cup: Russian Cup
+
+country ISR
+league 1: Israeli Premier League
+league 2: Liga Leumit
+cup cup: Israel State Cup
+
+country CYP
+league 1: Cypriot First Division
+league 2: Cypriot Second Division
+cup cup: Cypriot Cup
+
+country HUN
+league 1: Nemzeti Bajnokság I
+league 2: Nemzeti Bajnokság II
+cup cup: Magyar Kupa
+
+country SVK
+league 1: Niké liga
+league 2: 2. liga
+cup cup: Slovak Cup
+
+country SVN
+league 1: PrvaLiga
+league 2: 2. SNL
+cup cup: Slovenian Cup
+
+country BUL
+league 1: First Professional Football League
+league 2: Second Professional Football League
+cup cup: Bulgarian Cup
+
+country IRL
+league 1: League of Ireland Premier Division
+league 2: League of Ireland First Division
+cup cup: FAI Cup
+
+country NIR
+league 1: NIFL Premiership
+league 2: NIFL Championship
+cup cup: Irish Cup
+
+country WAL
+league 1: Cymru Premier
+cup cup: Welsh Cup
+
+country FIN
+league 1: Veikkausliiga
+league 2: Ykkösliiga
+cup cup: Finnish Cup
+
+country ISL
+league 1: Besta deild karla
+league 2: Lengjudeild karla
+cup cup: Icelandic Cup
+
+country JPN
+league 1: J1 League
+league 2: J2 League
+league 3: J3 League
+cup cup: Emperor's Cup
+
+country KOR
+league 1: K League 1
+league 2: K League 2
+cup cup: Korea Cup
+
+country KSA
+league 1: Saudi Pro League
+league 2: Saudi First Division League
+cup cup: King's Cup
+
+country CHN
+league 1: Chinese Super League
+league 2: China League One
+cup cup: Chinese FA Cup
+
+country AUS
+league 1: A-League Men
+
+country QAT
+league 1: Qatar Stars League
+cup cup: Emir of Qatar Cup
+
+country UAE
+league 1: UAE Pro League
+cup cup: UAE President's Cup
+
+country IRN
+league 1: Persian Gulf Pro League
+league 2: Azadegan League
+cup cup: Hazfi Cup
+
+country THA
+league 1: Thai League 1
+league 2: Thai League 2
+cup cup: Thai FA Cup
+
+country EGY
+league 1: Egyptian Premier League
+league 2: Egyptian Second Division A
+cup cup: Egypt Cup
+
+country RSA
+league 1: Premiership
+league 2: Motsepe Foundation Championship
+cup cup: Nedbank Cup
+
+country MAR
+league 1: Botola Pro
+league 2: Botola Pro 2
+cup cup: Throne Cup
+
+country TUN
+league 1: Ligue Professionnelle 1
+cup cup: Tunisian Cup
+
+country ALG
+league 1: Ligue Professionnelle 1
+cup cup: Algerian Cup
+
+country NGA
+league 1: Nigeria Premier Football League
+cup cup: President Federation Cup
+

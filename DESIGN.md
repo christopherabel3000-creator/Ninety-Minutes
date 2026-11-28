@@ -351,3 +351,11 @@ Simplifications in batch 2: the Czech 7th–10th stage is played as a mini-leagu
 | South Africa | 16, 16 | 16th down; 15th v level 2's 2nd (simplified from the three-club play-off). |
 | Morocco | 16, 16 | Two up, two down. |
 | Tunisia, Algeria, Nigeria | 16; 16; 20 | Single modelled level with feeder clubs; two, three and four down. |
+
+## 18. Names
+
+- The game ships only made-up league, cup and club names. Any of them can be renamed: leagues, regional groups and cups from the Names screen, clubs from their own pages.
+- The names can be copied out or downloaded as a list and loaded back in, to share or to move to another device. Loading a list adds to the names you have; clearing a box goes back to the game's own name; one button goes back to the game's own names everywhere.
+- List format, one entry per line: `country ESP`, then `league 2: Segunda División`, `group 3.1: Grupo 1`, `cup cup: Copa del Rey` (England: `cup`, `lc`, `trophy`), and `club 1: Real Madrid / Madrid` (level, or level.group, or `feeder`). Club lines rename the clubs currently at that level, strongest first, so a list fits any career, best of all one that has just started.
+- Names are kept in the save.
+- `names/real-names.txt` in the repository is a list of real names for the player's own use. It is not loaded by the game, and it stays out of the App Store build. It has every country's real league and cup names, and real clubs for the countries completed so far; more are added as each country is done.
