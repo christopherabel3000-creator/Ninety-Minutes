@@ -4,7 +4,7 @@ A screen-reader-first, single-player football (soccer) management career game. S
 
 See [DESIGN.md](DESIGN.md) for the full design.
 
-## Status: Milestone 7, batch 8 (the world)
+## Status: Milestone 7, batch 9 (the world)
 
 - England levels 1 to 5 (down to the top non-league division), using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers.
 - 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.
@@ -24,9 +24,9 @@ See [DESIGN.md](DESIGN.md) for the full design.
 
 - The club: income by stream and full accounts, gate receipts and supporters' mood, league cost rules and transfer embargoes, backroom staff with real effects, facilities and board requests, and a youth academy.
 
-- The world (Milestone 7, first batch): the English Cup, League Cup and National Trophy, played in full with your own ties live; the new six-team Second Division play-offs; and Scotland, Spain, Germany, Italy, France, Portugal, Belgium, the Netherlands, Turkey, Greece, Austria, Switzerland, Denmark, Sweden, Norway, Poland, the Czech Republic, Croatia, Serbia, Romania, Ukraine, Russia, Israel, Cyprus, Hungary, Slovakia, Slovenia, Bulgaria, Ireland, Northern Ireland, Wales, Finland, Iceland, Mexico, Argentina, Brazil, Colombia, Chile, Uruguay, Paraguay, Peru, Ecuador, Bolivia, Venezuela, Costa Rica, Honduras, Guatemala, El Salvador, Panama, Jamaica, Canada, Japan, South Korea, Saudi Arabia, China, Australia and New Zealand, Qatar, the UAE, Iran, Thailand, Egypt, South Africa, Morocco, Tunisia, Algeria, Nigeria, 18 smaller European leagues and the North American league (with its 2027-28 format and salary-cap rules) running alongside at results level with their real 2026-27 formats, play-offs, play-outs and cups. A Cups page, a country choice on the Tables page and pages for every foreign club.
+- The world (Milestone 7, first batch): the English Cup, League Cup and National Trophy, played in full with your own ties live; the new six-team Second Division play-offs; and Scotland, Spain, Germany, Italy, France, Portugal, Belgium, the Netherlands, Turkey, Greece, Austria, Switzerland, Denmark, Sweden, Norway, Poland, the Czech Republic, Croatia, Serbia, Romania, Ukraine, Russia, Israel, Cyprus, Hungary, Slovakia, Slovenia, Bulgaria, Ireland, Northern Ireland, Wales, Finland, Iceland, Mexico, Argentina, Brazil, Colombia, Chile, Uruguay, Paraguay, Peru, Ecuador, Bolivia, Venezuela, Costa Rica, Honduras, Guatemala, El Salvador, Panama, Jamaica, Canada, Ghana, Senegal, Ivory Coast, Cameroon, Kenya, Tanzania, Uganda, Zambia, DR Congo, Angola, Ethiopia, Zimbabwe, India, Indonesia, Malaysia, Vietnam, Uzbekistan, Jordan, Iraq, Kuwait, Bahrain, Oman, Singapore, Hong Kong, San Marino, Gibraltar, Trinidad and Tobago, Nicaragua, Japan, South Korea, Saudi Arabia, China, Australia and New Zealand, Qatar, the UAE, Iran, Thailand, Egypt, South Africa, Morocco, Tunisia, Algeria, Nigeria, 18 smaller European leagues and the North American league (with its 2027-28 format and salary-cap rules) running alongside at results level with their real 2026-27 formats, play-offs, play-outs and cups. A Cups page, a country choice on the Tables page and pages for every foreign club.
 
-- Names (Milestone 7): rename any league, group, cup or club, and share or load a names list. A real-names list for your own use is in `names/real-names.txt`; load it from the Names screen.
+- Names (Milestone 7): rename any league, group, cup or club, and share or load a names list. A real-names list for your own use, with every country's leagues, cups and clubs, is in `names/real-names.txt`; load it from the Names screen.
 
 More countries arrive in further batches; continental and international football come in Milestone 8.
 

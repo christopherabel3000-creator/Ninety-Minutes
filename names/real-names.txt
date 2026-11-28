@@ -2,10 +2,11 @@
 # For your own use. Load it from the Names screen (paste it in, or choose this file).
 # The game itself only ships made-up names; this file is kept separately and is never loaded automatically.
 # Club lines are listed strongest first at each level, so they rename the game's clubs from the top down.
-# Leagues and cups are filled in for every country; clubs are filled in for the countries marked below,
-# and more are added as countries are completed. Seasons: 2026-27 (calendar-year leagues: 2026/2027).
-# Clubs so far: England (all five levels and 48 feeder clubs from National League North and South);
-# the top divisions of Scotland, Spain, Germany, Italy and France; Major League Soccer.
+# Every country is filled in: league names for every modelled level, cup names, and real clubs for every
+# level and for the feeder pool below, in the same numbers as the game, so every club can be renamed.
+# Seasons: 2026-27 (calendar-year leagues: 2026). Where a season's clubs were not published in full, the
+# 2025-26 line-up or the strongest clubs at the level below are used. Feeder lines are clubs from the level
+# just below the lowest modelled one.
 
 country ENG
 league 1: Premier League
@@ -3516,3 +3517,651 @@ club 1: Pacific FC / Langford
 club 1: HFX Wanderers / Halifax
 club 1: Inter Toronto / Toronto
 club 1: FC Supra / Laval
+
+country GHA
+league 1: Ghana Premier League
+cup cup: Ghana FA Cup
+club 1: Medeama / Tarkwa
+club 1: Asante Kotoko / Kumasi
+club 1: Hearts of Oak / Accra
+club 1: Aduana FC / Dormaa
+club 1: Samartex / Samreboi
+club 1: Bechem United / Bechem
+club 1: Dreams / Dawu
+club 1: Heart of Lions / Kpando
+club 1: Berekum Chelsea / Berekum
+club 1: Vision FC / Tema
+club 1: Karela United / Nalerigu
+club 1: Bibiani Goldstars / Bibiani
+club 1: Basake Holy Stars / Ainyinase
+club 1: Port City FC / Takoradi
+club 1: Ashanti Gold SC 04 / Obuasi
+club 1: Young Apostles FC / Wenchi
+club 1: All Black / Swedru
+club 1: Debibi United / Obuasi
+club feeder: Legon Cities / Accra
+club feeder: Accra Lions / Accra
+club feeder: Nations FC / Kumasi
+club feeder: Great Olympics / Accra
+club feeder: Real Tamale United / Tamale
+club feeder: Bofoakwa Tano / Sunyani
+
+country SEN
+league 1: Ligue 1 Sénégal
+cup cup: Coupe du Sénégal
+club 1: Jaraaf / Dakar
+club 1: Teungueth FC / Rufisque
+club 1: Génération Foot / Dakar
+club 1: AS Pikine / Pikine
+club 1: Casa Sports / Ziguinchor
+club 1: US Gorée / Dakar
+club 1: Guédiawaye FC / Guédiawaye
+club 1: Diambars / Saly
+club 1: Wallydaan / Thiès
+club 1: Linguère / Saint-Louis
+club 1: Dakar Sacré-Cœur / Dakar
+club 1: Jamono Fatick / Fatick
+club 1: Oslo FA / Dakar
+club 1: SONACOS / Diourbel
+club 1: AJEL Rufisque / Rufisque
+club 1: US Ouakam / Dakar
+club feeder: HLM Dakar / Dakar
+club feeder: ASC Linguère B / Saint-Louis
+club feeder: Stade de Mbour / Mbour
+club feeder: Amitié FC / Thiès
+club feeder: CNEPS Excellence / Thiès
+club feeder: Port Autonome / Dakar
+
+country CIV
+league 1: Ligue 1 Côte d’Ivoire
+cup cup: Coupe de Côte d’Ivoire
+club 1: ASEC Mimosas / Abidjan
+club 1: Stade d’Abidjan / Abidjan
+club 1: SC Gagnoa / Gagnoa
+club 1: FC San-Pédro / San-Pédro
+club 1: Africa Sports / Abidjan
+club 1: AFAD Djékanou / Abidjan
+club 1: SOA / Yamoussoukro
+club 1: Racing Club Abidjan / Abidjan
+club 1: Lys Sassandra / Sassandra
+club 1: Mouna FC / Abidjan
+club 1: Bouaké FC / Bouaké
+club 1: ISCA / Abidjan
+club 1: Zoman FC / Abidjan
+club 1: SO Armée / Yamoussoukro
+club 1: AS Indenié Abengourou / Abengourou
+club 1: Sporting Gagnoa / Gagnoa
+club feeder: Stella Club d’Adjamé / Abidjan
+club feeder: ASC Ouragahio / Gagnoa
+club feeder: Séwé Sport / San-Pédro
+club feeder: CO Korhogo / Korhogo
+club feeder: AS Denguélé / Odienné
+club feeder: Williamsville AC / Abidjan
+
+country CMR
+league 1: Elite One
+cup cup: Coupe du Cameroun
+club 1: Coton Sport / Garoua
+club 1: Colombe Sportive / Sangmélima
+club 1: Canon Yaoundé / Yaoundé
+club 1: Union Douala / Douala
+club 1: Fovu Baham / Baham
+club 1: Les Astres / Douala
+club 1: PWD Bamenda / Bamenda
+club 1: Bamboutos / Mbouda
+club 1: Dynamo Douala / Douala
+club 1: Gazelle FA / Garoua
+club 1: Victoria United / Limbe
+club 1: Avion Academy / Douala
+club 1: Aigle Royal Menoua / Dschang
+club 1: Stade Renard / Melong
+club 1: Fortuna Mfou / Mfou
+club 1: Yong Sports Academy / Bamenda
+club 1: Panthère du Ndé / Bangangté
+club 1: Apejes Academy / Mfou
+club feeder: Tonnerre Yaoundé / Yaoundé
+club feeder: Racing Bafoussam / Bafoussam
+club feeder: Unisport Bafang / Bafang
+club feeder: Feutcheu FC / Bandjoun
+club feeder: UMS Loum / Loum
+club feeder: Renaissance Ngoumou / Ngoumou
+
+country KEN
+league 1: FKF Premier League
+cup cup: FKF Cup
+club 1: Gor Mahia / Nairobi
+club 1: Kenya Police / Nairobi
+club 1: Tusker / Nairobi
+club 1: AFC Leopards / Nairobi
+club 1: Shabana / Kisii
+club 1: KCB / Nairobi
+club 1: Bandari / Mombasa
+club 1: Kakamega Homeboyz / Kakamega
+club 1: Ulinzi Stars / Nakuru
+club 1: Posta Rangers / Nairobi
+club 1: Nairobi City Stars / Nairobi
+club 1: Bidco United / Thika
+club 1: Murang’a Seal / Murang’a
+club 1: Mara Sugar / Migori
+club 1: APS Bomet / Bomet
+club 1: Kariobangi Sharks / Nairobi
+club 1: Mathare United / Nairobi
+club 1: Sofapaka / Machakos
+club feeder: Kenya Commercial Bank B / Nairobi
+club feeder: Vihiga Bullets / Vihiga
+club feeder: Nzoia Sugar / Bungoma
+club feeder: Kisumu All Stars / Kisumu
+club feeder: Western Stima / Kakamega
+club feeder: Naivas / Nairobi
+
+country TAN
+league 1: NBC Premier League
+cup cup: CRDB Federation Cup
+club 1: Young Africans / Dar es Salaam
+club 1: Simba / Dar es Salaam
+club 1: Azam / Dar es Salaam
+club 1: Singida Black Stars / Singida
+club 1: Tabora United / Tabora
+club 1: Coastal Union / Tanga
+club 1: JKT Tanzania / Dar es Salaam
+club 1: Fountain Gate / Babati
+club 1: Mashujaa / Kigoma
+club 1: Dodoma Jiji / Dodoma
+club 1: KMC / Dar es Salaam
+club 1: Namungo / Ruangwa
+club 1: Pamba Jiji / Mwanza
+club 1: Tanzania Prisons / Mbeya
+club 1: Mtibwa Sugar / Turiani
+club 1: Mbeya City / Mbeya
+club feeder: Kagera Sugar / Bukoba
+club feeder: KenGold / Mbeya
+club feeder: Geita Gold / Geita
+club feeder: Ihefu / Mbarali
+club feeder: Biashara United / Musoma
+club feeder: Polisi Tanzania / Moshi
+
+country UGA
+league 1: Uganda Premier League
+cup cup: Uganda Cup
+club 1: Vipers / Kitende
+club 1: KCCA / Kampala
+club 1: SC Villa / Kampala
+club 1: NEC / Kampala
+club 1: URA / Kampala
+club 1: BUL / Jinja
+club 1: Express / Kampala
+club 1: Maroons / Kampala
+club 1: Kitara / Hoima
+club 1: Lugazi / Lugazi
+club 1: Police / Kampala
+club 1: Mbarara City / Mbarara
+club 1: UPDF / Kampala
+club 1: Calvary / Mbale
+club 1: Wakiso Giants / Wakiso
+club 1: Bright Stars / Kampala
+club feeder: Gaddafi / Jinja
+club feeder: Busoga United / Jinja
+club feeder: Arua Hill / Arua
+club feeder: Onduparaka / Arua
+club feeder: Kyetume / Mukono
+club feeder: Proline / Kampala
+
+country ZAM
+league 1: Zambia Super League
+cup cup: ABSA Cup
+club 1: Power Dynamos / Kitwe
+club 1: ZESCO United / Ndola
+club 1: Red Arrows / Lusaka
+club 1: Zanaco / Lusaka
+club 1: Nkana / Kitwe
+club 1: Green Eagles / Choma
+club 1: NAPSA Stars / Lusaka
+club 1: Mutondo Stars / Kitwe
+club 1: Kabwe Warriors / Kabwe
+club 1: Forest Rangers / Ndola
+club 1: Green Buffaloes / Lusaka
+club 1: Nkwazi / Lusaka
+club 1: Lumwana Radiants / Lumwana
+club 1: MUZA / Mazabuka
+club 1: Mufulira Wanderers / Mufulira
+club 1: Prison Leopards / Kabwe
+club 1: Kansanshi Dynamos / Solwezi
+club 1: Indeni / Ndola
+club feeder: Konkola Blades / Chililabombwe
+club feeder: Kafue Celtic / Kafue
+club feeder: City of Lusaka / Lusaka
+club feeder: Nchanga Rangers / Chingola
+club feeder: Roan United / Luanshya
+club feeder: Lusaka Dynamos / Lusaka
+
+country COD
+league 1: Linafoot Ligue 1
+cup cup: Coupe du Congo
+club 1: TP Mazembe / Lubumbashi
+club 1: AS V.Club / Kinshasa
+club 1: FC Saint-Éloi Lupopo / Lubumbashi
+club 1: DC Motema Pembe / Kinshasa
+club 1: AS Maniema Union / Kindu
+club 1: Sanga Balende / Mbuji-Mayi
+club 1: FC Les Aigles du Congo / Kinshasa
+club 1: JS Groupe Bazano / Lubumbashi
+club 1: CS Don Bosco / Lubumbashi
+club 1: OC Renaissance du Congo / Kinshasa
+club 1: AS Simba / Kolwezi
+club 1: US Tshinkunku / Kananga
+club 1: AS Dauphin Noir / Goma
+club 1: FC Tanganyika / Kalemie
+club 1: Céleste FC / Kinshasa
+club 1: Étoile du Kivu / Bukavu
+club feeder: AS Nyuki / Butembo
+club feeder: FC Blessing / Kolwezi
+club feeder: Lubumbashi Sport / Lubumbashi
+club feeder: AC Rangers / Kinshasa
+club feeder: Daring Club Motema Pembe B / Kinshasa
+club feeder: Molunge / Mbandaka
+
+country ANG
+league 1: Girabola
+cup cup: Taça de Angola
+club 1: Petro de Luanda / Luanda
+club 1: Primeiro de Agosto / Luanda
+club 1: Sagrada Esperança / Dundo
+club 1: Wiliete / Benguela
+club 1: Kabuscorp / Luanda
+club 1: Interclube / Luanda
+club 1: Desportivo da Huíla / Lubango
+club 1: Académica do Lobito / Lobito
+club 1: São Salvador / Mbanza Kongo
+club 1: Bravos do Maquis / Luena
+club 1: Santa Rita de Cássia / Uíge
+club 1: Progresso do Sambizanga / Luanda
+club 1: Recreativo do Libolo / Calulo
+club 1: Luanda City / Luanda
+club 1: Isaac de Benguela / Benguela
+club 1: Petro do Huambo / Huambo
+club feeder: Recreativo da Caála / Caála
+club feeder: ASA / Luanda
+club feeder: Sporting de Cabinda / Cabinda
+club feeder: Desportivo da Lunda Sul / Saurimo
+club feeder: Primeiro de Maio / Benguela
+club feeder: Benfica de Luanda / Luanda
+
+country ETH
+league 1: Ethiopian Premier League
+cup cup: Ethiopian Cup
+club 1: St George / Addis Ababa
+club 1: Ethiopian Coffee / Addis Ababa
+club 1: Fasil Kenema / Gondar
+club 1: Bahir Dar Kenema / Bahir Dar
+club 1: Mekelle 70 Enderta / Mekelle
+club 1: Hawassa City / Hawassa
+club 1: Wolaitta Dicha / Sodo
+club 1: Sidama Coffee / Hawassa
+club 1: Adama City / Adama
+club 1: Dire Dawa City / Dire Dawa
+club 1: Ethiopia Medhin / Addis Ababa
+club 1: Hadiya Hossana / Hossana
+club 1: Arba Minch City / Arba Minch
+club 1: Wolkite City / Wolkite
+club 1: Shashemene City / Shashemene
+club 1: Ethio Electric / Addis Ababa
+club 1: Mechal / Addis Ababa
+club 1: Mekelakeya / Bishoftu
+club feeder: Jimma Aba Jifar / Jimma
+club feeder: Dessie City / Dessie
+club feeder: Welwalo Adigrat University / Adigrat
+club feeder: Kidus Giorgis B / Addis Ababa
+club feeder: Bench Maji Coffee / Mizan
+club feeder: Legetafo Legedadi / Legetafo
+
+country ZIM
+league 1: Zimbabwe Premier Soccer League
+cup cup: Chibuku Super Cup
+club 1: Simba Bhora / Shamva
+club 1: CAPS United / Harare
+club 1: Dynamos / Harare
+club 1: Highlanders / Bulawayo
+club 1: FC Platinum / Zvishavane
+club 1: Ngezi Platinum Stars / Kadoma
+club 1: Manica Diamonds / Mutare
+club 1: Chicken Inn / Bulawayo
+club 1: Herentals / Harare
+club 1: MWOS / Harare
+club 1: Yadah / Harare
+club 1: ZPC Kariba / Kariba
+club 1: TelOne / Gweru
+club 1: Triangle United / Triangle
+club 1: GreenFuel / Chisumbanje
+club 1: Bikita Minerals / Bikita
+club 1: Scottland / Harare
+club 1: Kwekwe United / Kwekwe
+club feeder: Bulawayo Chiefs / Bulawayo
+club feeder: Black Rhinos / Harare
+club feeder: Hwange / Hwange
+club feeder: Sheasham / Gweru
+club feeder: Cranborne Bullets / Harare
+club feeder: Chegutu Pirates / Chegutu
+
+country IND
+league 1: Indian Super League
+cup cup: Super Cup
+club 1: Mohun Bagan SG / Kolkata
+club 1: FC Goa / Margao
+club 1: Bengaluru FC / Bengaluru
+club 1: NorthEast United / Guwahati
+club 1: Jamshedpur FC / Jamshedpur
+club 1: Mumbai City / Mumbai
+club 1: Punjab FC / Mohali
+club 1: East Bengal / Kolkata
+club 1: Kerala Blasters / Kochi
+club 1: Odisha FC / Bhubaneswar
+club 1: Chennaiyin / Chennai
+club 1: Sporting Club Delhi / New Delhi
+club 1: Mohammedan SC / Kolkata
+club 1: Inter Kashi / Varanasi
+club feeder: Real Kashmir / Srinagar
+club feeder: Gokulam Kerala / Kozhikode
+club feeder: Churchill Brothers / Margao
+club feeder: Shillong Lajong / Shillong
+club feeder: Aizawl FC / Aizawl
+club feeder: Rajasthan United / Jaipur
+
+country IDN
+league 1: Super League (Indonesia)
+cup cup: Piala Indonesia
+club 1: Persib / Bandung
+club 1: Dewa United / Tangerang
+club 1: Malut United / Ternate
+club 1: Persebaya / Surabaya
+club 1: Borneo FC / Samarinda
+club 1: Persija / Jakarta
+club 1: PSM Makassar / Makassar
+club 1: Persita / Tangerang
+club 1: Bali United / Gianyar
+club 1: Arema / Malang
+club 1: Persik / Kediri
+club 1: PSIM Yogyakarta / Yogyakarta
+club 1: Bhayangkara / Lampung
+club 1: Persis Solo / Solo
+club 1: Madura United / Bangkalan
+club 1: Semen Padang / Padang
+club 1: PSBS Biak / Biak
+club 1: Persijap / Jepara
+club feeder: PSS Sleman / Sleman
+club feeder: Barito Putera / Banjarmasin
+club feeder: PSIS Semarang / Semarang
+club feeder: Sriwijaya / Palembang
+club feeder: PSMS Medan / Medan
+club feeder: Persipura / Jayapura
+
+country MAS
+league 1: Malaysia Super League
+cup cup: Malaysia Cup
+club 1: Johor Darul Ta’zim / Johor Bahru
+club 1: Selangor / Shah Alam
+club 1: Sabah / Kota Kinabalu
+club 1: Terengganu / Kuala Terengganu
+club 1: Kuching City / Kuching
+club 1: Negeri Sembilan / Seremban
+club 1: Kuala Lumpur City / Kuala Lumpur
+club 1: Penang / George Town
+club 1: PDRM / Kuala Lumpur
+club 1: Immigration / Kuala Lumpur
+club 1: Melaka / Melaka
+club 1: DPMM / Bandar Seri Begawan
+club 1: Kelantan Red Warrior / Kota Bharu
+
+country VIE
+league 1: V.League 1
+cup cup: Vietnamese National Cup
+club 1: Nam Định / Nam Định
+club 1: Hà Nội FC / Hanoi
+club 1: Thể Công-Viettel / Hanoi
+club 1: Công An Hà Nội / Hanoi
+club 1: Ninh Bình / Ninh Bình
+club 1: Hải Phòng / Hải Phòng
+club 1: Thanh Hóa / Thanh Hóa
+club 1: Becamex Hồ Chí Minh City / Thủ Dầu Một
+club 1: Công An Hồ Chí Minh City / Ho Chi Minh City
+club 1: Hà Tĩnh / Hà Tĩnh
+club 1: Hoàng Anh Gia Lai / Pleiku
+club 1: SHB Đà Nẵng / Đà Nẵng
+club 1: Sông Lam Nghệ An / Vinh
+club 1: PVF-CAND / Hưng Yên
+club feeder: Quy Nhơn Bình Định / Quy Nhơn
+club feeder: Bà Rịa-Vũng Tàu / Bà Rịa
+club feeder: Long An / Long An
+club feeder: Huế / Huế
+club feeder: Đồng Nai / Biên Hòa
+club feeder: Phù Đổng Ninh Bình / Hanoi
+
+country UZB
+league 1: Uzbekistan Super League
+cup cup: Uzbekistan Cup
+club 1: Neftchi Fergana / Fergana
+club 1: Pakhtakor / Tashkent
+club 1: Nasaf / Qarshi
+club 1: Navbahor / Namangan
+club 1: Andijon / Andijan
+club 1: AGMK / Olmaliq
+club 1: Bunyodkor / Tashkent
+club 1: Surkhon / Termez
+club 1: Sogdiana / Jizzakh
+club 1: Kokand 1912 / Kokand
+club 1: Dinamo Samarqand / Samarkand
+club 1: Qizilqum / Zarafshan
+club 1: Buxoro / Bukhara
+club 1: Olympic Tashkent / Tashkent
+club 1: Shortan / Guzar
+club 1: Xorazm / Urgench
+club feeder: Lokomotiv Tashkent / Tashkent
+club feeder: Mash’al / Muborak
+club feeder: Turon / Yaypan
+club feeder: Metallurg Bekabad / Bekabad
+club feeder: Aral Nukus / Nukus
+club feeder: Navoiy / Navoiy
+
+country JOR
+league 1: Jordanian Pro League
+cup cup: Jordan FA Cup
+club 1: Al-Hussein / Irbid
+club 1: Al-Faisaly / Amman
+club 1: Al-Wehdat / Amman
+club 1: Al-Ramtha / Ramtha
+club 1: Shabab Al-Ordon / Amman
+club 1: Al-Salt / Salt
+club 1: Sahab / Sahab
+club 1: Al-Ahli / Amman
+club 1: Moghayer Al-Sarhan / Mafraq
+club 1: Al-Jalil / Irbid
+club 1: Ma’an / Ma’an
+club 1: Al-Baqa’a / Baqa’a
+club feeder: Shabab Al-Aqaba / Aqaba
+club feeder: Al-Jazeera / Amman
+club feeder: Kfarsoum / Kfarsoum
+club feeder: Al-Sareeh / Irbid
+club feeder: Al-Arabi / Irbid
+club feeder: Doqarah / Irbid
+
+country IRQ
+league 1: Iraq Stars League
+cup cup: Iraq FA Cup
+club 1: Al-Shorta / Baghdad
+club 1: Al-Zawraa / Baghdad
+club 1: Al-Quwa Al-Jawiya / Baghdad
+club 1: Al-Talaba / Baghdad
+club 1: Erbil / Erbil
+club 1: Duhok / Duhok
+club 1: Zakho / Zakho
+club 1: Newroz / Sulaymaniyah
+club 1: Al-Karkh / Baghdad
+club 1: Al-Najaf / Najaf
+club 1: Al-Naft / Baghdad
+club 1: Al-Kahrabaa / Baghdad
+club 1: Karbala / Karbala
+club 1: Diyala / Baqubah
+club 1: Al-Mina’a / Basra
+club 1: Naft Maysan / Amarah
+club 1: Al-Qasim / Hillah
+club 1: Al-Karma / Ramadi
+club 1: Al-Hudood / Baghdad
+club 1: Naft Al-Basra / Basra
+club feeder: Amanat Baghdad / Baghdad
+club feeder: Al-Sinaa / Baghdad
+club feeder: Naft Al-Wasat / Najaf
+club feeder: Al-Diwaniya / Diwaniyah
+club feeder: Al-Samawa / Samawah
+club feeder: Kirkuk / Kirkuk
+
+country KUW
+league 1: Kuwaiti Premier League
+cup cup: Kuwait Emir Cup
+club 1: Kuwait SC / Kuwait City
+club 1: Al-Arabi / Kuwait City
+club 1: Qadsia / Hawalli
+club 1: Kazma / Kuwait City
+club 1: Al-Salmiya / Salmiya
+club 1: Al-Fahaheel / Fahaheel
+club 1: Al-Nasr / Farwaniya
+club 1: Al-Tadamon / Farwaniya
+club 1: Khaitan / Khaitan
+club 1: Al-Jahra / Jahra
+club feeder: Al-Sahel / Abu Halifa
+club feeder: Al-Shabab / Ahmadi
+club feeder: Burgan / Kuwait City
+club feeder: Al-Yarmouk / Mishref
+club feeder: Sulaibikhat / Sulaibikhat
+club feeder: Al-Jazeera / Kuwait City
+
+country BHR
+league 1: Bahraini Premier League
+cup cup: Bahraini King’s Cup
+club 1: Al-Khaldiya / Manama
+club 1: Al-Muharraq / Muharraq
+club 1: Riffa / Riffa
+club 1: East Riffa / Riffa
+club 1: Al-Ahli / Manama
+club 1: Al-Hidd / Hidd
+club 1: Manama / Manama
+club 1: Sitra / Sitra
+club 1: Al-Shabab / Manama
+club 1: Al-Najma / Manama
+club feeder: Busaiteen / Busaiteen
+club feeder: Malkiya / Malkiya
+club feeder: Bahrain SC / Muharraq
+club feeder: Isa Town / Isa Town
+club feeder: Al-Tadamun Buri / Buri
+club feeder: Qalali / Qalali
+
+country OMA
+league 1: Oman Professional League
+cup cup: Sultan Qaboos Cup
+club 1: Al-Seeb / Seeb
+club 1: Al-Nahda / Al Buraimi
+club 1: Dhofar / Salalah
+club 1: Al-Shabab / Seeb
+club 1: Al-Rustaq / Rustaq
+club 1: Oman Club / Muscat
+club 1: Al-Nasr / Salalah
+club 1: Sur / Sur
+club 1: Saham / Saham
+club 1: Bahla / Bahla
+club 1: Ibri / Ibri
+club 1: Al-Khaburah / Khaburah
+club feeder: Fanja / Fanja
+club feeder: Sohar / Sohar
+club feeder: Al-Suwaiq / Suwaiq
+club feeder: Muscat Club / Muscat
+club feeder: Al-Orouba / Sur
+club feeder: Nizwa / Nizwa
+
+country SGP
+league 1: Singapore Premier League
+cup cup: Singapore Cup
+club 1: Lion City Sailors / Bishan
+club 1: BG Tampines Rovers / Tampines
+club 1: Geylang International / Bedok
+club 1: Balestier Khalsa / Toa Payoh
+club 1: Albirex Niigata (S) / Jurong East
+club 1: Hougang United / Hougang
+club 1: Tanjong Pagar United / Queenstown
+club 1: Young Lions / Kallang
+
+country HKG
+league 1: Hong Kong Premier League
+cup cup: Hong Kong FA Cup
+club 1: Kitchee / Kowloon
+club 1: Eastern / Wan Chai
+club 1: Lee Man / Tseung Kwan O
+club 1: Tai Po / Tai Po
+club 1: Southern / Aberdeen
+club 1: Kowloon City / Kowloon
+club 1: North District / Sheung Shui
+club 1: Rangers / Mong Kok
+
+country SMR
+league 1: Campionato Sammarinese
+cup cup: Coppa Titano
+club 1: Tre Penne / Serravalle
+club 1: La Fiorita / Montegiardino
+club 1: Virtus / Acquaviva
+club 1: Tre Fiori / Fiorentino
+club 1: Folgore / Serravalle
+club 1: Cosmos / Serravalle
+club 1: Murata / San Marino
+club 1: Libertas / Borgo Maggiore
+club 1: Domagnano / Domagnano
+club 1: Faetano / Faetano
+club 1: Fiorentino / Fiorentino
+club 1: Juvenes/Dogana / Serravalle
+club 1: Cailungo / Borgo Maggiore
+club 1: San Giovanni / Borgo Maggiore
+club 1: Pennarossa / Chiesanuova
+
+country GIB
+league 1: Gibraltar Football League
+cup cup: Rock Cup
+club 1: Lincoln Red Imps / Gibraltar
+club 1: St Joseph’s / Gibraltar
+club 1: Europa / Gibraltar
+club 1: Bruno’s Magpies / Gibraltar
+club 1: Lions Gibraltar / Gibraltar
+club 1: Glacis United / Gibraltar
+club 1: Manchester 62 / Gibraltar
+club 1: Mons Calpe / Gibraltar
+club 1: College 1975 / Gibraltar
+club 1: Lynx / Gibraltar
+
+country TRI
+league 1: TT Premier League
+cup cup: Trinidad and Tobago FA Trophy
+club 1: Defence Force / Port of Spain
+club 1: AC Port of Spain / Port of Spain
+club 1: Police FC / Port of Spain
+club 1: Club Sando / San Fernando
+club 1: San Juan Jabloteh / San Juan
+club 1: La Horquetta Rangers / La Horquetta
+club 1: Point Fortin Civic / Point Fortin
+club 1: Prisons FC / Arima
+club 1: Caledonia AIA / Morvant
+club 1: 1976 FC Phoenix / Scarborough
+
+country NCA
+league 1: Liga Primera de Nicaragua
+cup cup: Copa de Nicaragua
+club 1: Real Estelí / Estelí
+club 1: Diriangén / Diriamba
+club 1: Managua FC / Managua
+club 1: Walter Ferretti / Managua
+club 1: CD Junior / Managua
+club 1: Matagalpa / Matagalpa
+club 1: ART Jalapa / Jalapa
+club 1: Juventus Managua / Managua
+club 1: UNAN Managua / Managua
+club 1: Sport Sébaco / Sébaco
+club feeder: Chinandega FC / Chinandega
+club feeder: Ocotal / Ocotal
+club feeder: Deportivo Masaya / Masaya
+club feeder: Real Madriz / Somoto
+club feeder: Las Sabanas / Las Sabanas
+club feeder: HYH Export Sébaco / Sébaco
