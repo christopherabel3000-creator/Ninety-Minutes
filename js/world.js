@@ -4,7 +4,7 @@ import { allocate, dist } from './geo.js';
 import { buildSquad } from './players.js';
 import { startSeason, tierStrengths } from './season.js';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
