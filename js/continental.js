@@ -85,7 +85,7 @@ export const isEnglish = key => key.startsWith('ENG:');
 export function isFullKey(world, key) {
   if (isEnglish(key)) return true;
   const [code, id] = parseKey(key), c = world.clubs[id];
-  return !!(world.full && world.full[code] && c && c.abroad === code);
+  return !!(c && c.abroad === code);
 }
 // A club's continental key from its id.
 export function keyOfClub(world, id) { const c = world.clubs[id]; return ckey(c && c.abroad ? c.abroad : 'ENG', id); }
@@ -94,7 +94,7 @@ export function keyOfClub(world, id) { const c = world.clubs[id]; return ckey(c 
 // season has finished), and its cup winner.
 export function finishOrder(world, code) {
   if (code === 'ENG') {
-    const clubs = Object.values(world.clubs).filter(c => !c.guest);
+    const clubs = Object.values(world.clubs).filter(c => !c.guest && !c.abroad);
     const last = Math.max(-1, ...clubs.flatMap(c => c.hist.filter(h => h[1] === 0).map(h => h[0])));
     let order;
     if (last < 0) order = clubs.filter(c => c.tier === 0).sort((a, b) => b.str - a.str).map(c => c.id);

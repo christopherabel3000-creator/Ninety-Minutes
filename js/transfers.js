@@ -1,5 +1,6 @@
 // The transfer market: windows, contracts, bids, personal terms, loans, free agents, youth intake,
 // and computer-run clubs buying, selling and renewing.
+import { CFG } from './lite.js';
 import { rand, normal, chance, shuffle, randInt, pick } from './rng.js';
 import { COUNTRY, dayNumber, formatDate } from './world.js';
 import { makePlayer, squadKey, squadTemplate, playerName, POSITIONS, ratingAt } from './players.js';
@@ -38,7 +39,20 @@ export function squadLimit(club) { return SQUAD_LIMIT[Math.min(club.tier, SQUAD_
 export function seniorCount(world, club) { return club.squad.filter(id => world.players[id].age >= 21).length; }
 export function loansIn(world, club) { return club.squad.filter(id => world.players[id].loan).length; }
 
+// Work permits and foreign-player limits. English clubs need a work permit for players from outside Britain and
+// Ireland: here, the standard the Home Office points system asks for at each level (a simplification of the
+// real points). Spanish clubs may register at most three players from outside the European Union.
+const HOME = new Set(['ENG', 'SCO', 'WAL', 'NIR', 'IRL']);
+const PERMIT = [68, 64, 61, 58, 56];
+const EU = new Set('AUT BEL BUL CRO CYP CZE DEN EST FIN FRA GER GRE HUN IRL ITA LVA LTU LUX MLT NED POL POR ROU SVK SVN ESP SWE'.split(' '));
+export function permitNote(world, club, p) {
+  if (!club.abroad && !HOME.has(p.nat) && p.ovr < PERMIT[Math.min(club.tier, PERMIT.length - 1)]) return `he would not get a work permit to play for an English club at this level (it needs a rating of about ${PERMIT[Math.min(club.tier, PERMIT.length - 1)]})`;
+  if (club.abroad === 'ESP' && !EU.has(p.nat) && club.squad.filter(id => world.players[id] && !EU.has(world.players[id].nat)).length >= 3) return 'Spanish clubs can register only three players from outside the European Union';
+  return null;
+}
 export function canRegister(world, club, p, isLoan) {
+  const permit = permitNote(world, club, p);
+  if (permit) return { ok: false, reason: permit };
   if (p.age >= 21 && seniorCount(world, club) >= squadLimit(club)) return { ok: false, reason: `the squad already has ${squadLimit(club)} registered players aged 21 or over` };
   if (isLoan) {
     const lim = LOAN_LIMIT[Math.min(club.tier, LOAN_LIMIT.length - 1)];
@@ -119,7 +133,7 @@ function news(world, clubId, text) {
   if (clubId && clubId === world.followed) world.news.unshift({ d: world.date, text });
 }
 
-function league(world, club) { return COUNTRY.tiers[club.tier] ? COUNTRY.tiers[club.tier].name : 'the feeder leagues'; }
+function league(world, club) { if (club.abroad) return `${CFG[club.abroad].tiers[Math.min(club.lt, CFG[club.abroad].tiers.length - 1)].name} (${CFG[club.abroad].name})`; return COUNTRY.tiers[club.tier] ? COUNTRY.tiers[club.tier].name : 'the feeder leagues'; }
 
 export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   const seller = p.club ? world.clubs[p.club] : null;
@@ -342,7 +356,9 @@ function aiTry(world, club, kind) {
   const room = roomForWages(world, club);
   const pool = [];
   const all = Object.values(world.players);
-  for (let i = 0; i < 160; i++) pool.push(all[Math.floor(rand() * all.length)]);
+  // Clubs look mostly at home: clubs abroad mostly at their own country's players, English clubs mostly at England's.
+  const home = all.filter(p => { const c = p.club && world.clubs[p.club]; return c ? (c.abroad || 'ENG') === (club.abroad || 'ENG') : false; });
+  for (let i = 0; i < 160; i++) pool.push(chance(0.8) && home.length ? home[Math.floor(rand() * home.length)] : all[Math.floor(rand() * all.length)]);
   for (const id of world.free) if (chance(0.5)) pool.push(world.players[id]);
   const cands = candidates(world, club, need, pool);
   let best = null, bestScore = -1e9;
@@ -396,7 +412,8 @@ function aiFreeAgent(world, club) {
   const short = club.squad.length < COUNTRY.tiers[Math.min(club.tier, COUNTRY.tiers.length - 1)].squad;
   const room = Math.max(roomForWages(world, club), short ? marketWage({ ovr: Math.round(club.rep) - 3, age: 26 }) : 0);
   const cands = candidates(world, club, { key: need.key, q: need.q - 3 }, world.free.map(id => world.players[id]));
-  const ok = cands.filter(p => { const d = willMove(world, p, club); return d && d.wage <= room + 200; }).sort((a, b) => b.ovr - a.ovr);
+  // Clubs abroad mostly sign their own country's free agents; everyone needs the player registered (work permits).
+  const ok = cands.filter(p => (!club.abroad || p.nat === club.abroad || chance(0.1)) && canRegister(world, club, p, false).ok).filter(p => { const d = willMove(world, p, club); return d && d.wage <= room + 200; }).sort((a, b) => b.ovr - a.ovr);
   const p = ok[0];
   if (!p) return;
   const d = playerDemand(world, p, club);
@@ -445,7 +462,7 @@ export function marketWeek(world) {
   const w = windowFor(world);
   const d = new Date(world.date * 86400000);
   const month = d.getUTCMonth() + 1;
-  const clubs = shuffle(Object.values(world.clubs).filter(c => c.fin && !c.abroad));
+  const clubs = shuffle(Object.values(world.clubs).filter(c => c.fin));
   for (const club of clubs) {
     if (club.id === world.followed) continue;
     if (w && chance(w.kind === 'summer' ? 0.55 : 0.3)) aiTry(world, club, 'window');

@@ -65,7 +65,7 @@ export function cupBlankDays(y) {
 
 export function setupCups(world) {
   const y = world.season;
-  const clubs = Object.values(world.clubs);
+  const clubs = Object.values(world.clubs).filter(c => !c.abroad); // England's cups are for English clubs
   const tierIds = ts => clubs.filter(c => ts.includes(c.tier)).map(c => c.id);
   const feeder = world.feeder.slice().sort((a, b) => (world.clubs[b].rep + normal()) - (world.clubs[a].rep + normal()));
   // Top-division clubs ranked by last season's finish (or reputation in the first season); the top eight

@@ -7,7 +7,9 @@ import {
   acceptOffer, counterOffer, canRegister, estimateText, knowsExactly, startScouting, loanEndDay, STATUS, STATUS_ORDER, money,
   playerValue, marketWage, yearsLeft,
 } from './transfers.js';
-import { totalWages } from './money.js';
+import { totalWages, currencyName, toLocal, fromLocal } from './money.js';
+import { CFG } from './lite.js';
+import { scoutClub } from './abroad.js';
 
 let X = null;
 export function initTransfersUI(ctx) { X = ctx; }
@@ -17,6 +19,7 @@ const mine = () => W().clubs[W().followed];
 const weeklyM = v => `${money(v)} a week`;
 
 let search = { pos: '', age: 40, price: 0, level: '', expiring: false, results: null };
+let scoutC = ''; // the country chosen for scouting a club abroad
 let talk = null; // the current contract talk
 
 function pbtn(p) { return `<button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button>`; }
@@ -50,7 +53,7 @@ export function transfersView() {
     const what = o.type === 'loan' ? `want ${esc(playerName(p))} on loan, paying ${o.share}% of his wages` : `bid ${money(o.fee)} for ${esc(playerName(p))}`;
     return `<li>${esc(b.name)} (${esc(COUNTRY.tiers[b.tier] ? COUNTRY.tiers[b.tier].name : '')}) ${what}. Expires ${shortDate(o.expires)}.
       <button type="button" data-offer-accept="${o.id}">Accept</button> <button type="button" data-offer-reject="${o.id}">Reject</button>
-      ${o.type === 'buy' ? `<label for="ctr-${o.id}">Counter-offer in pounds</label><input id="ctr-${o.id}" type="number" min="0" step="1000" value="${Math.round(askingPrice(world, p))}"> <button type="button" data-offer-counter="${o.id}">Send counter-offer</button>` : ''}</li>`;
+      ${o.type === 'buy' ? `<label for="ctr-${o.id}">Counter-offer in ${currencyName()}</label><input id="ctr-${o.id}" type="number" min="0" step="1000" value="${toLocal(askingPrice(world, p))}"> <button type="button" data-offer-counter="${o.id}">Send counter-offer</button>` : ''}</li>`;
   }).join('')}</ul>` : '<p>No offers for your players right now.</p>';
   const scouting = world.scouting.length ? `<ul>${world.scouting.map(s => { const p = world.players[s.pid]; return p ? `<li>${pbtn(p)}: report due ${shortDate(s.done)}</li>` : ''; }).join('')}</ul>` : '<p>No scouting in progress.</p>';
   const recent = world.transfers.slice(0, 15).map(t => `<li>${shortDate(t.d)}: ${esc(t.name)}, ${esc(t.from)} to ${esc(t.to)}, ${t.loan ? 'loan' : t.fee ? money(t.fee) : 'free'}</li>`).join('');
@@ -65,16 +68,35 @@ export function transfersView() {
 }
 
 function searchForm() {
+  const world = W();
   const levels = COUNTRY.tiers.map((t, i) => `<option value="${i}" ${search.level === String(i) ? 'selected' : ''}>${esc(t.name)}</option>`).join('');
-  const prices = [[0, 'Any price'], [10000, '£10k'], [50000, '£50k'], [100000, '£100k'], [250000, '£250k'], [500000, '£500k'], [1e6, '£1 million'], [5e6, '£5 million'], [2e7, '£20 million'], [5e7, '£50 million']];
+  // Countries with clubs in full detail (whole countries, top divisions or scouted clubs).
+  const fullCodes = [...new Set(Object.values(world.clubs).filter(c => c.abroad).map(c => c.abroad))].sort((a, b) => CFG[a].name.localeCompare(CFG[b].name));
+  const abroadOpts = fullCodes.map(k => `<option value="c:${k}" ${search.level === `c:${k}` ? 'selected' : ''}>Clubs in ${esc(CFG[k].name)}</option>`).join('');
+  const prices = [[0, 'Any price'], ...[10000, 50000, 100000, 250000, 500000, 1e6, 5e6, 2e7, 5e7].map(v => [v, money(v)])];
   return `<div class="grid">
     <div><label for="s-pos">Position</label><select id="s-pos"><option value="">Any position</option>${POS_ORDER.map(r => `<option value="${r}" ${search.pos === r ? 'selected' : ''}>${POSITIONS[r].name}</option>`).join('')}</select></div>
     <div><label for="s-age">Maximum age</label><input id="s-age" type="number" min="16" max="40" value="${search.age}"></div>
     <div><label for="s-price">Maximum asking price</label><select id="s-price">${prices.map(([v, l]) => `<option value="${v}" ${search.price === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-    <div><label for="s-level">Where</label><select id="s-level"><option value="">Every club</option>${levels}<option value="free" ${search.level === 'free' ? 'selected' : ''}>Free agents only</option></select></div>
+    <div><label for="s-level">Where</label><select id="s-level"><option value="">Every club</option>${levels}<option value="abroad" ${search.level === 'abroad' ? 'selected' : ''}>Every club abroad</option>${abroadOpts}<option value="free" ${search.level === 'free' ? 'selected' : ''}>Free agents only</option></select></div>
     <div><label><input type="checkbox" id="s-exp" ${search.expiring ? 'checked' : ''}> Contract ends this summer</label></div>
     <div><button type="button" data-tr="search">Search</button></div>
-  </div>`;
+  </div>
+  ${scoutAbroadForm()}`;
+}
+
+// Clubs in countries at results level have no squads to search: scouting a club gives it one.
+function scoutAbroadForm() {
+  const world = W();
+  const codes = Object.keys(world.lite.c).filter(k => !(world.full && world.full[k])).sort((a, b) => CFG[a].name.localeCompare(CFG[b].name));
+  const code = scoutC && codes.includes(scoutC) ? scoutC : '';
+  const L = code && world.lite.c[code];
+  const clubs = L ? Object.values(L.clubs).filter(c => c.t < CFG[code].tiers.length).sort((a, b) => a.t - b.t || a.name.localeCompare(b.name)) : [];
+  return `<h4>Scout a club abroad</h4>
+  <p>Clubs in countries run at results level have no squads to look at until your scouts visit. Choose a club and its players appear in your searches.</p>
+  <label for="s-acountry">Country</label><select id="s-acountry" data-trc="acountry"><option value="">Choose a country</option>${codes.map(k => `<option value="${k}" ${k === code ? 'selected' : ''}>${esc(CFG[k].name)}</option>`).join('')}</select>
+  ${code ? `<label for="s-aclub">Club</label><select id="s-aclub">${clubs.map(c => `<option value="${c.id}">${esc(c.name)}${world.clubs[c.id] ? ' (scouted)' : ''}, ${esc(CFG[code].tiers[c.t].name)}</option>`).join('')}</select>
+  <button type="button" data-tr="scoutclub">Send the scouts</button>` : ''}`;
 }
 
 function runSearch() {
@@ -86,7 +108,9 @@ function runSearch() {
     if (p.age > search.age) continue;
     const c = clubOf(p);
     if (search.level === 'free' && c) continue;
-    if (search.level !== '' && search.level !== 'free' && (!c || String(c.tier) !== search.level)) continue;
+    if (search.level === 'abroad' && (!c || !c.abroad)) continue;
+    if (search.level.startsWith('c:') && (!c || c.abroad !== search.level.slice(2))) continue;
+    if (/^\d+$/.test(search.level) && (!c || c.abroad || String(c.tier) !== search.level)) continue;
     if (search.expiring && (!p.con || yearsLeft(world, p) !== 1)) continue;
     if (c && c.tier >= COUNTRY.tiers.length && search.level !== '') continue;
     const ask = c ? askingPrice(world, p) : 0;
@@ -105,7 +129,7 @@ function searchResults() {
   if (!search.results.length) return '<p>Nobody matches that search.</p>';
   return `<table><caption>${search.results.length} players, best first</caption>
   <thead><tr><th scope="col">Player</th><th scope="col">Club</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th><th scope="col">Asking price</th></tr></thead>
-  <tbody>${search.results.map(({ p, ask, est }) => { const c = clubOf(p); return `<tr><th scope="row">${pbtn(p)}</th><td>${c ? esc(c.name) : 'Free agent'}</td><td>${POSITIONS[p.pos].short}</td><td>${p.age}</td><td>${est}</td><td>${c ? money(ask) : 'Free'}</td></tr>`; }).join('')}</tbody></table>`;
+  <tbody>${search.results.map(({ p, ask, est }) => { const c = clubOf(p); return `<tr><th scope="row">${pbtn(p)}</th><td>${c ? esc(c.name) + (c.abroad ? `, ${esc(CFG[c.abroad].name)}` : '') : 'Free agent'}</td><td>${POSITIONS[p.pos].short}</td><td>${p.age}</td><td>${est}</td><td>${c ? money(ask) : 'Free'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
 function contractsTable(c) {
@@ -144,7 +168,7 @@ export function playerTransferBlock(p) {
     html += `<button type="button" data-tr-talk="${p.id}" data-mode="free">Offer him a contract</button>`;
   } else {
     if (w) {
-      html += `<div class="grid"><div><label for="bid-${p.id}">Fee in pounds</label><input id="bid-${p.id}" type="number" min="0" step="1000" value="${Math.round(askingPrice(world, p) * 0.85)}"></div>
+      html += `<div class="grid"><div><label for="bid-${p.id}">Fee in ${currencyName()}</label><input id="bid-${p.id}" type="number" min="0" step="1000" value="${toLocal(askingPrice(world, p) * 0.85)}"></div>
       <div><label for="sell-${p.id}">Sell-on clause</label><select id="sell-${p.id}"><option value="0">None</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option></select></div>
       <div><button type="button" data-tr-bid="${p.id}">Make an offer</button></div></div>
       <div class="grid"><div><label for="ls-${p.id}">Wages we pay on loan</label><select id="ls-${p.id}"><option value="100">100%</option><option value="75">75%</option><option value="50" selected>50%</option><option value="25">25%</option></select></div>
@@ -173,7 +197,7 @@ export function talkView() {
   ${talk.reply ? `<p>${esc(talk.reply)}</p>` : ''}
   <p>${budgetLine()}</p>
   <div class="grid">
-    <div><label for="k-wage">Weekly wage in pounds</label><input id="k-wage" type="number" min="0" step="50" value="${wage}"></div>
+    <div><label for="k-wage">Weekly wage in ${currencyName()}</label><input id="k-wage" type="number" min="0" step="50" value="${toLocal(wage)}"></div>
     <div><label for="k-years">Years</label><select id="k-years">${[1, 2, 3, 4, 5].map(y => `<option ${y === (talk.years ?? d.years) ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     <div><label for="k-status">Role</label><select id="k-status">${STATUS_ORDER.map(s => `<option value="${s}" ${s === (talk.status ?? d.status) ? 'selected' : ''}>${STATUS[s]}</option>`).join('')}</select></div>
   </div>
@@ -192,7 +216,7 @@ function renewDemand(p) {
 
 function offerContract() {
   const world = W(), me = mine(), p = world.players[talk.pid];
-  const wage = Math.max(0, +document.getElementById('k-wage').value || 0);
+  const wage = Math.max(0, Math.round(fromLocal(+document.getElementById('k-wage').value || 0)));
   const years = +document.getElementById('k-years').value;
   const status = document.getElementById('k-status').value;
   talk.wage = wage; talk.years = years; talk.status = status;
@@ -254,6 +278,15 @@ export function handleClick(b) {
     X.announce(`${search.results.length} players found.`);
     return true;
   }
+  if (d.tr === 'scoutclub') {
+    const id = +document.getElementById('s-aclub').value;
+    const c = scoutClub(world, scoutC, id);
+    search.level = `c:${scoutC}`; search.results = null;
+    X.go('transfers', null, false);
+    X.announce(c ? `Your scouts have watched ${c.name}. Their players are in your searches under clubs in ${CFG[scoutC].name}.` : 'The scouts could not get in to see that club.');
+    X.autosave();
+    return true;
+  }
   if (d.tr === 'offer-contract') { offerContract(); return true; }
   if (d.tr === 'end-talk') { const id = talk && talk.pid; talk = null; X.go(id ? 'player' : 'transfers', id); return true; }
   if (d.offerAccept) {
@@ -263,7 +296,7 @@ export function handleClick(b) {
   if (d.offerReject) { const o = world.offers.find(x => x.id === +d.offerReject); o.status = 'rejected'; X.go('transfers', null, false); X.announce('Offer rejected.'); return true; }
   if (d.offerCounter) {
     const o = world.offers.find(x => x.id === +d.offerCounter);
-    const fee = +document.getElementById(`ctr-${o.id}`).value || 0;
+    const fee = Math.round(fromLocal(+document.getElementById(`ctr-${o.id}`).value || 0));
     const r = X.withRng(() => counterOffer(world, o, fee)); X.go('transfers', null, false); X.announce(r.text); X.autosave(); return true;
   }
   if (d.trScout) {
@@ -272,7 +305,7 @@ export function handleClick(b) {
   }
   if (d.trBid) {
     const p = world.players[+d.trBid];
-    const fee = Math.max(0, +document.getElementById(`bid-${p.id}`).value || 0);
+    const fee = Math.max(0, Math.round(fromLocal(+document.getElementById(`bid-${p.id}`).value || 0)));
     const sellOn = +document.getElementById(`sell-${p.id}`).value;
     if (fee > me.fin.tBudget) { X.announce(`That is more than your transfer budget of ${money(me.fin.tBudget)}.`); return true; }
     const reg = canRegister(world, me, p, false);
@@ -313,6 +346,7 @@ export function handleClick(b) {
 export function handleChange(el) {
   const world = W(), d = el.dataset;
   if (!world || !world.followed) return false;
+  if (d.trc === 'acountry') { scoutC = el.value; X.go('transfers', null, false); const e = document.getElementById(scoutC ? 's-aclub' : 's-acountry'); if (e) e.focus(); return true; }
   if (d.tlist) { const p = world.players[+d.tlist]; p.listed = el.checked; X.announce(el.checked ? `${p.l} is on the transfer list.` : `${p.l} is off the transfer list.`); return true; }
   if (d.llist) { const p = world.players[+d.llist]; p.loanListed = el.checked; X.announce(el.checked ? `${p.l} is available for loan.` : `${p.l} is no longer available for loan.`); return true; }
   return false;

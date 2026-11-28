@@ -17,6 +17,7 @@ import { makeAIManager, salaryFor, levelRep, leaveJob, abroadHooks, badgeOk } fr
 import { playFast } from './match.js';
 import { afterMatch } from './squad.js';
 import { tieLeg } from './ko.js';
+import { confOf, confCountries } from './continental.js';
 import { rand, normal, pick, chance } from './rng.js';
 
 const D = 0, H = 1, A = 2, HG = 3;
@@ -101,6 +102,70 @@ export function demoteCountry(world, code) {
   for (const c of Object.values(world.clubs)) if (c.mgr && c.mgr.from && !world.clubs[c.mgr.from]) delete c.mgr.from;
 }
 
+// ---------- Single clubs in full detail ----------
+// Outside the countries run in full detail, single clubs can have full squads too: every top-division club of
+// our confederation while we manage a top-division club (for continental football), and clubs we scout for
+// transfers. They keep their results-level league (matches played from their squads' strength).
+export function promoteClub(world, code, lid, reason) {
+  const L = world.lite.c[code], lc = L && L.clubs[lid];
+  if (!lc || lc.t >= CFG[code].tiers.length) return null;
+  world.partial = world.partial || {};
+  const had = world.clubs[lid];
+  const c = had || makeFullClub(world, code, lc);
+  if (!had) { c.partial = true; syncOne(world, c, lc); }
+  if (c.partial) world.partial[lid] = { code, reason: world.partial[lid] && world.partial[lid].reason === 'scout' && reason === 'top' ? 'scout' : reason, since: world.date };
+  return c;
+}
+export function demoteClub(world, lid) {
+  const c = world.clubs[lid];
+  if (c && c.partial && c.id !== world.followed) {
+    for (const p of Object.values(world.players)) if (p.loan && p.loan.from === c.id) delete p.loan; // loans out become permanent
+    for (const id of [...c.squad, ...(c.academy || [])]) { const p = world.players[id]; if (p && p.club === c.id) delete world.players[id]; }
+    if (c.mgr && c.mgr.ai) world.aiMgrs.push(c.mgr);
+    delete world.clubs[lid];
+    world.vacancies = (world.vacancies || []).filter(v => world.clubs[v.club]);
+    world.offers = (world.offers || []).filter(o => world.clubs[o.from] || !o.from);
+    world.scouting = (world.scouting || []).filter(x => world.players[x.pid]);
+  }
+  if (world.partial) delete world.partial[lid];
+}
+function syncOne(world, c, lc) { c.str = clubStrength(world, c); lc.str = c.str; lc.name = c.name; }
+// Our confederation's top-division clubs in full detail while we manage a top-division club.
+export function continentalDetail(world) {
+  const c = world.followed && world.clubs[world.followed];
+  const code = c ? (c.abroad || 'ENG') : null;
+  const top = c && (c.abroad ? c.lt === 0 : c.tier === 0);
+  const conf = top ? confOf(code) : null;
+  if (world.topConf !== conf) {
+    // Drop the previous confederation's clubs (scouted clubs stay).
+    for (const [lid, x] of Object.entries(world.partial || {})) if (x.reason === 'top') demoteClub(world, +lid);
+    world.topConf = conf;
+  }
+  if (!conf) return;
+  for (const k of confCountries(conf)) {
+    if (k === 'ENG' || !world.lite.c[k] || (world.full && world.full[k])) continue;
+    for (const lc of Object.values(world.lite.c[k].clubs)) if (lc.t === 0 && !world.clubs[lc.id]) promoteClub(world, k, lc.id, 'top');
+  }
+}
+// Scouted clubs: at most 20, the oldest dropped first.
+export function scoutClub(world, code, lid) {
+  const c = promoteClub(world, code, lid, 'scout');
+  const sc = Object.entries(world.partial || {}).filter(([, x]) => x.reason === 'scout').sort((a, b) => a[1].since - b[1].since);
+  while (sc.length > 20) demoteClub(world, +sc.shift()[0]);
+  return c;
+}
+// Weekly: strengths follow squads; clubs that left the top division (or joined it) change detail.
+export function partialWeek(world) {
+  continentalDetail(world);
+  for (const [lid, x] of Object.entries(world.partial || {})) {
+    const c = world.clubs[lid], L = world.lite.c[x.code], lc = L && L.clubs[lid];
+    if (!c || !lc) { delete world.partial[lid]; continue; }
+    if (lc.t !== c.lt) { c.lt = lc.t; c.tier = econTier(x.code, Math.min(lc.t, CFG[x.code].tiers.length - 1)); }
+    if (x.reason === 'top' && lc.t !== 0) { demoteClub(world, +lid); continue; }
+    syncOne(world, c, lc);
+  }
+}
+
 // ---------- Jobs abroad ----------
 // The language a country's board and players expect (English-speaking countries need none).
 const LANG_NAME = { ES: 'Spanish', PT: 'Portuguese', FR: 'French', IT: 'Italian', DE: 'German', NL: 'Dutch', AR: 'Arabic', JA: 'Japanese', TR: 'Turkish', SL: 'Polish', NO: 'Swedish', RU: 'Russian', KO: 'Korean', ZH: 'Mandarin' };
@@ -158,6 +223,7 @@ function tookJob(world, club) {
   world.mgrCountries = [code, ...(world.mgrCountries || []).filter(c => c !== code)];
   const keep = new Set(world.mgrCountries.slice(0, 2));
   for (const c of Object.keys(world.full || {})) if (!keep.has(c)) demoteCountry(world, c);
+  continentalDetail(world);
 }
 // The jobs offered to a new manager in a country: the less glamorous clubs of its lowest modelled level.
 export function abroadOffers(world, code) {

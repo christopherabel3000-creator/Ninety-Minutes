@@ -10,7 +10,7 @@ import { dist } from './geo.js';
 import { playFast } from './match.js';
 import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
 import { liteAdvance, liteStep, liteTable } from './lite.js';
-import { attach as attachAbroad, nextLiteUserDay, liteMatchDay, abroadWeek } from './abroad.js';
+import { attach as attachAbroad, nextLiteUserDay, liteMatchDay, abroadWeek, partialWeek } from './abroad.js';
 import { contAdvance, playContDay, nextContDay, nextClubContDay, englishContDates, dropGuests } from './continental.js';
 import { clearContClashes } from './cups.js';
 import { intlAdvance, intlBlankDays } from './national.js';
@@ -347,6 +347,7 @@ export function prepareDay(world, day) {
     weekTick(world); academyWeek(world, trainWeek); clubFinanceWeek(world); marketWeek(world); scoutingWeek(world);
     if (world.phase === 'season') managerWeek(world, positionsMap(world)); else managerWeek(world, {});
     if (world.mgr) abroadWeek(world);
+    partialWeek(world);
     world.nextWeek += 7;
   }
   world.date = day;
@@ -558,6 +559,7 @@ export function tierStrengths(world) {
   const n = COUNTRY.tiers.length + 1, sum = Array(n).fill(0), cnt = Array(n).fill(0);
   for (const c of Object.values(world.clubs)) {
     c.str = clubStrength(world, c);
+    if (c.abroad) continue; // England's levels only
     const t = Math.min(c.tier, n - 1);
     sum[t] += c.str; cnt[t]++;
   }

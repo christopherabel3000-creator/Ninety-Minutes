@@ -15,6 +15,7 @@ import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
 import { compName, contFixtures } from './continental.js';
 import { initIntlUI, continentalView, internationalView, intlChange, intlReviewHtml, intlClick } from './intlui.js';
+import { setCurrency } from './money.js';
 import { promoteCountry, demoteCountry, abroadOffers, abroadPosition, liteUserMatch, nextLiteUserDay } from './abroad.js';
 import { CFG, liteName } from './lite.js';
 import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview, namesView, namesClick, namesChange, clubRenameField } from './worldui.js';
@@ -107,6 +108,8 @@ function go(v, arg = null, focus = true) {
 }
 
 function render() {
+  // Money in our club's country's currency.
+  setCurrency(world && world.followed && world.clubs[world.followed] ? (world.clubs[world.followed].abroad || 'ENG') : 'ENG');
   renderNav();
   const fn = VIEWS[view] || VIEWS.home;
   $main.innerHTML = fn(viewArg);
