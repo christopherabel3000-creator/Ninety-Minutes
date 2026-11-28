@@ -2,9 +2,10 @@ import { seedRng, rngState, rand, normal, shuffle, pick } from './rng.js';
 import { ENGLAND, TOWNS, BLOCKED_NAMES } from './data/england.js';
 import { allocate, dist } from './geo.js';
 import { buildSquad } from './players.js';
+import { randomFormation } from './tactics.js';
 import { startSeason, tierStrengths } from './season.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const COUNTRY = ENGLAND;
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
@@ -60,7 +61,7 @@ export function createWorld(seed) {
       const club = {
         id, name, town: town.name,
         lat: town.lat + normal() * 0.02, lon: town.lon + normal() * 0.03,
-        size, rep: 0, tier: -1, slot: -1, squad: [], hist: [], str: 0,
+        size, rep: 0, tier: -1, slot: -1, squad: [], hist: [], str: 0, formation: randomFormation(),
       };
       world.clubs[id] = club;
       list.push(club);

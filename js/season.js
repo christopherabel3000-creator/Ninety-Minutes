@@ -1,7 +1,8 @@
-import { rand, normal, poisson, shuffle, randInt, chance } from './rng.js';
+import { rand, normal, shuffle, randInt, chance } from './rng.js';
 import { COUNTRY, divKey, dayNumber, placeTier, divisionName, seasonLabel, tierClubCount } from './world.js';
-import { clubStrength, developPlayer, retires, makePlayer, squadTemplate, POSITIONS } from './players.js';
+import { clubStrength, developPlayer, retires, makePlayer, squadTemplate, squadKey } from './players.js';
 import { dist } from './geo.js';
+import { playFast } from './match.js';
 
 // Fixture row: [day, home, away, homeGoals, awayGoals]; goals are -1 until played.
 const D = 0, H = 1, A = 2, HG = 3, AG = 4;
@@ -86,35 +87,6 @@ export function startSeason(world) {
 }
 
 // ---------- Match simulation ----------
-
-const HOME_ADV = 0.28;
-export function simMatch(hStr, aStr, neutral = false, scale = 1) {
-  const diff = (hStr - aStr) * 0.055;
-  const adv = neutral ? 0 : HOME_ADV;
-  const lh = scale * Math.exp(0.22 + diff / 2 + adv / 2 + normal() * 0.12);
-  const la = scale * Math.exp(0.22 - diff / 2 - adv / 2 + normal() * 0.12);
-  return [poisson(lh), poisson(la)];
-}
-
-// Extra time is 30 minutes: about a third of a match's goals.
-function extraTime(hStr, aStr, neutral) { return simMatch(hStr, aStr, neutral, 0.33); }
-
-function penalties() {
-  let h = 0, a = 0;
-  for (let i = 0; i < 5; i++) {
-    if (chance(0.76)) h++;
-    if (h > a + (5 - i)) break;
-    if (chance(0.76)) a++;
-    if (a > h + (4 - i)) break;
-  }
-  while (h === a) { const sh = chance(0.76), sa = chance(0.76); h += sh; a += sa; if (h !== a) break; }
-  return [h, a];
-}
-
-function strengthOf(world, id) {
-  const c = world.clubs[id];
-  return c.str + normal() * 1.5; // match-day form
-}
 
 function record(div, h, a, hg, ag) {
   const sh = div.st[h], sa = div.st[a];
@@ -204,35 +176,30 @@ function setupPlayoff(world, div) {
   div.po = po;
 }
 
-function playTie(world, div, po, t, leg) {
+// The knockout context for the next match of a tie, from the home side's point of view.
+export function tieMatch(po, t, leg) {
   const neutral = po.type === 'efl' && po.round === po.names.length - 1;
-  if (t.legs === 2) {
-    if (leg === 0) {
-      // Lower-placed club at home first.
-      const [g1, g2] = simMatch(strengthOf(world, t.a), strengthOf(world, t.h));
-      t.l1 = [g2, g1]; // stored as [higher seed goals, lower seed goals]
-      return;
-    }
-    const [g1, g2] = simMatch(strengthOf(world, t.h), strengthOf(world, t.a));
-    t.l2 = [g1, g2];
-    let hAgg = t.l1[0] + g1, aAgg = t.l1[1] + g2;
-    t.agg = [hAgg, aAgg];
-    finishTie(world, t, hAgg, aAgg, false);
-    return;
-  }
-  const [g1, g2] = simMatch(strengthOf(world, t.h), strengthOf(world, t.a), neutral);
-  t.l2 = [g1, g2];
-  finishTie(world, t, g1, g2, neutral);
+  if (t.legs === 2 && leg === 0) return { h: t.a, a: t.h, neutral: false, knockout: null };
+  if (t.legs === 2) return { h: t.h, a: t.a, neutral: false, knockout: { agg: [t.l1[0], t.l1[1]] } };
+  return { h: t.h, a: t.a, neutral, knockout: { agg: [0, 0] } };
 }
 
-function finishTie(world, t, hg, ag, neutral) {
-  if (hg !== ag) { t.winner = hg > ag ? t.h : t.a; return; }
-  const [eh, ea] = extraTime(strengthOf(world, t.h), strengthOf(world, t.a), neutral);
-  t.et = [eh, ea];
-  if (eh !== ea) { t.winner = eh > ea ? t.h : t.a; return; }
-  const [ph, pa] = penalties();
-  t.pens = [ph, pa];
-  t.winner = ph > pa ? t.h : t.a;
+function playTie(world, div, po, t, leg, override) {
+  const tm = tieMatch(po, t, leg);
+  const ov = override && override.h === tm.h && override.a === tm.a ? override.result : null;
+  const r = ov || playFast(world, tm.h, tm.a, { tier: COUNTRY.tiers[div.t], neutral: tm.neutral, knockout: tm.knockout });
+  if (t.legs === 2 && leg === 0) {
+    t.l1 = [r.ag, r.hg]; // stored as [higher seed goals, lower seed goals]
+    return;
+  }
+  t.l2 = [r.hg, r.ag];
+  if (t.legs === 2) t.agg = [t.l1[0] + r.hg, t.l1[1] + r.ag];
+  if (r.et) t.et = r.et;
+  if (r.pens) t.pens = r.pens;
+  const tot = t.legs === 2 ? t.agg : t.l2;
+  const etx = r.et || [0, 0];
+  if (r.pens) t.winner = r.pens[0] > r.pens[1] ? t.h : t.a;
+  else t.winner = tot[0] + etx[0] >= tot[1] + etx[1] ? t.h : t.a;
 }
 
 export function tieText(world, t) {
@@ -250,13 +217,13 @@ export function tieText(world, t) {
   return s + '.';
 }
 
-function playPlayoffDay(world, div, day) {
+function playPlayoffDay(world, div, day, override) {
   const po = div.po;
   const dates = po.dates[po.round];
   const leg = po.leg || 0;
   if (dates[leg] !== day) return null;
   const ties = po.rounds[po.round];
-  for (const t of ties) playTie(world, div, po, t, leg);
+  for (const t of ties) playTie(world, div, po, t, leg, override);
   const info = { div: div.key, round: po.names[po.round], leg, legs: dates.length, ties, final: po.round === po.names.length - 1 };
   po.leg = leg + 1;
   if (po.leg < dates.length) return info;
@@ -299,7 +266,7 @@ export function nextEventDay(world) {
 }
 
 // Play everything on the next day that has an event. Returns a report.
-export function advanceDay(world) {
+export function advanceDay(world, override = null) {
   const day = nextEventDay(world);
   world.date = day;
   const report = { day, results: [], playoffs: [], seasonEnded: false, seasonStarted: false };
@@ -312,7 +279,9 @@ export function advanceDay(world) {
     let played = false;
     for (const f of div.fx) {
       if (f[D] !== day || f[HG] >= 0) continue;
-      const [hg, ag] = simMatch(strengthOf(world, f[H]), strengthOf(world, f[A]));
+      const ov = override && (f[H] === override.h && f[A] === override.a) ? override.result : null;
+      const r = ov || playFast(world, f[H], f[A], { tier: COUNTRY.tiers[div.t] });
+      const hg = r.hg, ag = r.ag;
       f[HG] = hg; f[AG] = ag;
       record(div, f[H], f[A], hg, ag);
       played = true;
@@ -323,7 +292,7 @@ export function advanceDay(world) {
       setupPlayoff(world, div);
     }
     if (nextPlayoffDay(div.po) === day) {
-      const info = playPlayoffDay(world, div, day);
+      const info = playPlayoffDay(world, div, day, override);
       if (info) report.playoffs.push(info);
     }
   }
@@ -466,19 +435,19 @@ function offseasonSquads(world, promoted, relegated) {
     club.squad = keep.map(p => p.id);
 
     // Refill to the squad template, by position.
-    const have = {};
-    keep.forEach(p => { have[p.pos] = (have[p.pos] || 0) + 1; });
-    const want = {};
-    squadTemplate(size).forEach(pos => { want[pos] = (want[pos] || 0) + 1; });
+    const have = {}, want = {}, codeFor = {};
+    keep.forEach(p => { const k = squadKey(p.pos); have[k] = (have[k] || 0) + 1; });
+    squadTemplate(size).forEach(code => { const k = squadKey(code); want[k] = (want[k] || 0) + 1; codeFor[k] = k === 'FB' ? 'FB' : k === 'W' ? 'WIDE' : code; });
     let youth = randInt(1, 2);
-    for (const pos of Object.keys(want)) {
-      while ((have[pos] || 0) < want[pos]) {
+    for (const key of Object.keys(want)) {
+      const pos = codeFor[key];
+      while ((have[key] || 0) < want[key]) {
         const young = youth > 0 && chance(0.5);
         if (young) youth--;
         const adj = (world.qAdj && world.qAdj[Math.min(t, C.tiers.length)]) || 0;
         const p = makePlayer(world, club.id, club.rep - 3 + adj + normal() * 2, pos, young ? randInt(17, 18) : undefined);
         club.squad.push(p.id);
-        have[pos] = (have[pos] || 0) + 1;
+        have[key] = (have[key] || 0) + 1;
       }
     }
   }

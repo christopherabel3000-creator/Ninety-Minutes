@@ -1,25 +1,97 @@
 import { rand, randInt, pick, normal, chance } from './rng.js';
 import { NAMES, NAT_MIX } from './data/names.js';
 
-export const POSITIONS = {
-  GK: { name: 'Goalkeeper', group: 'GK' },
-  CB: { name: 'Centre-back', group: 'DF' },
-  FB: { name: 'Full-back', group: 'DF' },
-  DM: { name: 'Defensive midfielder', group: 'MF' },
-  CM: { name: 'Central midfielder', group: 'MF' },
-  AM: { name: 'Attacking midfielder', group: 'MF' },
-  W: { name: 'Winger', group: 'MF' },
-  ST: { name: 'Striker', group: 'FW' },
-};
-export const POS_ORDER = ['GK', 'CB', 'FB', 'DM', 'CM', 'AM', 'W', 'ST'];
+// ---------- Attributes (1-100) ----------
 
-const TEMPLATE_20 = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'FB', 'FB', 'FB', 'DM', 'DM', 'CM', 'CM', 'CM', 'AM', 'W', 'W', 'ST', 'ST', 'ST'];
-const EXTRA = ['GK', 'FB', 'W', 'CM', 'ST', 'CB'];
+export const ATTRS = {
+  pac: 'Pace', sta: 'Stamina', str: 'Strength',
+  pas: 'Passing', vis: 'Vision', cro: 'Crossing', dri: 'Dribbling', fin: 'Finishing', hea: 'Heading',
+  tac: 'Tackling', mar: 'Marking', pos: 'Positioning', cmp: 'Composure', wor: 'Work rate',
+  ref: 'Reflexes', han: 'Handling', aer: 'Command of area', kic: 'Kicking',
+};
+export const OUTFIELD = ['pac', 'sta', 'str', 'pas', 'vis', 'cro', 'dri', 'fin', 'hea', 'tac', 'mar', 'pos', 'cmp', 'wor'];
+export const GK_ATTRS = ['ref', 'han', 'aer', 'kic'];
+export const ATTR_ORDER = [...OUTFIELD, ...GK_ATTRS];
+
+// ---------- Positions ----------
+// Each position has a family (for familiarity) and the attributes that matter there.
+
+export const POSITIONS = {
+  GK: { name: 'Goalkeeper', short: 'GK', fam: 'GK', group: 'GK', w: { ref: 35, han: 25, aer: 15, pos: 15, cmp: 5, kic: 5 } },
+  CB: { name: 'Centre-back', short: 'CB', fam: 'CB', group: 'DF', w: { tac: 20, mar: 20, hea: 17, pos: 15, str: 12, pac: 8, cmp: 5, pas: 3 } },
+  RB: { name: 'Right-back', short: 'RB', fam: 'FB', side: 'R', group: 'DF', w: { tac: 16, mar: 12, pac: 17, pos: 12, cro: 12, sta: 12, wor: 9, pas: 10 } },
+  LB: { name: 'Left-back', short: 'LB', fam: 'FB', side: 'L', group: 'DF', w: { tac: 16, mar: 12, pac: 17, pos: 12, cro: 12, sta: 12, wor: 9, pas: 10 } },
+  RWB: { name: 'Right wing-back', short: 'RWB', fam: 'WB', side: 'R', group: 'DF', w: { pac: 17, cro: 17, sta: 15, wor: 10, tac: 12, dri: 10, mar: 7, pas: 12 } },
+  LWB: { name: 'Left wing-back', short: 'LWB', fam: 'WB', side: 'L', group: 'DF', w: { pac: 17, cro: 17, sta: 15, wor: 10, tac: 12, dri: 10, mar: 7, pas: 12 } },
+  DM: { name: 'Defensive midfielder', short: 'DM', fam: 'DM', group: 'MF', w: { tac: 20, pos: 17, mar: 12, pas: 15, wor: 12, sta: 9, str: 8, vis: 7 } },
+  CM: { name: 'Central midfielder', short: 'CM', fam: 'CM', group: 'MF', w: { pas: 22, vis: 15, wor: 13, sta: 12, tac: 10, dri: 8, cmp: 10, pos: 5, fin: 5 } },
+  RM: { name: 'Right midfielder', short: 'RM', fam: 'WM', side: 'R', group: 'MF', w: { cro: 18, pac: 16, sta: 14, dri: 14, pas: 14, wor: 12, tac: 6, vis: 6 } },
+  LM: { name: 'Left midfielder', short: 'LM', fam: 'WM', side: 'L', group: 'MF', w: { cro: 18, pac: 16, sta: 14, dri: 14, pas: 14, wor: 12, tac: 6, vis: 6 } },
+  AM: { name: 'Attacking midfielder', short: 'AM', fam: 'AM', group: 'MF', w: { vis: 20, pas: 20, dri: 17, fin: 14, cmp: 14, pac: 7, pos: 8 } },
+  RW: { name: 'Right winger', short: 'RW', fam: 'W', side: 'R', group: 'FW', w: { pac: 20, dri: 22, cro: 16, fin: 14, cmp: 10, vis: 8, pas: 10 } },
+  LW: { name: 'Left winger', short: 'LW', fam: 'W', side: 'L', group: 'FW', w: { pac: 20, dri: 22, cro: 16, fin: 14, cmp: 10, vis: 8, pas: 10 } },
+  ST: { name: 'Striker', short: 'ST', fam: 'ST', group: 'FW', w: { fin: 28, cmp: 15, pos: 15, hea: 12, pac: 12, str: 10, dri: 8 } },
+};
+export const POS_ORDER = ['GK', 'CB', 'RB', 'LB', 'RWB', 'LWB', 'DM', 'CM', 'RM', 'LM', 'AM', 'RW', 'LW', 'ST'];
+
+// How well a player knows a position, by family.
+const RELATED = {
+  CB: ['DM', 'FB'], FB: ['WB', 'CB'], WB: ['FB', 'WM'], DM: ['CM', 'CB'], CM: ['DM', 'AM'],
+  WM: ['W', 'WB', 'CM'], AM: ['CM', 'ST', 'W'], W: ['WM', 'AM', 'ST'], ST: ['AM', 'W'], GK: [],
+};
+
+export function familiarity(p, role) {
+  if (role === p.pos || role === p.pos2) return 1;
+  const R = POSITIONS[role], N = POSITIONS[p.pos];
+  if (R.fam === 'GK' || N.fam === 'GK') return 0.35;
+  if (R.fam === N.fam) return p.foot === 'B' ? 0.97 : 0.92; // other side
+  const second = p.pos2 ? POSITIONS[p.pos2] : null;
+  if (second && second.fam === R.fam) return 0.93;
+  if (RELATED[N.fam].includes(R.fam)) {
+    // Sided positions on the player's natural side are easier.
+    if (R.side && N.side && R.side !== N.side && p.foot !== 'B') return 0.85;
+    return 0.9;
+  }
+  return 0.75;
+}
+
+export function roleScore(p, role) {
+  const w = POSITIONS[role].w;
+  let s = 0, t = 0;
+  for (const k in w) { s += p.a[k] * w[k]; t += w[k]; }
+  return s / t;
+}
+
+// A player's rating in a position: attributes for that job times how well he knows it.
+export function ratingAt(p, role) {
+  return Math.round(roleScore(p, role) * familiarity(p, role));
+}
+
+// ---------- Squads ----------
+
+const TEMPLATE_20 = ['GK', 'GK', 'CB', 'CB', 'CB', 'CB', 'RB', 'LB', 'FB', 'DM', 'DM', 'CM', 'CM', 'CM', 'AM', 'RW', 'LW', 'ST', 'ST', 'ST'];
+const EXTRA = ['GK', 'WIDE', 'CM', 'ST', 'CB', 'WIDE'];
 
 export function squadTemplate(size) {
   const t = TEMPLATE_20.slice();
   for (let i = 0; t.length < size; i++) t.push(EXTRA[i % EXTRA.length]);
   return t.slice(0, size);
+}
+
+// Resolve template codes into a real position.
+function resolvePos(code) {
+  if (code === 'FB') return pick(['RB', 'LB', 'RWB', 'LWB', 'RB', 'LB']);
+  if (code === 'WIDE') return pick(['RW', 'LW', 'RM', 'LM']);
+  if (code === 'RW') return chance(0.25) ? 'RM' : 'RW';
+  if (code === 'LW') return chance(0.25) ? 'LM' : 'LW';
+  return code;
+}
+
+// Squad-planning group for a template code or a real position (wide players and full-backs pooled).
+export function squadKey(code) {
+  if (code === 'FB' || code === 'WIDE') return code === 'FB' ? 'FB' : 'W';
+  const fam = POSITIONS[code].fam;
+  return fam === 'WM' ? 'W' : fam === 'WB' ? 'FB' : fam;
 }
 
 function pickNat() {
@@ -31,31 +103,64 @@ function pickNat() {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function randomAge() {
-  // Senior squads: mostly 19-33.
   const r = rand();
   if (r < 0.12) return randInt(17, 19);
   if (r < 0.88) return randInt(20, 30);
   return randInt(31, 35);
 }
 
-export function makePlayer(world, clubId, quality, pos, age) {
+const SECOND = {
+  CB: ['DM', 'RB', 'LB'], RB: ['RWB', 'RM', 'CB'], LB: ['LWB', 'LM', 'CB'], RWB: ['RB', 'RM'], LWB: ['LB', 'LM'],
+  DM: ['CM', 'CB'], CM: ['DM', 'AM', 'RM', 'LM'], RM: ['RW', 'RWB', 'CM'], LM: ['LW', 'LWB', 'CM'],
+  AM: ['CM', 'ST', 'RW', 'LW'], RW: ['LW', 'RM', 'ST', 'AM'], LW: ['RW', 'LM', 'ST', 'AM'], ST: ['AM', 'RW', 'LW'],
+};
+
+// Build attributes so the player's rating in his natural position comes out at `target`.
+function makeAttributes(pos, target, age) {
+  const a = {};
+  const w = POSITIONS[pos].w;
+  const isGK = pos === 'GK';
+  for (const k of ATTR_ORDER) {
+    let base;
+    if (isGK) base = GK_ATTRS.includes(k) || k === 'pos' || k === 'cmp' ? target : target - 30;
+    else if (GK_ATTRS.includes(k)) base = randInt(5, 20);
+    else base = w[k] ? target + 2 : target - 12;
+    a[k] = base + normal() * (w[k] ? 7 : 10);
+  }
+  // Age shapes the profile: young players are quicker, veterans read the game better.
+  if (age <= 22) { a.pac += 3; a.sta += 2; a.pos -= 3; a.cmp -= 3; }
+  if (age >= 30) { a.pac -= (age - 29) * 1.5; a.sta -= (age - 29); a.pos += 3; a.cmp += 3; a.vis += 2; }
+  const p = { a, pos };
+  const diff = target - roleScore(p, pos);
+  for (const k of ATTR_ORDER) {
+    if (isGK || !GK_ATTRS.includes(k)) a[k] += diff;
+    a[k] = clamp(Math.round(a[k]), 1, 99);
+  }
+  return a;
+}
+
+export function makePlayer(world, clubId, quality, code, age) {
   const nat = pickNat();
   const pool = NAMES[nat];
   age = age ?? randomAge();
-  // Younger players are a little below their eventual level; veterans have peaked.
+  const pos = resolvePos(code);
   const ageAdj = age < 21 ? -(21 - age) * 1.5 : age > 31 ? -(age - 31) * 1.2 : 0;
   const ovr = clamp(Math.round(quality + ageAdj + normal() * 4), 5, 95);
   const growth = age <= 23 ? Math.max(0, Math.round((24 - age) * (1 + rand() * 2.2) + normal() * 3)) : 0;
-  const pot = clamp(ovr + growth, ovr, 99);
+  const side = POSITIONS[pos].side;
+  const foot = chance(0.1) ? 'B' : side ? (chance(0.85) ? side : (side === 'R' ? 'L' : 'R')) : (chance(0.75) ? 'R' : 'L');
+  const pos2 = pos !== 'GK' && chance(0.45) ? pick(SECOND[pos]) : null;
   const id = world.nextPlayerId++;
-  const p = { id, f: pick(pool.first), l: pick(pool.last), nat, pos, age, ovr, pot, club: clubId };
+  const p = { id, f: pick(pool.first), l: pick(pool.last), nat, pos, pos2, foot, age, a: makeAttributes(pos, ovr, age), ovr: 0, pot: 0, club: clubId };
+  p.ovr = Math.round(roleScore(p, pos));
+  p.pot = clamp(p.ovr + growth, p.ovr, 99);
   world.players[id] = p;
   return p;
 }
 
 export function buildSquad(world, club, quality, size) {
   club.squad = [];
-  for (const pos of squadTemplate(size)) club.squad.push(makePlayer(world, club.id, quality, pos).id);
+  for (const code of squadTemplate(size)) club.squad.push(makePlayer(world, club.id, quality, code).id);
 }
 
 // Club strength: average rating of the best XI in a 4-4-2 shape.
@@ -77,13 +182,16 @@ export function clubStrength(world, club) {
   ];
   while (xi.length < 11) { const extra = take(p => p.pos !== 'GK', 1); if (!extra.length) break; xi.push(...extra); }
   if (!xi.length) return 20;
-  // An outfield player in goal is a big weakness.
   let sum = xi.reduce((s, p) => s + p.ovr, 0);
   if (!xi.some(p => p.pos === 'GK')) sum -= 15;
   return sum / 11;
 }
 
-// End-of-season ageing and development.
+// ---------- Development ----------
+
+const PHYS = ['pac', 'sta', 'str'];
+const MENTAL = ['vis', 'pos', 'cmp', 'wor'];
+
 export function developPlayer(p) {
   p.age++;
   let d;
@@ -93,7 +201,15 @@ export function developPlayer(p) {
   else if (p.age <= 31) d = -0.8 + normal() * 1.2;
   else if (p.age <= 33) d = -2 + normal() * 1.3;
   else d = -3.5 + normal() * 1.5;
-  p.ovr = clamp(Math.round(p.ovr + d), 5, 99);
+  const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
+  for (const k of keys) {
+    let dk = d * (0.6 + rand() * 0.8);
+    // Older players lose pace and stamina first but still gain in reading the game.
+    if (p.age >= 29 && PHYS.includes(k)) dk -= 1 + (p.age - 29) * 0.4;
+    if (p.age >= 27 && MENTAL.includes(k)) dk += 0.6;
+    p.a[k] = clamp(Math.round(p.a[k] + dk), 1, 99);
+  }
+  p.ovr = Math.round(roleScore(p, p.pos));
   if (p.ovr > p.pot) p.pot = p.ovr;
 }
 
@@ -104,3 +220,4 @@ export function retires(p) {
 }
 
 export function playerName(p) { return `${p.f} ${p.l}`; }
+export function shortName(p) { return p.l; }

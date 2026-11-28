@@ -11,6 +11,7 @@
 //                       final; all one leg at the higher-placed club
 //              'nls4' : positions 2-5, semi-finals (2v5, 3v4), final at the higher-placed club
 //   down     = relegation places per division (from the bottom)
+//   bench/subs = named substitutes and substitutions allowed (three windows plus half-time, one extra in extra time)
 //   tiebreak = 'efl' (points, goal difference, goals scored, head-to-head, wins, away goals)
 //              'nls' (points, goal difference, goals scored, wins)
 
@@ -21,19 +22,19 @@ export const ENGLAND = {
   seasonStartMonth: 7, // July 1 new season, June 1 end of season
   tiers: [
     { level: 1, name: 'Premier Division', size: 20, up: 0, playoff: null, down: 3, tiebreak: 'efl',
-      start: [8, 22], end: [5, 23], quality: 76, spread: 7, squad: 24, nationalCup: true,
+      start: [8, 22], end: [5, 23], quality: 76, spread: 7, squad: 24, bench: 9, subs: 5,
       slots: [{ name: 'Premier Division' }] },
     { level: 2, name: 'Second Division', size: 24, up: 2, playoff: { type: 'efl', from: 3 }, down: 3, tiebreak: 'efl',
-      start: [8, 8], end: [5, 1], quality: 66, spread: 3.5, squad: 24,
+      start: [8, 8], end: [5, 1], quality: 66, spread: 3.5, squad: 24, bench: 9, subs: 5,
       slots: [{ name: 'Second Division' }] },
     { level: 3, name: 'Third Division', size: 24, up: 2, playoff: { type: 'efl', from: 3 }, down: 4, tiebreak: 'efl',
-      start: [8, 8], end: [5, 1], quality: 61, spread: 3, squad: 23,
+      start: [8, 8], end: [5, 1], quality: 61, spread: 3, squad: 23, bench: 7, subs: 5,
       slots: [{ name: 'Third Division' }] },
     { level: 4, name: 'Fourth Division', size: 24, up: 3, playoff: { type: 'efl', from: 4 }, down: 2, tiebreak: 'efl',
-      start: [8, 8], end: [5, 1], quality: 57, spread: 3, squad: 23,
+      start: [8, 8], end: [5, 1], quality: 57, spread: 3, squad: 23, bench: 7, subs: 5,
       slots: [{ name: 'Fourth Division' }] },
     { level: 5, step: 1, name: 'National Conference', size: 24, up: 1, playoff: { type: 'nls6', from: 2 }, down: 4, tiebreak: 'nls',
-      start: [8, 8], end: [4, 25], quality: 53, spread: 3, squad: 22, lowest: true,
+      start: [8, 8], end: [4, 25], quality: 53, spread: 3, squad: 22, bench: 7, subs: 5, lowest: true,
       slots: [{ name: 'National Conference' }] },
   ],
   // Clubs below the lowest modelled level (the semi-pro regional leagues, real level 6 and below).

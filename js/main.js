@@ -1,6 +1,7 @@
 import { seedRng, rngState } from './rng.js';
 import { createWorld, COUNTRY, formatDate, shortDate, seasonLabel, divKey, divisionName, SAVE_VERSION } from './world.js';
-import { advanceDay, table, divisionOf, clubFixtures, tieText, NOTE_CODES, D, H, A, HG, AG } from './season.js';
+import { advanceDay, table, divisionOf, clubFixtures, tieText, NOTE_CODES, nextEventDay, D, H, A, HG, AG } from './season.js';
+import { initMatchday, matchdayView, liveView, reportView, skillsView, userMatchOn, handleClick as mdClick, handleChange as mdChange, liveActive, onLiveRendered } from './matchday.js';
 import { POSITIONS, POS_ORDER, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
 import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
@@ -25,6 +26,14 @@ function ordinal(n) {
 function announce(text) {
   $status.textContent = '';
   setTimeout(() => { $status.textContent = text; }, 50);
+}
+// Queued announcements for the live match, so quick events are all read out in order.
+const $log = document.getElementById('live-log');
+function announceAppend(text) {
+  const p = document.createElement('p');
+  p.textContent = text;
+  $log.appendChild(p);
+  while ($log.childNodes.length > 6) $log.removeChild($log.firstChild);
 }
 function withRng(fn) {
   seedRng(world.rng);
@@ -63,7 +72,7 @@ const NAV = [
 ];
 
 function renderNav() {
-  if (!world || !world.followed) { $nav.hidden = true; return; }
+  if (!world || !world.followed || view === 'live' || view === 'report') { $nav.hidden = true; return; }
   $nav.hidden = false;
   $nav.innerHTML = '<ul>' + NAV.map(([k, label]) =>
     `<li><button type="button" data-nav="${k}" ${view === k ? 'aria-current="page"' : ''}>${label}</button></li>`).join('') + '</ul>';
@@ -82,17 +91,22 @@ function render() {
   renderNav();
   const fn = VIEWS[view] || VIEWS.home;
   $main.innerHTML = fn(viewArg);
+  if (view === 'live') onLiveRendered();
   document.title = `${($main.querySelector('h2') || {}).textContent || 'Ninety Minutes'} – Ninety Minutes`;
 }
 
 // ---------- Views ----------
 
 const VIEWS = {};
+VIEWS.matchday = () => matchdayView();
+VIEWS.live = () => liveView();
+VIEWS.report = () => reportView();
+VIEWS.skills = () => skillsView();
 
 VIEWS.title = () => `
   <h2>Welcome</h2>
   <p>A football management career. Start at the bottom of the English pyramid and climb to the top.</p>
-  <p>This early version runs the English game from level 1 down to level 5, the top non-league division. Management arrives in later versions; for now you pick a club and follow it while the whole country plays.</p>
+  <p>This early version runs the English game from level 1 down to level 5, the top non-league division. You pick the team, tactics and substitutions on match day; transfers, training and the manager's career arrive in later versions.</p>
   <div class="actions">
     <button type="button" data-act="continue" id="btn-continue" hidden>Continue</button>
     <button type="button" data-act="new">New game</button>
@@ -124,7 +138,7 @@ function clubSummary(id) {
   }
   const div = divisionOf(world, id);
   const row = table(world, div).find(r => r.id === id);
-  return `<p>${esc(divLabel(div.t, div.s))}. ${ordinal(row.pos)} of ${div.clubs.length}, ${row.pts} points from ${row.p} ${row.p === 1 ? 'game' : 'games'}${row.zone ? `, in the ${row.zone.toLowerCase()} places` : ''}.</p>`;
+  return `<p>${esc(divLabel(div.t, div.s))}. ${ordinal(row.pos)} of ${div.clubs.length}, ${row.pts} points from ${row.p} ${row.p === 1 ? 'game' : 'games'}${row.zone && row.p ? `, in the ${row.zone.toLowerCase()} places` : ''}.</p>`;
 }
 
 function matchLine(f, id) {
@@ -142,6 +156,7 @@ VIEWS.home = () => {
   const last = [...fx].reverse().find(f => f[HG] >= 0);
   const off = world.phase === 'offseason';
   const po = playoffFor(id);
+  const today = !off && userMatchOn(nextEventDay(world));
   return `
   <h2>${esc(c.name)}</h2>
   <p>Today is ${formatDate(world.date)}. Season ${seasonLabel(off ? world.season : world.season)}${off ? ' starts on 1 July' : ''}.</p>
@@ -150,7 +165,9 @@ VIEWS.home = () => {
   ${next ? `<p>Next match: ${matchLine(next, id)}.</p>` : (!off ? '<p>No league matches left this season.</p>' : '')}
   ${po ? `<p>${po}</p>` : ''}
   <div class="actions">
-    ${off ? `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season</button>` : inFeeder(id) ? '<button type="button" data-act="end-season">Play to the end of the season</button>' : `
+    ${off ? `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season</button>` : inFeeder(id) ? '<button type="button" data-act="end-season">Play to the end of the season</button>' : today ? `
+    <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>
+    <button type="button" data-act="end-season">Play to the end of the season</button>` : `
     <button type="button" data-act="next-match">Play to our next match</button>
     <button type="button" data-act="next-day">Play the next day of fixtures</button>
     <button type="button" data-act="end-season">Play to the end of the season</button>`}
@@ -381,9 +398,12 @@ function play(mode) {
   const id = world.followed;
   let rep, guard = 0;
   const texts = [];
+  if (mode !== 'end-season' && userMatchOn(nextEventDay(world))) { go('matchday'); announce('Match day.'); return; }
+  let stopForMatch = false;
   withRng(() => {
     do {
       rep = advanceDay(world);
+      if (mode !== 'end-season' && !rep.seasonEnded && world.phase === 'season' && userMatchOn(nextEventDay(world)) && mode === 'next-match') { stopForMatch = true; break; }
       const mine = clubInReport(rep, id);
       if (mode === 'next-day') break;
       if (rep.seasonEnded) break;
@@ -391,6 +411,13 @@ function play(mode) {
     } while (guard++ < 500);
   });
   texts.push(mode === 'end-season' ? seasonEndText() : reportText(rep));
+  if (stopForMatch) {
+    go('matchday');
+    const mi = userMatchOn(nextEventDay(world));
+    announce(`Match day: ${cname(mi.h)} against ${cname(mi.a)}, ${formatDate(mi.day)}.`);
+    autosave();
+    return;
+  }
   go('home', null, false);
   announce(texts.join(' '));
   autosave();
@@ -421,6 +448,7 @@ async function openSaves() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (mdClick(b)) return;
   const d = b.dataset;
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
   if (d.club) return go('club', +d.club);
@@ -475,6 +503,7 @@ function confirmNew() {
 }
 
 document.addEventListener('change', async (e) => {
+  if (mdChange(e.target)) { autosave(); return; }
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
   if (e.target.id === 'div-select') {
     const [t, s] = e.target.value.split('-').map(Number);
@@ -492,6 +521,26 @@ document.addEventListener('change', async (e) => {
       announce('Save file imported.');
     } catch { announce('That file is not a Ninety Minutes save.'); }
   }
+});
+
+// ---------- Match day hooks ----------
+
+initMatchday({
+  world: () => world, esc, cname, withRng, announce, announceAppend, autosave,
+  go: (v, arg, focus = true) => go(v, arg, focus),
+  nextDay: () => nextEventDay(world),
+  afterMatch: (rep) => {
+    go('home');
+    const id = world.followed, div = divisionOf(world, id);
+    let msg = '';
+    if (div && world.phase === 'season') {
+      const row = table(world, div).find(r => r.id === id);
+      msg = `We are ${ordinal(row.pos)} with ${row.pts} ${row.pts === 1 ? 'point' : 'points'}.`;
+    }
+    if (rep.seasonEnded) msg += ' ' + seasonEndText();
+    announce(msg.trim());
+    autosave();
+  },
 });
 
 // ---------- Start ----------

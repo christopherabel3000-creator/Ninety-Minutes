@@ -1,0 +1,490 @@
+// Match day: team selection, the live match, and the full-time report.
+import { COUNTRY, formatDate } from './world.js';
+import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, D, H, A, HG } from './season.js';
+import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
+import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules } from './tactics.js';
+import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played } from './match.js';
+import * as sound from './sound.js';
+
+let X = null; // shared helpers from main.js
+export function initMatchday(ctx) { X = ctx; }
+
+const W = () => X.world();
+const esc = s => X.esc(s);
+const P = id => W().players[id];
+
+export const SPEEDS = { slow: ['Slow, about 5 minutes', 3100], normal: ['Normal, about 4 minutes', 2400], quick: ['Quick, about 2 minutes', 1200], fast: ['Fast, about 1 minute', 600] };
+const SHOUTS = [['encourage', 'Encourage'], ['demand', 'Demand more'], ['push', 'Push forward'], ['tight', 'Keep it tight'], ['calm', 'Calm down']];
+
+// ---------- Finding our next match ----------
+
+export function userMatchOn(day) {
+  const world = W(), id = world.followed;
+  const div = divisionOf(world, id);
+  if (!div) return null;
+  const tier = COUNTRY.tiers[div.t];
+  const name = tier.slots[div.s].name;
+  const f = div.fx.find(x => x[D] === day && x[HG] < 0 && (x[H] === id || x[A] === id));
+  if (f) return { day, h: f[H], a: f[A], neutral: false, knockout: null, label: name, tier };
+  const po = div.po;
+  if (po && !po.winner && nextPlayoffDay(po) === day) {
+    const leg = po.leg || 0;
+    const t = po.rounds[po.round].find(x => x.h === id || x.a === id);
+    if (t) {
+      const tm = tieMatch(po, t, leg);
+      const legs = po.dates[po.round].length;
+      return { day, ...tm, tier, label: `${name} play-off ${po.names[po.round].toLowerCase()}${legs > 1 ? (leg ? ', second leg' : ', first leg') : ''}` };
+    }
+  }
+  return null;
+}
+
+// ---------- Our team selection (kept between matches) ----------
+
+export function userTeam(tier) {
+  const world = W();
+  const club = world.clubs[world.followed];
+  const rules = benchRules(tier);
+  let u = world.user;
+  const inSquad = new Set(club.squad);
+  const valid = u && u.slots && u.slots.length === 11 && u.slots.every(s => inSquad.has(s.pid)) &&
+    u.bench.every(id => inSquad.has(id)) && new Set([...u.slots.map(s => s.pid), ...u.bench]).size === 11 + u.bench.length;
+  if (!u) u = world.user = { formation: club.formation || '4-4-2', tactics: defaultTactics(), settings: { speed: 'normal', announce: 'all', sound: true } };
+  if (!valid) {
+    const p = autoPick(world, club, u.formation, new Set(), rules.bench);
+    u.slots = p.slots; u.bench = p.bench;
+  }
+  if (u.bench.length > rules.bench) u.bench.length = rules.bench;
+  if (u.bench.length < rules.bench) {
+    const used = new Set([...u.slots.map(s => s.pid), ...u.bench]);
+    club.squad.filter(id => !used.has(id)).sort((a, b) => P(b).ovr - P(a).ovr).slice(0, rules.bench - u.bench.length).forEach(id => u.bench.push(id));
+  }
+  return u;
+}
+
+function pickBest(tier) {
+  const world = W(), u = userTeam(tier);
+  const p = autoPick(world, world.clubs[world.followed], u.formation, new Set(), benchRules(tier).bench);
+  u.slots = p.slots; u.bench = p.bench;
+}
+
+function setUserFormation(tier, f) {
+  const u = userTeam(tier);
+  u.formation = f;
+  const roles = FORMATIONS[f];
+  // Keep the same eleven, re-arranged for the new shape.
+  const fake = { squad: u.slots.map(s => s.pid) };
+  const p = autoPick(W(), fake, f, new Set(), 0);
+  u.slots = p.slots.map((s, i) => ({ role: roles[i], pid: s.pid }));
+}
+
+function assign(tier, kind, index, pid) {
+  const u = userTeam(tier);
+  const cur = kind === 'slot' ? u.slots[index].pid : u.bench[index];
+  if (cur === pid) return;
+  const si = u.slots.findIndex(s => s.pid === pid), bi = u.bench.indexOf(pid);
+  if (kind === 'slot') u.slots[index].pid = pid; else u.bench[index] = pid;
+  if (si >= 0) u.slots[si].pid = cur;
+  else if (bi >= 0) u.bench[bi] = cur;
+}
+
+// ---------- Views ----------
+
+function posName(role) { return POSITIONS[role].name; }
+
+function playerOption(p, role, selected) {
+  const here = ratingAt(p, role);
+  const nat = p.pos === role ? 'natural position' : `natural ${posName(p.pos).toLowerCase()}`;
+  return `<option value="${p.id}" ${selected ? 'selected' : ''}>${esc(playerName(p))}: ${here} here, ${nat}</option>`;
+}
+
+function opponentNote(m) {
+  const world = W(), opp = m.h === world.followed ? m.a : m.h;
+  const c = world.clubs[opp];
+  const pk = autoPick(world, c, c.formation || '4-4-2', new Set(), 0);
+  const best = pk.slots.map(s => ({ p: P(s.pid), r: ratingAt(P(s.pid), s.role), role: s.role })).sort((a, b) => b.r - a.r).slice(0, 3);
+  return `<p>${esc(c.name)} usually play ${c.formation}. Players to watch: ${best.map(b => `${esc(playerName(b.p))} (${posName(b.role).toLowerCase()}, ${b.r})`).join(', ')}.</p>`;
+}
+
+export function matchdayView() {
+  const world = W();
+  const m = userMatchOn(X.nextDay());
+  if (!m) return `<h2>Match day</h2><p>There is no match for us on the next day of fixtures.</p><button type="button" data-nav="home">Back to home</button>`;
+  const u = userTeam(m.tier);
+  const home = m.h === world.followed;
+  const venue = m.neutral ? 'at the national stadium' : home ? 'at home' : 'away';
+  const opp = home ? m.a : m.h;
+  const tc = u.tactics;
+  const squad = world.clubs[world.followed].squad.map(P);
+  const rows = u.slots.map((s, i) => {
+    const opts = squad.slice().sort((a, b) => ratingAt(b, s.role) - ratingAt(a, s.role)).map(p => playerOption(p, s.role, p.id === s.pid)).join('');
+    return `<tr><th scope="row">${posName(s.role)}</th><td><label class="sr" for="slot-${i}">${posName(s.role)}</label><select id="slot-${i}" data-md-slot="${i}">${opts}</select></td><td>${ratingAt(P(s.pid), s.role)}</td></tr>`;
+  }).join('');
+  const benchRows = u.bench.map((id, i) => {
+    const opts = squad.slice().sort((a, b) => b.ovr - a.ovr).map(p => `<option value="${p.id}" ${p.id === id ? 'selected' : ''}>${esc(playerName(p))}: ${posName(p.pos).toLowerCase()}, ${p.ovr}</option>`).join('');
+    return `<tr><th scope="row">Substitute ${i + 1}</th><td><label class="sr" for="bench-${i}">Substitute ${i + 1}</label><select id="bench-${i}" data-md-bench="${i}">${opts}</select></td><td>${P(id).ovr}</td></tr>`;
+  }).join('');
+  const avg = Math.round(u.slots.reduce((s, x) => s + ratingAt(P(x.pid), x.role), 0) / 11);
+  const firstLeg = m.knockout && (m.knockout.agg[0] || m.knockout.agg[1]) ? `<p>First leg: ${esc(X.cname(m.a))} ${m.knockout.agg[1]}, ${esc(X.cname(m.h))} ${m.knockout.agg[0]}.</p>` : '';
+  const st = u.settings;
+  return `<h2>Match day: ${esc(X.cname(m.h))} against ${esc(X.cname(m.a))}</h2>
+  <p>${formatDate(m.day)}, ${esc(m.label)}, ${venue} against ${esc(X.cname(opp))}.</p>
+  ${firstLeg}
+  ${opponentNote(m)}
+  <div class="actions">
+    <button type="button" data-md="kickoff">Kick off</button>
+    <button type="button" data-md="instant">Instant result</button>
+    <button type="button" data-md="best">Pick my best team</button>
+  </div>
+  <h3>Formation and tactics</h3>
+  <div class="grid">
+    <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option ${f === u.formation ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+    ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="md-t-${k}">${o.label}</label><select id="md-t-${k}" data-md-tactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === tc[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
+  </div>
+  <table><caption>Starting eleven, average rating in position ${avg}</caption>
+  <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Rating there</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><caption>Substitutes: name ${u.bench.length}, use up to ${benchRules(m.tier).subs}</caption>
+  <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Rating</th></tr></thead><tbody>${benchRows}</tbody></table>
+  <h3>Match settings</h3>
+  <div class="grid">
+    <div><label for="md-speed">Commentary speed</label><select id="md-speed" data-md-setting="speed">${Object.entries(SPEEDS).map(([k, v]) => `<option value="${k}" ${st.speed === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+    <div><label for="md-announce">Read out</label><select id="md-announce" data-md-setting="announce"><option value="all" ${st.announce === 'all' ? 'selected' : ''}>All commentary</option><option value="key" ${st.announce === 'key' ? 'selected' : ''}>Key moments only</option></select></div>
+    <div><label><input type="checkbox" data-md-setting="sound" ${st.sound ? 'checked' : ''}> Sound effects</label></div>
+  </div>
+  <button type="button" data-md="player-info">Compare my players' skills</button>`;
+}
+
+export function skillsView() {
+  const world = W();
+  const ps = world.clubs[world.followed].squad.map(P).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
+  const cols = ATTR_ORDER.filter(k => !['ref', 'han', 'aer', 'kic'].includes(k));
+  return `<h2>Player skills</h2>
+  <p><button type="button" data-md="back-selection">Back to team selection</button></p>
+  <table><caption>Outfield skills, out of 100</caption>
+  <thead><tr><th scope="col">Player</th><th scope="col">Position</th>${cols.map(k => `<th scope="col">${ATTRS[k]}</th>`).join('')}</tr></thead>
+  <tbody>${ps.filter(p => p.pos !== 'GK').map(p => `<tr><th scope="row">${esc(playerName(p))}</th><td>${POSITIONS[p.pos].short}</td>${cols.map(k => `<td>${p.a[k]}</td>`).join('')}</tr>`).join('')}</tbody></table>
+  <table><caption>Goalkeeping skills, out of 100</caption>
+  <thead><tr><th scope="col">Player</th><th scope="col">Reflexes</th><th scope="col">Handling</th><th scope="col">Command of area</th><th scope="col">Kicking</th><th scope="col">Positioning</th><th scope="col">Composure</th></tr></thead>
+  <tbody>${ps.filter(p => p.pos === 'GK').map(p => `<tr><th scope="row">${esc(playerName(p))}</th><td>${p.a.ref}</td><td>${p.a.han}</td><td>${p.a.aer}</td><td>${p.a.kic}</td><td>${p.a.pos}</td><td>${p.a.cmp}</td></tr>`).join('')}</tbody></table>`;
+}
+
+// ---------- The live match ----------
+
+let live = null;
+
+function ourSide() { return live.m.teams[0].club === W().followed ? 0 : 1; }
+
+export function startLive(instant) {
+  const world = W();
+  const mi = userMatchOn(X.nextDay());
+  const u = userTeam(mi.tier);
+  const side = mi.h === world.followed ? 0 : 1;
+  const lineups = {}; lineups[side] = { formation: u.formation, slots: u.slots.map(s => ({ ...s })), bench: u.bench.slice() };
+  const tactics = {}; tactics[side] = { ...u.tactics };
+  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics }));
+  live = { m, mi, timer: null, paused: false, pending: [], instant };
+  if (instant) {
+    X.withRng(() => { let g = 0; while (!m.over && g++ < 500) { step(m); m.attention = null; } });
+    finishLive();
+    return;
+  }
+  sound.setSound(u.settings.sound);
+  sound.unlock();
+  sound.startCrowd();
+  X.go('live');
+  tick();
+}
+
+function speedMs() { return SPEEDS[W().user.settings.speed][1]; }
+
+function schedule() {
+  clearTimeout(live.timer);
+  if (live.paused || live.m.over) return;
+  live.timer = setTimeout(tick, speedMs());
+}
+
+function tick() {
+  if (!live || live.paused) return;
+  const m = live.m;
+  const evs = X.withRng(() => step(m));
+  publish(evs);
+  if (m.over) { sound.stopCrowd(); live.paused = true; renderLive(); X.announceAppend('Full time report is ready.'); return; }
+  if (m.phase === 'halftime' || m.phase === 'et-break') { pause(true); return; }
+  if (m.attention) {
+    const a = m.attention; m.attention = null;
+    pause(false);
+    X.announceAppend(`${P(a.pid).l} is injured. ${canSub(m, m.teams[ourSide()]) ? 'Make a substitution, or resume to play on.' : 'We have no substitutions left.'}`);
+    return;
+  }
+  updateScoreboard();
+  schedule();
+}
+
+function publish(evs) {
+  if (!evs.length) return;
+  const st = W().user.settings;
+  const list = document.getElementById('commentary');
+  const side = ourSide();
+  const speak = [];
+  for (const e of evs) {
+    if (list) {
+      const li = document.createElement('li');
+      li.textContent = `${e.min}′ ${e.text}`;
+      if (e.key) li.className = 'key';
+      list.insertBefore(li, list.firstChild);
+    }
+    if (st.announce === 'all' || e.key) speak.push(e.text);
+    if (e.sound) sound.play(e.sound, e.team === null ? undefined : e.team === side);
+  }
+  if (speak.length) X.announceAppend(speak.join(' '));
+  updateScoreboard();
+}
+
+function scoreText() {
+  const m = live.m, [a, b] = m.teams;
+  let s = `${a.name} ${m.score[0]}, ${b.name} ${m.score[1]}`;
+  if (m.pens) s += `. Penalties ${m.pens.score[0]}–${m.pens.score[1]}`;
+  return s;
+}
+
+function updateScoreboard() {
+  const el = document.getElementById('scoreboard');
+  if (!el || !live) return;
+  const m = live.m;
+  const when = m.over ? 'Full time' : m.phase === 'halftime' ? 'Half-time' : m.phase === 'pens' ? 'Penalties' : m.phase === 'et-break' ? 'Break' : `${clock(m)} minutes`;
+  el.textContent = `${when}. ${scoreText()}.`;
+}
+
+function pause(isBreak) {
+  live.paused = true;
+  clearTimeout(live.timer);
+  renderLive();
+  if (isBreak) X.announceAppend(`${live.m.phase === 'halftime' ? 'Half-time' : 'Break'}. You can make changes, then start the next period.`);
+}
+
+function resume() {
+  const m = live.m, t = m.teams[ourSide()];
+  if (live.pending.length) {
+    try { X.withRng(() => publish(applySubs(m, t, live.pending))); } catch (e) { X.announceAppend(e.message); return; }
+    live.pending = [];
+  }
+  live.paused = false;
+  renderLive();
+  sound.startCrowd();
+  tick();
+}
+
+function renderLive() { X.go('live', null, false); }
+
+export function liveView() {
+  if (!live) return '<h2>No match in progress</h2>';
+  const m = live.m, side = ourSide(), t = m.teams[side];
+  const atBreak = m.phase === 'halftime' || m.phase === 'et-break';
+  const log = m.events.slice().reverse().map(e => `<li${e.key ? ' class="key"' : ''}>${e.min}′ ${esc(e.text)}</li>`).join('');
+  let controls;
+  if (m.over) controls = `<button type="button" data-md="report">Full-time report</button>`;
+  else if (live.paused) controls = `<button type="button" data-md="resume">${atBreak ? (m.period === 1 ? 'Start the second half' : 'Start the next period') : 'Resume the match'}</button>`;
+  else controls = `<button type="button" data-md="pause">Pause and make changes</button>`;
+  return `<h2>${esc(m.teams[0].name)} against ${esc(m.teams[1].name)}</h2>
+  <p id="scoreboard"></p>
+  <div class="actions">${controls}
+    <button type="button" data-md="score">Hear the score</button>
+    ${!m.over ? '<button type="button" data-md="skip">Skip to the result</button>' : ''}
+  </div>
+  ${!m.over ? `<div class="grid"><div><label for="md-shout">Touchline shout</label><select id="md-shout">${SHOUTS.map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div><div><button type="button" data-md="shout">Shout</button></div></div>` : ''}
+  ${live.paused && !m.over ? changesPanel(m, t) : ''}
+  <h3>Commentary, latest first</h3>
+  <ol id="commentary" reversed>${log}</ol>
+  <h3>Match stats</h3>
+  ${statsTable(m)}`;
+}
+
+function changesPanel(m, t) {
+  const atBreak = m.phase === 'halftime' || m.phase === 'et-break';
+  const pendingOff = new Set(live.pending.map(p => p.off)), pendingOn = new Set(live.pending.map(p => p.on));
+  const onP = t.on.filter(s => s.pid && !pendingOff.has(s.pid));
+  const bench = t.bench.filter(id => !pendingOn.has(id));
+  const subsLeft = t.subsLeft - live.pending.length;
+  const can = subsLeft > 0 && (atBreak || t.windowsLeft > 0) && bench.length && onP.length;
+  const onOpts = onP.map(s => `<option value="${s.pid}">${esc(playerName(P(s.pid)))}: ${posName(s.role).toLowerCase()}, energy ${Math.round(t.energy[s.pid])}%, rating ${t.rating[s.pid].toFixed(1)}${t.injured.has(s.pid) ? ', injured' : ''}</option>`).join('');
+  const benchOpts = bench.map(id => `<option value="${id}">${esc(playerName(P(id)))}: ${posName(P(id).pos).toLowerCase()}, ${P(id).ovr}</option>`).join('');
+  const roleOpts = POS_ORDER.map(r => `<option value="${r}">${posName(r)}</option>`).join('');
+  return `<h3>Changes</h3>
+  <p>${t.subsLeft} ${t.subsLeft === 1 ? 'substitution' : 'substitutions'} and ${t.windowsLeft} ${t.windowsLeft === 1 ? 'window' : 'windows'} left${atBreak ? '. Changes at a break do not use a window' : '. Changes made now use one window'}.</p>
+  ${live.pending.length ? `<ul>${live.pending.map((p, i) => `<li>${esc(playerName(P(p.on)))} on for ${esc(playerName(P(p.off)))}, ${posName(p.role).toLowerCase()} <button type="button" data-md-unsub="${i}">Remove</button></li>`).join('')}</ul>` : ''}
+  ${can ? `<div class="grid">
+    <div><label for="sub-off">Player coming off</label><select id="sub-off" data-md-suboff>${onOpts}</select></div>
+    <div><label for="sub-on">Player coming on</label><select id="sub-on" data-md-subon>${benchOpts}</select></div>
+    <div><label for="sub-role">Position</label><select id="sub-role">${roleOpts}</select></div>
+    <div><button type="button" data-md="addsub">Add substitution</button></div>
+  </div>
+  <p id="sub-hint"></p>` : '<p>No more substitutions can be made now.</p>'}
+  <h4>Shape and tactics</h4>
+  <div class="grid">
+    <div><label for="live-formation">Formation</label><select id="live-formation" data-md-liveformation>${FORMATION_NAMES.map(f => `<option ${f === t.formation ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+    ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="live-t-${k}">${o.label}</label><select id="live-t-${k}" data-md-livetactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === t.tactics[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
+  </div>
+  <h4>On the pitch</h4>
+  <ul>${t.on.filter(s => s.pid).map(s => `<li>${posName(s.role)}: ${esc(playerName(P(s.pid)))}, energy ${Math.round(t.energy[s.pid])}%, rating ${t.rating[s.pid].toFixed(1)}${t.injured.has(s.pid) ? ', injured' : ''}${t.yellow.has(s.pid) ? ', booked' : ''}</li>`).join('')}</ul>`;
+}
+
+function statsTable(m) {
+  const [a, b] = m.teams;
+  const tot = a.st.poss + b.st.poss || 1;
+  const pa = Math.round(100 * a.st.poss / tot);
+  const row = (label, x, y) => `<tr><th scope="row">${label}</th><td>${x}</td><td>${y}</td></tr>`;
+  return `<table><caption>Match stats</caption><thead><tr><th scope="col">Stat</th><th scope="col">${esc(a.name)}</th><th scope="col">${esc(b.name)}</th></tr></thead><tbody>
+  ${row('Goals', m.score[0], m.score[1])}${row('Possession', pa + '%', (100 - pa) + '%')}${row('Shots', a.st.shots, b.st.shots)}${row('Shots on target', a.st.on, b.st.on)}
+  ${row('Expected goals', a.st.xg.toFixed(2), b.st.xg.toFixed(2))}${row('Corners', a.st.corners, b.st.corners)}${row('Fouls', a.st.fouls, b.st.fouls)}
+  ${row('Yellow cards', a.st.yel, b.st.yel)}${row('Red cards', a.st.red, b.st.red)}${row('Offsides', a.st.offside, b.st.offside)}${row('Saves', a.st.saves, b.st.saves)}
+  </tbody></table>`;
+}
+
+function ratingsTable(m, t) {
+  const ids = [...t.on.map(s => s.pid).filter(Boolean), ...t.off];
+  const roleOf = id => { const s = t.on.find(x => x.pid === id); return s ? s.role : null; };
+  const rows = [...new Set(ids)].map(id => {
+    const p = P(id), g = t.goals[id] || 0, as = t.assists[id] || 0;
+    const notes = [g ? `${g} ${g === 1 ? 'goal' : 'goals'}` : '', as ? `${as} ${as === 1 ? 'assist' : 'assists'}` : '', t.used.includes(id) ? 'came on' : '', t.sentOff.has(id) ? 'sent off' : t.yellow.has(id) ? 'booked' : '', t.injured.has(id) ? 'injured' : ''].filter(Boolean).join(', ');
+    return `<tr><th scope="row">${esc(playerName(p))}</th><td>${roleOf(id) ? posName(roleOf(id)) : 'Substituted'}</td><td>${t.rating[id].toFixed(1)}</td><td>${notes}</td></tr>`;
+  }).join('');
+  return `<table><caption>${esc(t.name)} player ratings</caption><thead><tr><th scope="col">Player</th><th scope="col">Position at the end</th><th scope="col">Rating</th><th scope="col">Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function scorersText(m, t) {
+  const evs = m.events.filter(e => e.type === 'goal' && e.team === t.side);
+  if (!evs.length) return 'no scorers';
+  return evs.map(e => `${P(e.pid).l} ${e.min}′`).join(', ');
+}
+
+export function reportView() {
+  if (!live) return '<h2>No report</h2>';
+  const m = live.m, [a, b] = m.teams;
+  let res = `${a.name} ${m.score[0]}, ${b.name} ${m.score[1]}`;
+  if (m.period >= 3) res += ' after extra time';
+  if (m.pens) res += `. ${m.teams[m.pens.winner].name} win ${Math.max(...m.pens.score)}–${Math.min(...m.pens.score)} on penalties`;
+  return `<h2>Full time: ${esc(res)}</h2>
+  <p>${esc(a.name)} scorers: ${esc(scorersText(m, a))}. ${esc(b.name)} scorers: ${esc(scorersText(m, b))}.</p>
+  <div class="actions"><button type="button" data-md="continue">Continue</button></div>
+  ${statsTable(m)}
+  ${ratingsTable(m, m.teams[ourSide()])}
+  ${ratingsTable(m, m.teams[1 - ourSide()])}
+  <h3>Full commentary</h3>
+  <ol>${m.events.map(e => `<li${e.key ? ' class="key"' : ''}>${e.min}′ ${esc(e.text)}</li>`).join('')}</ol>`;
+}
+
+function finishLive() {
+  sound.stopCrowd();
+  X.go('report');
+  const m = live.m;
+  X.announce(`Full time. ${scoreText()}.`);
+  void m;
+}
+
+function commitResult() {
+  const world = W(), m = live.m, mi = live.mi;
+  const r = summary(m);
+  const rep = X.withRng(() => advanceDay(world, { h: mi.h, a: mi.a, result: r }));
+  // Remember who played, so the same team is ready next time.
+  const side = ourSide();
+  world.news.unshift({ d: mi.day, text: `${m.teams[0].name} ${m.score[0]}, ${m.teams[1].name} ${m.score[1]}${m.pens ? ` (${m.teams[m.pens.winner].name} win on penalties)` : ''}. Our scorers: ${scorersText(m, m.teams[side])}.` });
+  live = null;
+  X.afterMatch(rep);
+}
+
+// ---------- Events from main.js ----------
+
+export function handleClick(b) {
+  const d = b.dataset;
+  const world = W();
+  if (d.mdUnsub !== undefined) { live.pending.splice(+d.mdUnsub, 1); renderLive(); return true; }
+  if (!d.md) return false;
+  const mi = live ? live.mi : userMatchOn(X.nextDay());
+  switch (d.md) {
+    case 'best': pickBest(mi.tier); X.go('matchday', null, false); X.announce('Best team picked.'); return true;
+    case 'kickoff': X.autosave(); startLive(false); return true;
+    case 'instant': X.autosave(); startLive(true); return true;
+    case 'player-info': X.go('skills'); return true;
+    case 'back-selection': X.go('matchday'); return true;
+    case 'pause': pause(false); X.announceAppend('Paused.'); return true;
+    case 'resume': resume(); return true;
+    case 'score': X.announceAppend(`${document.getElementById('scoreboard').textContent}`); return true;
+    case 'skip': {
+      const m = live.m;
+      clearTimeout(live.timer);
+      X.withRng(() => { let g = 0; m.userSide = null; m.user = null; while (!m.over && g++ < 500) { step(m); m.attention = null; } });
+      finishLive();
+      return true;
+    }
+    case 'shout': {
+      const kind = document.getElementById('md-shout').value;
+      X.withRng(() => publish([shoutEvent(kind)]));
+      return true;
+    }
+    case 'addsub': {
+      const off = +document.getElementById('sub-off').value, on = +document.getElementById('sub-on').value, role = document.getElementById('sub-role').value;
+      live.pending.push({ off, on, role });
+      renderLive();
+      X.announceAppend(`${P(on).l} will come on for ${P(off).l} when play resumes.`);
+      return true;
+    }
+    case 'report': finishLive(); return true;
+    case 'continue': commitResult(); return true;
+  }
+  void world;
+  return false;
+}
+
+function shoutEvent(kind) {
+  const m = live.m, t = m.teams[ourSide()];
+  shout(m, t, kind);
+  return m.events[m.events.length - 1];
+}
+
+export function handleChange(el) {
+  const d = el.dataset;
+  const mi = live ? live.mi : userMatchOn(X.nextDay());
+  if (!mi) return false;
+  const world = W();
+  if (d.mdSlot !== undefined) { assign(mi.tier, 'slot', +d.mdSlot, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
+  if (d.mdBench !== undefined) { assign(mi.tier, 'bench', +d.mdBench, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
+  if (d.mdFormation !== undefined) { setUserFormation(mi.tier, el.value); X.go('matchday', null, false); refocus(el.id); return true; }
+  if (d.mdTactic) { userTeam(mi.tier).tactics[d.mdTactic] = +el.value; return true; }
+  if (d.mdSetting) {
+    const st = world.user.settings;
+    st[d.mdSetting] = el.type === 'checkbox' ? el.checked : el.value;
+    if (d.mdSetting === 'sound') sound.setSound(el.checked);
+    return true;
+  }
+  if (d.mdSuboff !== undefined) {
+    // Default the new player's position to the one being vacated.
+    const t = live.m.teams[ourSide()];
+    const s = t.on.find(x => x.pid === +el.value);
+    if (s) document.getElementById('sub-role').value = s.role;
+    hint();
+    return true;
+  }
+  if (d.mdSubon !== undefined) { hint(); return true; }
+  if (d.mdLiveformation !== undefined) { const t = live.m.teams[ourSide()]; X.withRng(() => setFormation(live.m, t, el.value)); world.user.formation = el.value; renderLive(); refocus(el.id); return true; }
+  if (d.mdLivetactic) { const t = live.m.teams[ourSide()]; t.tactics[d.mdLivetactic] = +el.value; live.m.dirty = true; return true; }
+  return false;
+}
+
+function hint() {
+  const on = document.getElementById('sub-on'), role = document.getElementById('sub-role'), h = document.getElementById('sub-hint');
+  if (!on || !role || !h) return;
+  const p = P(+on.value);
+  h.textContent = `${playerName(p)} would be rated ${ratingAt(p, role.value)} as ${posName(role.value).toLowerCase()}. Pace ${p.a.pac}, finishing ${p.a.fin}, heading ${p.a.hea}, tackling ${p.a.tac}, crossing ${p.a.cro}, stamina ${p.a.sta}.`;
+}
+
+function refocus(id) { const el = document.getElementById(id); if (el) el.focus(); }
+
+export function liveActive() { return !!live; }
+export function onLiveRendered() {
+  if (!live) return;
+  updateScoreboard();
+  const off = document.getElementById('sub-off');
+  if (off) { const t = live.m.teams[ourSide()]; const s = t.on.find(x => x.pid === +off.value); if (s) document.getElementById('sub-role').value = s.role; hint(); }
+}
+
+export { played };

@@ -172,7 +172,7 @@ To keep a 210-country world fast:
 ## 10. Milestones
 
 1. **Foundation (built):** world data format, one fully researched country (England-style pyramid as the test), clubs and players generated, league tables, fixtures, promotion and relegation, save and load. Results-only simulation.
-2. **Match engine:** commentary engine, match stats, tactics, substitutions, match viewing choices.
+2. **Match engine (built):** commentary engine, match stats, tactics, substitutions, match viewing choices.
 3. **Squad management:** ratings, morale, fitness, injuries, training, suspensions.
 4. **Transfers and contracts:** windows, scouting, negotiations, loans, free agents, eligibility rules.
 5. **Manager career:** contracts, salary, job market, sacking, qualifications, languages, agent, press.
@@ -201,3 +201,14 @@ Feeder pool: 48 clubs standing in for real level 6 (two regional divisions). Eac
 Tie-breakers: levels 1–4 use points, goal difference, goals scored, then head-to-head; level 5 uses points, goal difference, goals scored, then wins.
 
 Placeholders until later milestones: squad turnover each summer stands in for the transfer market; ground grading for promotion is not yet checked; cups are not yet played.
+
+## 12. Match engine reference (Milestone 2)
+
+- **Skills (1–100):** pace, stamina, strength, passing, vision, crossing, dribbling, finishing, heading, tackling, marking, positioning, composure, work rate; goalkeepers also have reflexes, handling, command of area and kicking.
+- **Positions:** goalkeeper, centre-back, right and left back, right and left wing-back, defensive, central and attacking midfielder, right and left midfielder, right and left winger, striker. Each position weighs the skills differently, so the same player has a different rating in each.
+- **Familiarity:** natural position and an optional second position at full strength; the same job on the other side is a small drop (none for two-footed players); related positions a bigger drop; unrelated positions a large one.
+- **Matchday squads (real 2026-27 rules):** Premier and Second Division name 9 substitutes; Third, Fourth and National Conference name 7. Five substitutions in three windows, plus half-time; one extra substitution and window in extra time.
+- **Engine:** minute by minute. Midfield control decides possession; attacking quality against defending quality decides chances; the shooter's finishing or heading against the defender and goalkeeper decides the outcome. Stamina, work rate and pressing drain energy, and tired players play worse, so substitutions matter. Fouls, cards, sendings-off, injuries, corners, free kicks, penalties, offsides, extra time and penalty shootouts are all simulated.
+- **Tactics:** ten formations; mentality, pressing, defensive line, tempo and width; touchline shouts that last ten minutes.
+- **Calibration:** about 2.7 goals a game, 46% home wins, 26% draws, about 12 shots and 10 fouls per team.
+- **Placeholders until Milestone 3:** injuries and suspensions only last for the match they happen in; fitness resets between matches.
