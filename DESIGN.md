@@ -191,9 +191,9 @@ Real 2026-27 structure used (from the FA National League System Regulations and 
 | Level | Our name | Divisions x clubs | Up | Play-offs | Down |
 |---|---|---|---|---|---|
 | 1 | Premier Division | 1 x 20 | — | — | 3 |
-| 2 | First Division | 1 x 24 | 2 | 3rd–6th, two-legged semis, neutral final | 3 |
-| 3 | Second Division | 1 x 24 | 2 | 3rd–6th, as above | 4 |
-| 4 | Third Division | 1 x 24 | 3 | 4th–7th, as above | 2 |
+| 2 | Second Division | 1 x 24 | 2 | 3rd–6th, two-legged semis, neutral final | 3 |
+| 3 | Third Division | 1 x 24 | 2 | 3rd–6th, as above | 4 |
+| 4 | Fourth Division | 1 x 24 | 3 | 4th–7th, as above | 2 |
 | 5 (step 1) | National Conference | 1 x 24 | 1 | 2nd–7th, one leg at higher-placed club | 4, to the feeder pool |
 
 Feeder pool: 48 clubs standing in for real level 6 (two regional divisions). Each summer 4 are promoted, matching the real number promoted from level 6.
