@@ -331,3 +331,23 @@ Simplifications in batch 2: the Czech 7th–10th stage is played as a mini-leagu
 | Wales | 12 | Split into sixes after 22 games, home and away; two down to the feeder pool. |
 | Finland | 12, 10 | Calendar year; split into sixes after 22 games; 12th down, 11th v level 2's 2nd. |
 | Iceland | 12, 12 | Calendar year; split into sixes after 22 games, once each; two down; level 2 champions up plus a play-off. |
+
+### Countries in batch 4 (Asia and Oceania)
+| Country | Levels | Notable rules modelled |
+|---|---|---|
+| Japan | 20, 20, 20 | First summer-to-spring season (8 August 2026 to early June 2027, winter break). Bottom three down from levels 1 and 2; two up plus a 3rd–6th play-off of one-off ties at the higher-placed club, which goes through if level. |
+| South Korea | 12, 16 | Calendar year; split into sixes after 33 games; 12th down, 11th v level 2's 2nd, 10th v the level 2 play-off winner (4th v 5th, then v 3rd). No relegation from level 2 (simplified to 16 clubs). |
+| Saudi Arabia | 18, 18 | Three down; level 2 two up plus a 3rd–6th one-off play-off. |
+| China | 16, 16 | Calendar year; two up, two down. |
+| Australia and New Zealand | 12, closed | Top six finals series: one-off elimination finals, two-legged semi-finals, one-off grand final; grand final winners are champions. (Simplified to a double round robin.) |
+| Qatar, United Arab Emirates | 12; 14 | Single modelled level with feeder clubs; one and two down. |
+| Iran | 16, 18 | Two down; level 2 two up. |
+| Thailand | 16, 18 | Three down; level 2 two up plus a 3rd–6th play-off. |
+
+### Countries in batch 5 (Africa)
+| Country | Levels | Notable rules modelled |
+|---|---|---|
+| Egypt | 20, 20 | 2026-27 format: everyone once, then the top six home and away for the title and the other fourteen once each; four down. The planned reduction to 18 clubs is not modelled. |
+| South Africa | 16, 16 | 16th down; 15th v level 2's 2nd (simplified from the three-club play-off). |
+| Morocco | 16, 16 | Two up, two down. |
+| Tunisia, Algeria, Nigeria | 16; 16; 20 | Single modelled level with feeder clubs; two, three and four down. |

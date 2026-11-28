@@ -18,6 +18,8 @@ const T = s => s.trim().split(';').filter(Boolean).map(x => { const [n, lat, lon
 
 import { BATCH2 } from './countries2.js';
 import { BATCH3 } from './countries3.js';
+import { BATCH4 } from './countries4.js';
+import { BATCH5 } from './countries5.js';
 
 const BATCH1 = [
   {
@@ -141,4 +143,4 @@ const BATCH1 = [
   },
 ];
 
-export const COUNTRIES = [...BATCH1, ...BATCH2, ...BATCH3];
+export const COUNTRIES = [...BATCH1, ...BATCH2, ...BATCH3, ...BATCH4, ...BATCH5];

@@ -179,8 +179,8 @@ export function worldReview() {
     if (!L.review) continue;
     const r = L.review, top = r.divisions.find(d => d.t === 0);
     const mls = L.ko.length && CFG[code].mls;
-    const champ = CFG[code].mls ? (L.history[L.history.length - 1] || {}).champ : top.champion;
-    parts.push(`<li>${esc(CFG[code].name)}, ${esc(r.label)}: ${CFG[code].mls ? 'cup play-off winners' : 'champions'} ${lbtn(L, champ)}${r.cup ? `; ${esc(r.cup.name)} won by ${lbtn(L, r.cup.winner)}` : ''}.</li>`);
+    const champ = (L.history[L.history.length - 1] || {}).champ || top.champion;
+    parts.push(`<li>${esc(CFG[code].name)}, ${esc(r.label)}: ${L.ko.some(K => K.kind === 'mls') ? 'play-off winners' : 'champions'} ${lbtn(L, champ)}${r.cup ? `; ${esc(r.cup.name)} won by ${lbtn(L, r.cup.winner)}` : ''}.</li>`);
     void mls;
   }
   return parts.length ? `<h3>Around the world</h3><ul>${parts.join('')}</ul>` : '';

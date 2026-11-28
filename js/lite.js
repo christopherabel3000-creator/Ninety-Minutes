@@ -338,7 +338,7 @@ export function relPairs(tier) {
   if (r.source === 'pos') return r.pairs;
   return [];
 }
-function upperRel(C, t) { const low = C.tiers[t + 1]; return low && low.relWith ? (low.relWith.pairs ? low.relWith.pairs.map(p => p[0]) : [low.relWith.upperPos]) : []; }
+function upperRel(C, t) { const low = C.tiers[t + 1]; if (!low) return []; const out = low.relWith ? (low.relWith.pairs ? low.relWith.pairs.map(p => p[0]) : [low.relWith.upperPos]) : []; if (low.po && low.po.relFinal) out.push(low.po.relFinal.upperPos); return out; }
 
 export function zoneFor(L, div, pos, n, id) {
   const C = CFG[L.code], tier = C.tiers[div.t];
@@ -351,6 +351,7 @@ export function zoneFor(L, div, pos, n, id) {
     if (tier.apcl.rel && pos === n) return 'Relegation';
     return div.t === 0 && pos === 1 && tier.apcl.annualTitle ? 'League champions' : '';
   }
+  if (tier.closed && tier.po && tier.po.champion) return pos === 1 ? 'Premiers, finals' : tier.po.seeds.includes(pos) ? 'Finals' : '';
   if (div.t === 0 && pos === 1) return 'Champions';
   if (div.t > 0 && tier.up && pos <= tier.up) return 'Promotion';
   if (tier.po && tier.po.seeds && tier.po.seeds.includes(pos)) return 'Play-offs';
@@ -498,6 +499,9 @@ function makePost(L, C) {
         else if (po.template === 'step4') first = { name: 'Quarter-finals', ties: [[seeds[1], seeds[4]], [seeds[2], seeds[3]]] };
         const K = newKO(L, `po${t}`, t, `${tier.name} promotion play-offs`, 'po', rule, seeds, { ...first, day }, po.legs, po.template === 'pairs' ? 'one' : po.template);
         if (po.neutralFinal) K.neutralFinal = true;
+        if (po.ruleByRound) K.ruleByRound = po.ruleByRound;
+        if (po.relFinal) K.relFinal = { ...po.relFinal };
+        if (po.champion) { K.kind = 'mls'; K.title = po.champion; K.label = `${tier.name} ${po.label || 'finals'}`; if (po.names) { K.rounds[0].name = po.names[0]; K.names = po.names; } }
         if (tier.relWith && tier.relWith.source === 'po') K.relFinal = { upperPos: tier.relWith.upperPos, legs: tier.relWith.legs };
         made = true;
       }
@@ -636,9 +640,9 @@ function nextKORound(L, K, R) {
     case 'qf6':
       if (K.rounds.length === 1) {
         const [w1, w2] = ws.slice().sort((a, b) => a.pos - b.pos);
-        return next('Semi-finals', [[K.seeds[0], w2], [K.seeds[1], w1]]);
+        return next(K.names ? K.names[1] : 'Semi-finals', [[K.seeds[0], w2], [K.seeds[1], w1]]);
       }
-      if (K.rounds.length === 2) return next('Final', [better(ws[0], ws[1])]);
+      if (K.rounds.length === 2) return next(K.names ? K.names[2] : 'Final', [better(ws[0], ws[1])]);
       return champ();
     case 'cross8': {
       const neut = () => { if (K.neutral) K.rounds[K.rounds.length - 1].ties.forEach(x => { x.neutral = true; }); };
@@ -796,7 +800,7 @@ function finishSeason(world, L) {
       if (t.winner !== t.h) { next[t.h] = n; notes[t.h] = 'Relegated through the pyramid play-off'; next[t.winner] = K.t; notes[t.winner] = 'Promoted through the pyramid play-off'; }
     }
     if (K.kind === 'apcl') { const w = K.winners[0]; notes[w] = (notes[w] ? notes[w] + '; ' : '') + `${C.tiers[K.t].apcl.phases[K.phase].name} champions`; L.clubs[w].hon[0]++; }
-    if (K.kind === 'mls') { notes[K.winners[0]] = (notes[K.winners[0]] ? notes[K.winners[0]] + '; ' : '') + 'Cup winners'; L.clubs[K.winners[0]].hon[0]++; }
+    if (K.kind === 'mls') { notes[K.winners[0]] = (notes[K.winners[0]] ? notes[K.winners[0]] + '; ' : '') + (K.title || 'Cup winners'); L.clubs[K.winners[0]].hon[0]++; }
   }
   // History lines.
   for (const { d, rows } of tables) rows.forEach(r => L.clubs[r.id].hist.push({ s: L.label, t: d.t, div: d.name, pos: r.pos, n: rows.length, pts: r.pts, note: notes[r.id] || '' }));
@@ -810,7 +814,8 @@ function finishSeason(world, L) {
   const cup = L.cups[0];
   if (cup) review.cup = { name: cup.name, winner: cup.winner, runnerUp: cup.runnerUp, final: cup.log[cup.log.length - 1] || '' };
   const lastPhase = L.ko.filter(K => K.kind === 'apcl' && K.t === 0).pop();
-  const champ = C.mls ? L.ko.find(K => K.kind === 'mls').winners[0] : C.tiers[0].apcl && !C.tiers[0].apcl.annualTitle ? lastPhase.winners[0] : tables[0].rows[0].id;
+  const fin = L.ko.find(K => K.kind === 'mls');
+  const champ = fin ? fin.winners[0] : C.tiers[0].apcl && !C.tiers[0].apcl.annualTitle ? lastPhase.winners[0] : tables[0].rows[0].id;
   L.history.push({ s: L.label, champ, cup: cup ? cup.winner : null });
   L.review = review;
 
@@ -898,7 +903,7 @@ export function liteRules(L, div) {
     const sp = tier.split, games = (tier.size - 1) * (tier.rr || 2);
     parts.push(`after ${games} games the league splits into ${sp.groups.map(([a, b], i) => `${sp.names[i]} (${ord(a)} to ${ord(b)}, ${sp.rr[i] === 2 ? 'home and away' : 'playing each other once'})`).join(', ')}${sp.halve ? ', with points halved' : ', keeping their points'}; no club can move out of its group`);
   }
-  if (div.t === 0 && !tier.apcl) parts.push('the champions win the title');
+  if (div.t === 0 && !tier.apcl) parts.push(tier.po && tier.po.champion ? 'the club top after the regular season are the premiers' : 'the champions win the title');
   if (div.t > 0 && tier.up) parts.push(`${tier.up === 1 ? (tier.groups ? 'each group winner is' : 'the champions are') : `the top ${tier.up} are`} promoted`);
   if (tier.po) {
     const po = tier.po;
@@ -906,13 +911,16 @@ export function liteRules(L, div) {
     else if (po.template === 'national8') parts.push('the runners-up and best third-placed clubs play a national play-off for one more place, two legs a round, the better-placed club going through if level');
     else {
       const join = tier.relWith && tier.relWith.source === 'joinPo';
-      if (po.template === 'step4') parts.push(`${ord(po.seeds[1])} to ${ord(po.seeds[4])} play one-off quarter-finals and a two-legged semi-final; the winner meets ${ord(po.seeds[0])} in a one-off final at a neutral ground for one more place`);
+      if (po.desc) parts.push(po.desc);
+      else if (po.template === 'step4') parts.push(`${ord(po.seeds[1])} to ${ord(po.seeds[4])} play one-off quarter-finals and a two-legged semi-final; the winner meets ${ord(po.seeds[0])} in a one-off final at a neutral ground for one more place`);
       else parts.push(`${po.seeds.map(ord).join(', ')}${join ? ` and the ${ord(tier.relWith.upperPos)}-placed club from ${C.tiers[div.t - 1].name}` : ''} play off for ${join ? 'a place in ' + C.tiers[div.t - 1].name : 'one more place'}${po.seedWins ? ', the better-placed club going through if level' : ''}${po.directGap ? ` (not played if 3rd is ${po.directGap} or more points clear of 4th)` : ''}`);
+      if (po.relFinal) parts.push(`the play-off winners then meet the ${ord(po.relFinal.upperPos)}-placed club from ${C.tiers[div.t - 1].name} over two legs`);
       if (tier.relWith && tier.relWith.source === 'po') parts.push(`the play-off winners then meet the ${ord(tier.relWith.upperPos)}-placed club from ${C.tiers[div.t - 1].name} over two legs`);
     }
   }
   if (relPairs(tier).length) parts.push(`${relPairs(tier).map(([u, l]) => `${ord(l)} plays ${ord(u)} in ${C.tiers[div.t - 1].name}`).join(' and ')}, over two legs, for a place in ${C.tiers[div.t - 1].name}`);
   const low = C.tiers[div.t + 1];
+  if (low && low.po && low.po.relFinal) parts.push(`${ord(low.po.relFinal.upperPos)} faces the ${low.name} play-off winners`);
   if (low && low.relWith && low.relWith.source === 'po') parts.push(`${ord(low.relWith.upperPos)} faces the ${low.name} play-off winners`);
   if (relPairs(low).length) parts.push(`${relPairs(low).map(([u, l]) => `${ord(u)} plays ${ord(l)} in ${low.name}`).join(' and ')} over two legs to stay up`);
   if (low && low.relWith && low.relWith.source === 'joinPo') parts.push(`${ord(low.relWith.upperPos)} joins the ${low.name} play-offs`);
