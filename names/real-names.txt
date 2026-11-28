@@ -822,6 +822,54 @@ club 1.5: Real Salt Lake / Sandy
 club 1.5: Colorado Rapids / Commerce City
 club 1.5: San Jose Earthquakes / San Jose
 
+country USL
+league 1: USL Championship
+group 1.1: Eastern Conference
+group 1.2: Western Conference
+league 2: USL League One
+club 1.1: Birmingham Legion FC / Birmingham
+club 1.1: Brooklyn FC / Brooklyn
+club 1.1: Charleston Battery / Charleston
+club 1.1: Detroit City FC / Detroit
+club 1.1: Hartford Athletic / Hartford
+club 1.1: Indy Eleven / Indianapolis
+club 1.1: Loudoun United FC / Leesburg
+club 1.1: Louisville City FC / Louisville
+club 1.1: Miami FC / Miami
+club 1.1: Pittsburgh Riverhounds SC / Pittsburgh
+club 1.1: Rhode Island FC / Pawtucket
+club 1.1: Sporting Club Jacksonville / Jacksonville
+club 1.1: Tampa Bay Rowdies / St. Petersburg
+club 1.2: Colorado Springs Switchbacks FC / Colorado Springs
+club 1.2: El Paso Locomotive FC / El Paso
+club 1.2: Las Vegas Lights FC / Las Vegas
+club 1.2: Lexington SC / Lexington
+club 1.2: Monterey Bay FC / Seaside
+club 1.2: New Mexico United / Albuquerque
+club 1.2: Oakland Roots SC / Oakland
+club 1.2: Orange County SC / Irvine
+club 1.2: Phoenix Rising FC / Phoenix
+club 1.2: Sacramento Republic FC / Sacramento
+club 1.2: San Antonio FC / San Antonio
+club 1.2: FC Tulsa / Tulsa
+club 2: AV Alta FC / Lancaster
+club 2: Athletic Club Boise / Boise
+club 2: Charlotte Independence / Charlotte
+club 2: Chattanooga Red Wolves SC / Chattanooga
+club 2: Corpus Christi FC / Corpus Christi
+club 2: New York Cosmos / Paterson
+club 2: FC Naples / Naples
+club 2: Fort Wayne FC / Fort Wayne
+club 2: Forward Madison FC / Madison
+club 2: Greenville Triumph SC / Greenville
+club 2: One Knoxville SC / Knoxville
+club 2: Portland Hearts of Pine / Portland
+club 2: Richmond Kickers / Richmond
+club 2: Sarasota Paradise / Sarasota
+club 2: Spokane Velocity FC / Spokane
+club 2: Union Omaha / Omaha
+club 2: Westchester SC / Mount Vernon
+
 country NED
 league 1: Eredivisie
 league 2: Eerste Divisie

@@ -11,6 +11,8 @@ const D = 0, H = 1, A = 2, HG = 3, AG = 4;
 const wd = day => new Date(day * 86400000).getUTCDay();
 const onOrAfter = (day, w) => { while (wd(day) !== w) day++; return day; };
 const dn = (y, md) => dayNumber(y, md[0], md[1]);
+// Clubs in a tier: groups can have their own sizes (a conference of 13 beside one of 12).
+const tierCount = tier => (tier.groups ? tier.groups.reduce((s, g) => s + (g.size || tier.size), 0) : tier.size);
 
 // ---------- Creating the clubs ----------
 
@@ -27,7 +29,7 @@ export function createLite(world) {
 }
 
 function genCountry(world, C) {
-  const needed = C.tiers.reduce((s, t) => s + t.size * (t.groups ? t.groups.length : 1), 0) + (C.feeder ? C.feeder.size : 0);
+  const needed = C.tiers.reduce((s, t) => s + tierCount(t), 0) + (C.feeder ? C.feeder.size : 0);
   // Places get clubs by size; big cities get more than one.
   const copies = [];
   C.towns.forEach(t => { for (let k = 0; k < t.w; k++) copies.push({ town: t, k }); });
@@ -55,8 +57,15 @@ function genCountry(world, C) {
   }
   const list = Object.values(L.clubs).sort((a, b) => (b.size + normal() * 8) - (a.size + normal() * 8));
   let i = 0;
+  // Fixed levels (separate closed leagues): each club goes to the level of its home town.
+  const townsOf = tier => tier.towns || (tier.groups && tier.groups[0].towns ? tier.groups.flatMap(g => g.towns) : null);
+  if (C.fixedTiers) {
+    const byTier = C.tiers.map(tier => list.filter(c => townsOf(tier).includes(c.town)));
+    const rest = list.filter(c => !byTier.some(b => b.includes(c)));
+    list.length = 0; byTier.forEach(b => list.push(...b)); list.push(...rest);
+  }
   C.tiers.forEach((tier, t) => {
-    const n = tier.size * (tier.groups ? tier.groups.length : 1);
+    const n = tierCount(tier);
     list.slice(i, i + n).forEach((c, j) => {
       c.t = t;
       c.str = tier.quality + tier.spread * (1 - 2 * j / Math.max(1, n - 1)) + normal() * 1.2;
@@ -169,7 +178,7 @@ function newSeason(world, L, y) {
       // Fixed divisions (a closed league): clubs belong to the division of their home city.
       mine.forEach(c => { c.g = Math.max(0, tier.groups.findIndex(gr => gr.towns.includes(c.town))); c.gset = true; });
     } else if (tier.groups && !(tier.closed && mine.every(c => c.gset))) {
-      const cap = groups.map(() => tier.size);
+      const cap = groups.map(gr => gr.size || tier.size);
       const map = allocate(mine, groups, cap, cap, cap);
       mine.forEach(c => { c.g = map.get(c.id); c.gset = true; });
     } else if (!tier.groups) mine.forEach(c => { c.g = 0; });
@@ -481,6 +490,17 @@ function makePost(L, C) {
         if (po.one) K.one = true;
         if (po.neutral) { K.neutral = true; K.rounds[0].ties.forEach(x => { x.neutral = true; }); }
         made = true;
+      } else if (po.template === 'conf8') {
+        // The top eight of each conference: a fixed bracket within each (1 v 8, 4 v 5, 2 v 7, 3 v 6), one-off ties
+        // at the higher seed, then a final between the two conference winners.
+        const pairs = [];
+        tier.groups.forEach((_, g) => {
+          const rows = tableOf(L, t, g), S = p => ({ id: rows[p - 1].id, pos: p, conf: g });
+          pairs.push([S(1), S(8)], [S(4), S(5)], [S(2), S(7)], [S(3), S(6)]);
+        });
+        const K = newKO(L, `po${t}`, t, `${tier.name} ${po.label || 'finals'}`, 'mls', rule, [], { name: po.names[0], ties: pairs, day }, po.legs, 'tree');
+        K.title = po.champion; K.names = po.names;
+        made = true;
       } else if (po.template === 'national8') {
         const ng = tier.groups.length, cand = [];
         for (let g = 0; g < ng; g++) tableOf(L, t, g).slice(1, 4).forEach(r => cand.push({ id: r.id, pos: r.pos, pts: r.pts, gd: r.gd }));
@@ -504,11 +524,12 @@ function makePost(L, C) {
         }
         let first;
         if (po.template === 'sf4') first = { name: 'Semi-finals', ties: [[seeds[0], seeds[3]], [seeds[1], seeds[2]]] };
+        else if (po.template === 'qf8') first = { name: 'Quarter-finals', ties: [[seeds[0], seeds[7]], [seeds[3], seeds[4]], [seeds[1], seeds[6]], [seeds[2], seeds[5]]] };
         else if (po.template === 'step3') first = { name: seeds.length === 3 ? 'Quarter-final' : 'First round', ties: [[seeds[1], seeds[2]]] };
         else if (po.template === 'qf6') first = { name: 'Preliminary round', ties: [[seeds[2], seeds[5]], [seeds[3], seeds[4]]] };
         else if (po.template === 'pairs') first = { name: 'Play-offs', ties: [[seeds[0], seeds[3]], [seeds[1], seeds[2]]] };
         else if (po.template === 'step4') first = { name: 'Quarter-finals', ties: [[seeds[1], seeds[4]], [seeds[2], seeds[3]]] };
-        const K = newKO(L, `po${t}`, t, `${tier.name} promotion play-offs`, 'po', rule, seeds, { ...first, day }, po.legs, po.template === 'pairs' ? 'one' : po.template);
+        const K = newKO(L, `po${t}`, t, `${tier.name} promotion play-offs`, 'po', rule, seeds, { ...first, day }, po.legs, po.template === 'pairs' ? 'one' : po.template === 'qf8' ? 'tree' : po.template);
         if (po.neutralFinal) K.neutralFinal = true;
         if (po.ruleByRound) K.ruleByRound = po.ruleByRound;
         if (po.relFinal) K.relFinal = { ...po.relFinal };
@@ -759,7 +780,7 @@ function nextKORound(L, K, R) {
     }
     case 'quads': return champ();
     case 'tree':
-      if (!final) { const pairs = []; for (let i = 0; i < ws.length; i += 2) pairs.push(better(ws[i], ws[i + 1])); return next(roundNames(Math.log2(ws.length))[0], pairs); }
+      if (!final) { const pairs = []; for (let i = 0; i < ws.length; i += 2) pairs.push(better(ws[i], ws[i + 1])); return next(K.names && K.names[K.rounds.length] ? K.names[K.rounds.length] : roundNames(Math.log2(ws.length))[0], pairs); }
       return champ();
   }
 }
@@ -930,7 +951,7 @@ function finishSeason(world, L) {
   const cup = L.cups[0];
   if (cup) review.cup = { name: cup.name, winner: cup.winner, runnerUp: cup.runnerUp, final: cup.log[cup.log.length - 1] || '' };
   const lastPhase = L.ko.filter(K => K.kind === 'apcl' && K.t === 0).pop();
-  const fin = L.ko.find(K => K.kind === 'mls');
+  const fin = L.ko.find(K => K.kind === 'mls' && K.t === 0);
   const champ = fin ? fin.winners[0] : C.tiers[0].apcl && !C.tiers[0].apcl.annualTitle ? (lastPhase ? lastPhase.winners[0] : L.phaseWin[`0-${C.tiers[0].apcl.phases.length - 1}`]) : tables[0].rows[0].id;
   // Each split-season tournament's final: [winner, runner-up] (for continental places).
   const finals = L.ko.filter(K => K.kind === 'apcl' && K.t === 0).map(K => {
@@ -943,7 +964,7 @@ function finishSeason(world, L) {
   // Feeder clubs fill the places left at the lowest level.
   const fill = () => {
     for (let t = 0; t < n; t++) {
-      const cap = C.tiers[t].size * (C.tiers[t].groups ? C.tiers[t].groups.length : 1);
+      const cap = tierCount(C.tiers[t]);
       const ids = Object.keys(L.clubs).map(Number).filter(id => (next[id] ?? L.clubs[id].t) === t);
       if (ids.length > cap) ids.sort((a, b) => L.clubs[a].str - L.clubs[b].str).slice(0, ids.length - cap).forEach(id => { next[id] = t + 1; });
       if (ids.length < cap) {

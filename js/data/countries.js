@@ -146,6 +146,32 @@ const BATCH1 = [
     blocked: 'Atlanta United|Austin FC|Charlotte FC|Chicago Fire|FC Cincinnati|Colorado Rapids|Columbus Crew|D.C. United|FC Dallas|Houston Dynamo|Inter Miami|LA Galaxy|Los Angeles FC|Minnesota United|CF Montréal|Nashville SC|New England Revolution|New York City FC|New York Red Bulls|Orlando City|Philadelphia Union|Portland Timbers|Real Salt Lake|San Diego FC|San Jose Earthquakes|Seattle Sounders|Sporting Kansas City|St. Louis City|Toronto FC|Vancouver Whitecaps|Sacramento Republic|Louisville City|Phoenix Rising|Tampa Bay Rowdies|Detroit City|Indy Eleven|San Antonio FC|Las Vegas Lights|Miami FC|Orlando City SC|Austin FC|Charlotte Independence|Memphis 901|Oakland Roots|El Paso Locomotive|Pittsburgh Riverhounds|Birmingham Legion|Hartford Athletic|Rhode Island FC|Colorado Springs Switchbacks|Monterey Bay FC|New Mexico United|Orange County SC|Charleston Battery|Loudoun United|Tulsa Athletic',
     towns: T(`New York:40.71:-74.01:2;Los Angeles:34.05:-118.24:2;Chicago:41.88:-87.63;Houston:29.76:-95.37;Philadelphia:39.95:-75.17;Atlanta:33.75:-84.39;Miami:25.76:-80.19;Orlando:28.54:-81.38;Charlotte:35.23:-80.84;Washington:38.91:-77.04;Boston:42.36:-71.06;Columbus:39.96:-83.00;Cincinnati:39.10:-84.51;Nashville:36.16:-86.78;Toronto:43.65:-79.38;Montreal:45.50:-73.57;Seattle:47.61:-122.33;Portland:45.52:-122.68;Vancouver:49.28:-123.12;San Jose:37.34:-121.89;San Diego:32.72:-117.16;Salt Lake City:40.76:-111.89;Denver:39.74:-104.99;Dallas:32.78:-96.80;Austin:30.27:-97.74;Kansas City:39.10:-94.58;Minneapolis:44.98:-93.27;St. Louis:38.63:-90.20`),
   },
+  {
+    // The USL's professional leagues, a separate closed pyramid below the league above (no promotion or relegation
+    // with it, and none between these two levels until the planned three-division structure arrives). They play
+    // the calendar year, March to November. Championship: two conferences (13 and 12), home and away within the
+    // conference; the top eight of each play one-off conference play-offs and a final. League One: a single table,
+    // home and away; the top eight play one-off play-offs. No continental places.
+    code: 'USL', name: 'United States (USL)', conf: 'North and Central America', calYear: true, noCont: true, fixedTiers: true,
+    start: [3, 7], end: [10, 24], tiebreak: 'wins',
+    tiers: [
+      { name: 'Second Division', size: 13, closed: true, quality: 51, spread: 4, groups: [
+        { name: 'Eastern Conference', size: 13, towns: ['Birmingham', 'Brooklyn', 'Charleston', 'Detroit', 'Hartford', 'Indianapolis', 'Leesburg', 'Louisville', 'Miami', 'Pittsburgh', 'Pawtucket', 'Jacksonville', 'St. Petersburg'] },
+        { name: 'Western Conference', size: 12, towns: ['Colorado Springs', 'El Paso', 'Las Vegas', 'Lexington', 'Seaside', 'Albuquerque', 'Oakland', 'Irvine', 'Phoenix', 'Sacramento', 'San Antonio', 'Tulsa'] },
+      ],
+        po: { template: 'conf8', seeds: [1, 2, 3, 4, 5, 6, 7, 8], legs: [1], champion: 'Champions (play-off winners)', label: 'play-offs', names: ['Conference quarter-finals', 'Conference semi-finals', 'Conference finals', 'Final'],
+          desc: 'there is no promotion or relegation; the top eight in each conference play one-off conference play-offs at the higher seed (1st against 8th, 4th against 5th, 2nd against 7th, 3rd against 6th), and the two conference winners meet in the final' } },
+      { name: 'Third Division', size: 17, closed: true, quality: 45, spread: 3.5,
+        towns: ['Lancaster', 'Boise', 'Charlotte', 'Chattanooga', 'Corpus Christi', 'Paterson', 'Naples', 'Fort Wayne', 'Madison', 'Greenville', 'Knoxville', 'Portland', 'Richmond', 'Sarasota', 'Spokane', 'Omaha', 'Mount Vernon'],
+        po: { seeds: [1, 2, 3, 4, 5, 6, 7, 8], template: 'qf8', legs: [1], champion: 'Champions (play-off winners)', label: 'play-offs', names: ['Quarter-finals', 'Semi-finals', 'Final'],
+          desc: 'there is no promotion or relegation; the top eight play one-off play-offs at the higher seed (1st against 8th, 4th against 5th, 2nd against 7th, 3rd against 6th)' } },
+    ],
+    feeder: null,
+    cups: [],
+    suffix: ['{T} United', '{T} FC', '{T} SC', '{T} City', '{T} Athletic', '{T} Republic', '{T} Rovers', '{T} Union', '{T} Pioneers', '{T} Stars', '{T} Rangers', '{T} Wolves', '{T} Strikers', '{T} Harbour'],
+    blocked: 'Birmingham Legion|Brooklyn FC|Charleston Battery|Detroit City|Hartford Athletic|Indy Eleven|Loudoun United|Louisville City|Miami FC|Pittsburgh Riverhounds|Rhode Island FC|Sporting Jacksonville|Tampa Bay Rowdies|Colorado Springs Switchbacks|El Paso Locomotive|Las Vegas Lights|Lexington SC|Monterey Bay FC|New Mexico United|Oakland Roots|Orange County SC|Phoenix Rising|Sacramento Republic|San Antonio FC|FC Tulsa|AV Alta|Athletic Club Boise|Charlotte Independence|Chattanooga Red Wolves|Corpus Christi FC|New York Cosmos|FC Naples|Fort Wayne FC|Forward Madison|Greenville Triumph|One Knoxville|Portland Hearts of Pine|Richmond Kickers|Sarasota Paradise|Spokane Velocity|Union Omaha|Westchester SC|Lexington FC|Naples FC|Tulsa FC|Madison FC',
+    towns: T(`Birmingham:33.52:-86.81;Brooklyn:40.68:-73.94;Charleston:32.78:-79.93;Detroit:42.33:-83.05;Hartford:41.76:-72.67;Indianapolis:39.77:-86.16;Leesburg:39.12:-77.56;Louisville:38.25:-85.76;Miami:25.76:-80.19;Pittsburgh:40.44:-80.00;Pawtucket:41.88:-71.38;Jacksonville:30.33:-81.66;St. Petersburg:27.77:-82.64;Colorado Springs:38.83:-104.82;El Paso:31.76:-106.49;Las Vegas:36.17:-115.14;Lexington:38.04:-84.50;Seaside:36.61:-121.85;Albuquerque:35.08:-106.65;Oakland:37.80:-122.27;Irvine:33.68:-117.83;Phoenix:33.45:-112.07;Sacramento:38.58:-121.49;San Antonio:29.42:-98.49;Tulsa:36.15:-95.99;Lancaster:34.70:-118.14;Boise:43.62:-116.20;Charlotte:35.23:-80.84;Chattanooga:35.05:-85.31;Corpus Christi:27.80:-97.40;Paterson:40.92:-74.17;Naples:26.14:-81.79;Fort Wayne:41.08:-85.14;Madison:43.07:-89.40;Greenville:34.85:-82.40;Knoxville:35.96:-83.92;Portland:43.66:-70.26;Richmond:37.54:-77.44;Sarasota:27.34:-82.53;Spokane:47.66:-117.43;Omaha:41.26:-95.94;Mount Vernon:40.91:-73.84`),
+  },
 ];
 
 export const COUNTRIES = [...BATCH1, ...BATCH2, ...BATCH3, ...BATCH4, ...BATCH5, ...BATCH6, ...BATCH7, ...BATCH8, ...BATCH9];

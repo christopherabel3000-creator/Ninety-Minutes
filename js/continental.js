@@ -54,7 +54,8 @@ export function confOf(code) {
 }
 // Suspended from continental competition.
 const BANNED = new Set(['RUS']);
-export function confCountries(conf) { return ['ENG', ...Object.keys(CFG)].filter(c => confOf(c) === conf && !BANNED.has(c)); }
+// Countries whose clubs can reach continental competitions (noCont: a separate pyramid with no continental places).
+export function confCountries(conf) { return ['ENG', ...Object.keys(CFG)].filter(c => confOf(c) === conf && !BANNED.has(c) && !(CFG[c] && CFG[c].noCont)); }
 
 // Starting order for the coefficient tables (most recent real rankings, roughly).
 const SEED_ORDER = {
