@@ -7,6 +7,7 @@ import { rand, normal, chance, shuffle, randInt, pick } from './rng.js';
 import { COUNTRY, dayNumber, formatDate } from './world.js';
 import { makePlayer, squadKey, squadTemplate, playerName, POSITIONS, ratingAt } from './players.js';
 import { academyIntake, academySummer, scoutDays, scoutWidth } from './club.js';
+import { onDeparture, resetHappiness, personality, offerTurnedDown } from './dressing.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
 // ---------- Windows (real 2026-27 pattern: 15 June – 1 September, 1 January – 1 February) ----------
@@ -78,6 +79,7 @@ export function askingPrice(world, p) {
   const st = p.con.status;
   v *= st === 'key' ? 1.6 : st === 'first' ? 1.3 : st === 'rot' ? 1.05 : 0.85;
   if (p.listed) v *= 0.8;
+  if (p.req) v *= 0.85; // he has asked to leave
   // Clubs sell their stars reluctantly in January.
   if (windowFor(world)?.kind === 'winter' && (st === 'key' || st === 'first')) v *= 1.25;
   return roundFee(v);
@@ -107,6 +109,13 @@ export function playerDemand(world, p, buyer) {
     wage *= 1.35 + 0.2 * (buyer.tier - fromTier - 1);
     if (p.age < 29 && buyer.tier - fromTier >= 2) { willing = false; reason = `does not want to drop ${buyer.tier - fromTier} levels`; }
   }
+  // Ambitious players want the bigger club; loyal ones need more to leave their own.
+  const seller = p.club && world.clubs[p.club], t = personality(p);
+  if (seller) {
+    if ((buyer.rep || 0) > (seller.rep || 0) + 2) wage *= 1 - (t.amb - 10) * 0.012;
+    if (!(p.unh && p.unh.c === seller.id)) wage *= 1 + (t.loy - 10) * 0.01;
+    else wage *= 0.92;
+  }
   if (p.loan) { willing = false; reason = 'is on loan at the moment'; }
   const years = p.age >= 31 ? 2 : p.age >= 28 ? 3 : 4;
   // A legal minimum wage for players from outside the country's exempt group (the Netherlands).
@@ -131,7 +140,13 @@ export function playerResponse(world, p, buyer, offer) {
 
 // ---------- Moving players ----------
 
-function removeFrom(club, id) { club.squad = club.squad.filter(x => x !== id); }
+function removeFrom(club, id, world) {
+  // Leaving our club: his friends and the dressing room notice.
+  if (world && world.players[id]) { onDeparture(world, club, world.players[id]); resetHappiness(world.players[id]); }
+  club.squad = club.squad.filter(x => x !== id);
+}
+// A player arriving at a club starts afresh there.
+function arrive(world, p) { resetHappiness(p); p.jn = world.season; }
 
 function news(world, clubId, text) {
   if (clubId && clubId === world.followed) world.news.unshift({ d: world.date, text });
@@ -143,7 +158,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   noteArrival(world, buyer, p);
   const seller = p.club ? world.clubs[p.club] : null;
   if (seller) {
-    removeFrom(seller, p.id);
+    removeFrom(seller, p.id, world);
     seller.fin.bal += fee; seller.fin.got += fee;
     if (seller.fin.led) seller.fin.led.sales += fee;
     seller.fin.tBudget += Math.round(fee * 0.5);
@@ -168,6 +183,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   if (buyer.fin.led) buyer.fin.led.fees += fee;
   buyer.fin.tBudget = Math.max(0, buyer.fin.tBudget - fee);
   buyer.squad.push(p.id);
+  arrive(world, p);
   p.club = buyer.id;
   p.con = { wage: contract.wage, end: contractEnd(world, contract.years), status: contract.status };
   p.listed = false; p.loanListed = false; p.pre = null;
@@ -188,11 +204,12 @@ export function contractEnd(world, years) {
 export function completeLoan(world, p, buyer, share, untilDay) {
   noteArrival(world, buyer, p);
   const owner = world.clubs[p.club];
-  removeFrom(owner, p.id);
+  removeFrom(owner, p.id, world);
   owner.loanedOut = owner.loanedOut || [];
   owner.loanedOut.push(p.id);
   buyer.squad.push(p.id);
   buyer.loansThisSeason = (buyer.loansThisSeason || 0) + 1;
+  arrive(world, p);
   p.loan = { from: owner.id, until: untilDay, share };
   p.club = buyer.id;
   p.loanListed = false;
@@ -203,11 +220,12 @@ export function completeLoan(world, p, buyer, share, untilDay) {
 
 export function endLoan(world, p) {
   const owner = world.clubs[p.loan.from], cur = world.clubs[p.club];
-  if (cur) removeFrom(cur, p.id);
+  if (cur) removeFrom(cur, p.id, world);
   owner.loanedOut = (owner.loanedOut || []).filter(x => x !== p.id);
   owner.squad.push(p.id);
   p.club = owner.id;
   p.loan = null;
+  resetHappiness(p);
   news(world, owner.id, `${playerName(p)} is back from his loan at ${cur ? cur.name : 'another club'}.`);
   news(world, cur && cur.id, `${playerName(p)}'s loan has ended and he has returned to ${owner.name}.`);
 }
@@ -221,7 +239,7 @@ export function releasePlayer(world, p, payoff = true) {
     cost = Math.round(p.con.wage * weeks * 0.5);
     club.fin.bal -= cost;
   }
-  removeFrom(club, p.id);
+  removeFrom(club, p.id, world);
   makeFree(world, p);
   news(world, club.id, `${playerName(p)} has been released${cost ? `; settling his contract cost ${money(cost)}` : ''}.`);
   return cost;
@@ -242,7 +260,7 @@ export function contractDay(world) {
     for (const id of club.squad.slice()) {
       const p = world.players[id];
       if (!p.con || p.con.end > world.season || p.loan) continue;
-      removeFrom(club, id);
+      removeFrom(club, id, world);
       // Under-24s whose club offered terms carry compensation.
       makeFree(world, p, p.age < 24 && p.offered ? club.id : null);
       p.offered = false;
@@ -276,6 +294,7 @@ export function youthIntake(world) {
       // Some youngsters are real prospects.
       p.pot = Math.min(99, Math.max(p.pot, Math.round(p.ovr + 12 + rand() * 18 + (club.tier === 0 ? 4 : 0))));
       p.con = { wage: Math.round(marketWage(p) * 0.6 / 50) * 50 || 150, end: world.season + 2, status: 'youth' };
+      p.jn = world.season;
       club.squad.push(p.id);
       news(world, club.id, `${playerName(p)}, ${p.age}, has joined the first-team squad from the academy (${POSITIONS[p.pos].name.toLowerCase()}).`);
     }
@@ -504,14 +523,16 @@ export function marketWeek(world) {
     const mine = world.clubs[world.followed];
     if (mine) for (const id of mine.squad) {
       const p = world.players[id];
-      if (p.listed && chance(0.35)) offerFor(world, p, 'buy');
+      if ((p.listed || p.req) && chance(0.35)) offerFor(world, p, 'buy');
+      // Bigger clubs come in for our best players now and then.
+      else if (!p.listed && !p.loan && p.age <= 31 && p.ovr >= (mine.str || 50) + 4 && chance(0.04)) bigOffer(world, mine, p);
       if (p.loanListed && chance(0.4)) offerFor(world, p, 'loan');
     }
   }
   // Loans that have run their course.
   for (const p of Object.values(world.players)) if (p.loan && p.loan.until <= world.date) endLoan(world, p);
   // Offers expire.
-  for (const o of world.offers) if (o.status === 'open' && o.expires < world.date) { o.status = 'expired'; }
+  for (const o of world.offers) if (o.status === 'open' && o.expires < world.date) { o.status = 'expired'; turnedDown(world, o); }
   world.offers = world.offers.filter(o => o.status === 'open' || world.date - o.expires < 30);
 }
 
@@ -523,6 +544,24 @@ function offerFor(world, p, type) {
   const fee = type === 'buy' ? roundFee(askingPrice(world, p) * (0.6 + rand() * 0.45)) : 0;
   if (type === 'buy' && fee > c.fin.tBudget) return;
   world.offers.push({ id: world.nextOfferId++, pid: p.id, from: c.id, fee, type, share: type === 'loan' ? pick([50, 75, 100]) : 0, status: 'open', expires: world.date + 7 });
+}
+
+// A bigger club's bid for one of our players.
+function bigOffer(world, mine, p) {
+  const clubs = Object.values(world.clubs).filter(c => c.id !== mine.id && c.fin && !c.abroad && c.tier < COUNTRY.tiers.length
+    && (c.rep || 0) >= (mine.rep || 0) + 4 && p.ovr >= (c.rep || 0) - 3 && canRegister(world, c, p, false).ok);
+  const c = pick(clubs);
+  if (!c) return;
+  const fee = roundFee(askingPrice(world, p) * (0.7 + rand() * 0.45));
+  if (fee > c.fin.tBudget) return;
+  world.offers.push({ id: world.nextOfferId++, pid: p.id, from: c.id, fee, type: 'buy', share: 0, status: 'open', expires: world.date + 7, big: true });
+  news(world, mine.id, `${c.name} have made an offer of ${money(fee)} for ${playerName(p)}.`);
+}
+
+// We said no (or let it run out): an ambitious player may take it badly, and a promise to sell may be broken.
+export function turnedDown(world, o) {
+  const p = world.players[o.pid];
+  if (p && p.club === world.followed) offerTurnedDown(world, o, askingPrice(world, p));
 }
 
 // An AI club's answer when we accept their offer: the player agrees terms if it suits him.

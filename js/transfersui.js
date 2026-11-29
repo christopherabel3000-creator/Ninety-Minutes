@@ -7,7 +7,7 @@ import { POSITIONS, POS_ORDER, playerName, squadKey } from './players.js';
 import {
   windowFor, nextWindow, askingPrice, clubResponse, playerDemand, playerResponse, completeTransfer, completeLoan, releasePlayer,
   acceptOffer, counterOffer, canRegister, estimateText, knowsExactly, startScouting, loanEndDay, STATUS, STATUS_ORDER, money,
-  playerValue, marketWage, yearsLeft,
+  playerValue, marketWage, yearsLeft, turnedDown,
 } from './transfers.js';
 import { totalWages, currencyName, toLocal, fromLocal } from './money.js';
 import { CFG } from './lite.js';
@@ -307,7 +307,7 @@ export function handleClick(b) {
     const o = world.offers.find(x => x.id === +d.offerAccept);
     const r = acceptOffer(world, o); X.go('transfers', null, false); X.announce(r.text); X.autosave(); return true;
   }
-  if (d.offerReject) { const o = world.offers.find(x => x.id === +d.offerReject); o.status = 'rejected'; X.go('transfers', null, false); X.announce('Offer rejected.'); return true; }
+  if (d.offerReject) { const o = world.offers.find(x => x.id === +d.offerReject); o.status = 'rejected'; turnedDown(world, o); X.go('transfers', null, false); X.announce('Offer rejected.'); return true; }
   if (d.offerCounter) {
     const o = world.offers.find(x => x.id === +d.offerCounter);
     const fee = Math.round(fromLocal(+document.getElementById(`ctr-${o.id}`).value || 0));

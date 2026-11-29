@@ -4,6 +4,7 @@ import { rand, normal, chance, pick, randInt } from './rng.js';
 import { COUNTRY } from './world.js';
 import { POSITIONS, OUTFIELD, GK_ATTRS, yearlyTrend, recomputeOvr, newStats, playerName, ratingAt } from './players.js';
 import { trainingFactor, recoveryFactor, physioFactor, injuryRiskFactor } from './club.js';
+import { proFactor, moraleSwing, notePlayingTime, happinessNewSeason } from './dressing.js';
 
 // ---------- Injuries ----------
 // [name, shortest days, longest days, how common]
@@ -90,7 +91,9 @@ export function trainWeek(world, p, club, wk = 1) {
   const trend = (yearlyTrend(p) + drift) / 52 * wk;
   const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
   const indiv = p.train === 'gk' ? GK_ATTRS : p.train ? [p.train] : [];
-  const growthF = (focus.growth ?? 1) * inten.growth;
+  // Professional players get more out of training and keep their condition longer.
+  const pf = proFactor(p);
+  const growthF = (focus.growth ?? 1) * inten.growth * pf;
   // Away with his national team, a player trains at its training centre when that is better than his club's.
   const fed = p.intl && world.intl && world.intl.fed && world.intl.fed[p.intl];
   let tc = club;
@@ -104,8 +107,8 @@ export function trainWeek(world, p, club, wk = 1) {
     let mult = 1;
     if (focus.attrs.length) mult = focus.attrs.includes(k) ? 1.5 : 0.85;
     if (indiv.length) mult *= indiv.includes(k) ? 2.2 : 0.9;
-    let d = trend > 0 ? trend * mult * growthF * trainingFactor(tc, k) : trend * (focus.attrs.includes(k) ? 0.85 : 1) / trainingFactor(tc, k);
-    if (p.age >= 29 && PHYS.includes(k)) d -= (1 + (p.age - 29) * 0.4) / 52 * wk * (tr.focus === 'fitness' ? 0.7 : 1);
+    let d = trend > 0 ? trend * mult * growthF * trainingFactor(tc, k) : trend * (focus.attrs.includes(k) ? 0.85 : 1) / (trainingFactor(tc, k) * pf);
+    if (p.age >= 29 && PHYS.includes(k)) d -= (1 + (p.age - 29) * 0.4) / 52 * wk * (tr.focus === 'fitness' ? 0.7 : 1) / pf;
     if (p.age >= 27 && MENTAL.includes(k)) d += 0.6 / 52 * wk;
     d += normal() * 0.06 * Math.sqrt(wk);
     p.a[k] = Math.max(1, Math.min(99, r1(p.a[k] + d)));
@@ -205,7 +208,7 @@ export function afterMatch(world, res, hId, aId, tierIdx, playoff) {
       s.apps++; if (l.sub) s.sub++; s.min += l.min; s.g += l.g; s.a += l.a; s.rs += l.rating;
       s.xg = Math.round(((s.xg || 0) + (l.xg || 0)) * 100) / 100; s.xa = Math.round(((s.xa || 0) + (l.xa || 0)) * 100) / 100;
       p.car.apps++; p.car.g += l.g;
-      p.mor = Math.max(5, Math.min(100, p.mor + resMor + (l.rating - 6.6) * 3 + (l.g ? 2 : 0)));
+      p.mor = Math.max(5, Math.min(100, p.mor + (resMor + (l.rating - 6.6) * 3 + (l.g ? 2 : 0)) * moraleSwing(p)));
       if (l.y && !playoff) {
         s.y++; p.yel++;
         const b = yellowBan(tier, p.yel, club.lp);
@@ -221,6 +224,7 @@ export function afterMatch(world, res, hId, aId, tierIdx, playoff) {
         if (cid === world.followed) world.news.unshift({ d: world.date, text: `${playerName(p)} was injured in the match: ${injuryText(p.inj)}.` });
       }
     }
+    if (cid === world.followed && !club.nt) notePlayingTime(world, club, lines, !!(res.et || res.pens));
     // Players who expect to start and are fit lose a little morale when left out.
     const ranked = club.squad.map(id => world.players[id]).filter(p => available(p)).sort((a, b) => b.ovr - a.ovr);
     ranked.slice(0, 11).forEach(p => { if (!playedIds.has(p.id)) p.mor = Math.max(5, p.mor - 2.5); });
@@ -238,6 +242,7 @@ export function newSeasonState(world) {
     p.cond = 100; p.sharp = Math.max(p.sharp, 55); p.mor = 55 + rand() * 15;
   }
   for (const c of Object.values(world.clubs)) c.lp = 0;
+  happinessNewSeason(world);
 }
 
 // Partly-detailed clubs (top divisions abroad, scouted clubs) take their week every other week, doubled.

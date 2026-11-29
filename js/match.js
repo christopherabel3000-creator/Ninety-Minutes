@@ -8,6 +8,7 @@ import { autoPick, FORMATIONS, defaultTactics, reshape } from './tactics.js';
 import { commentary as C } from './commentary.js';
 import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 import { injuryRiskFactor } from './club.js';
+import { cardFactor, bigGameFactor, harmonyFactor, captainOf, captainFactor } from './dressing.js';
 
 // How much each position contributes to defending, midfield control, chance creation and finishing.
 const UNIT_W = {
@@ -41,6 +42,9 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
     goals: {}, assists: {}, xg: {}, xa: {}, shout: null, minOn: {}, minOff: {}, secondYellow: new Set(), banLen: {},
     prep: (TEAM_FOCUS[clubTraining(club).focus] || {}).matchBonus || 1,
     injRisk: injuryRiskFactor(club),
+    // The dressing room (our club only) and the captain.
+    harm: club.id === world.followed && !club.nt ? harmonyFactor(world, club) : 1,
+    capt: club.nt ? null : captainOf(world, club),
     st: { shots: 0, on: 0, xg: 0, corners: 0, fouls: 0, yel: 0, red: 0, poss: 0, offside: 0, saves: 0 },
     units: null,
   };
@@ -50,7 +54,7 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
 }
 
 export function createMatch(world, hId, aId, opts = {}) {
-  condWorld = world;
+  condWorld = world; condBig = !!opts.knockout;
   const tier = opts.tier;
   const rules = { subs: tier?.subs ?? 5, windows: 3, bench: tier?.bench ?? 7 };
   const lineup = side => {
@@ -103,9 +107,11 @@ function cond(t, id, m) {
   const p = condWorld.players[id];
   const sharp = p && p.sharp !== undefined ? 0.94 + 0.06 * p.sharp / 100 : 1;
   const mor = p && p.mor !== undefined ? 0.97 + 0.06 * p.mor / 100 : 1;
-  return (0.72 + 0.28 * e / 100) * inj * sharp * mor;
+  const big = condBig && p ? bigGameFactor(p) : 1;
+  return (0.72 + 0.28 * e / 100) * inj * sharp * mor * big;
 }
 let condWorld = null;
+let condBig = false; // a knockout match: some players rise to it, some freeze
 
 function computeUnits(m, t) {
   const u = [0, 0, 0, 0], ws = [0, 0, 0, 0];
@@ -128,7 +134,8 @@ function computeUnits(m, t) {
   const home = !m.neutral && t.side === 0 ? 1.035 : 1;
   const sh = t.shout && t.shout.until > clockMinute(m) ? t.shout.kind : null;
   const sm = sh === 'encourage' ? 1.02 : sh === 'demand' ? 1.035 : sh === 'calm' ? 0.99 : 1;
-  const k = home * sm * t.prep;
+  const capt = t.capt && t.on.some(s => s.pid === t.capt) ? captainFactor(m.world, t.capt) : 1;
+  const k = home * sm * t.prep * t.harm * capt;
   t.units = { def: u[0] * k, mid: u[1] * k, att: u[2] * k, fin: u[3] * k, gk: gk * home };
 }
 
@@ -155,7 +162,7 @@ function weightedPick(items, weight) {
 // ---------- The minute ----------
 
 export function step(m) {
-  condWorld = m.world;
+  condWorld = m.world; condBig = !!m.knockout;
   const before = m.events.length;
   if (m.over) return [];
   if (m.phase === 'pre') {
@@ -311,8 +318,9 @@ function foul(m, D, A) {
   const sh = D.shout && D.shout.until > clockMinute(m) ? D.shout.kind : null;
   const cardF = sh === 'calm' ? 0.6 : sh === 'demand' ? 1.25 : 1;
   const tc = effTactics(m, D);
-  const red = chance(0.002 * cardF);
-  const yellow = !red && chance(0.1 * cardF * (1 + 0.15 * (tc.press - 1)));
+  const temper = cardFactor(P(m, fouler.pid));
+  const red = chance(0.002 * cardF * temper);
+  const yellow = !red && chance(0.1 * cardF * temper * (1 + 0.15 * (tc.press - 1)));
   const dangerous = chance(0.08);
   const fid = fouler.pid, vid = victim.pid;
   if (red || (yellow && D.yellow.has(fid))) {

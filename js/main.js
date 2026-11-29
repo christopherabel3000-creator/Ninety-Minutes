@@ -21,6 +21,7 @@ import { promoteCountry, demoteCountry, abroadOffers, abroadPosition, liteUserMa
 import { CFG, liteName } from './lite.js';
 import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview, namesView, namesClick, namesChange, clubRenameField } from './worldui.js';
 import { applyLabels } from './names.js';
+import { initDressingUI, dressingView, talkView as ptalkView, playerDressing, dressingHomeLine, handleClick as drClick, handleChange as drChange } from './dressingui.js';
 import { CUP_NAMES } from './cups.js';
 import { tieText as koText } from './ko.js';
 
@@ -87,7 +88,7 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
   ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'],
 ];
 const NAV_NO_CLUB = ['home', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves'];
@@ -126,7 +127,9 @@ VIEWS.matchday = () => matchdayView();
 VIEWS.live = () => liveView();
 VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
-VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerTransferBlock(world.players[id]) : '');
+VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + playerTransferBlock(world.players[id]) : '');
+VIEWS.dressing = () => dressingView();
+VIEWS.ptalk = (id) => ptalkView(id);
 VIEWS.transfers = () => transfersView();
 VIEWS.career = () => careerView();
 VIEWS.clubpage = (sec) => clubView(sec);
@@ -282,11 +285,12 @@ function honoursText(id) {
 function squadNews(id) {
   const ps = club(id).squad.map(pid => world.players[pid]);
   const inj = ps.filter(p => p.inj), ban = ps.filter(p => p.ban > 0);
-  if (!inj.length && !ban.length) return '<p>Everyone is available.</p>';
+  const dr = id === world.followed ? dressingHomeLine() : '';
+  if (!inj.length && !ban.length) return '<p>Everyone is available.</p>' + dr;
   const parts = [];
   if (inj.length) parts.push(`Injured: ${inj.map(p => esc(p.l)).join(', ')}`);
   if (ban.length) parts.push(`suspended: ${ban.map(p => esc(p.l)).join(', ')}`);
-  return `<p>${parts.join('; ')}.</p>`;
+  return `<p>${parts.join('; ')}.</p>` + dr;
 }
 
 function playoffFor(id) {
@@ -654,6 +658,7 @@ document.addEventListener('click', async (e) => {
   if (mdClick(b)) return;
   if (trClick(b)) return;
   if (clClick(b)) return;
+  if (drClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
@@ -738,6 +743,7 @@ document.addEventListener('change', async (e) => {
   if (mdChange(e.target)) { autosave(); return; }
   if (trChange(e.target)) { autosave(); return; }
   if (sqChange(e.target)) { autosave(); return; }
+  if (drChange(e.target)) { autosave(); return; }
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
   if (e.target.id === 'start-country') {
     // A country's jobs: it is brought up to full detail (and the one previewed before goes back to results level).
@@ -794,6 +800,7 @@ document.addEventListener('change', async (e) => {
 
 initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
+initDressingUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus), renew: pid => trClick({ dataset: { trRenew: String(pid) } }) });
 initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initWorldUI({ world: () => world, esc, clubButton });
