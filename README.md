@@ -28,6 +28,8 @@ See [DESIGN.md](DESIGN.md) for the full design.
 
 - Continental and international football (Milestone 8): every confederation's club competitions with real formats and coefficient-based places (your club's matches played in full), the Leagues Cup between the Mexican and North American leagues, the intercontinental cup (with Oceania's professional league champions), the club world cup every four years from 2029, all 211 national teams with world rankings, the real cycle of tournaments and qualifiers (including the North American Nations League, which decides the Nations Cup places), international windows and call-ups for players in the English game, and national team jobs with the home nations. Continental and International pages.
 
+- Club depth: personalities for every player, a Dressing room page (captain, leaders, friendship groups, atmosphere, unhappy players, talks, promises and transfer requests), set-piece takers, corner routines and marking, opposition instructions on match day, and a Scouting page with a network of scouts, regional knowledge, assignments and reports.
+
 - Names (Milestone 7): rename any league, group, cup, club or continental and international competition, and share or load a names list. A real-names list for your own use, with every country's leagues, cups and clubs, is in `names/real-names.txt`; load it from the Names screen.
 
 More countries arrive in further batches; continental and international football come in Milestone 8.

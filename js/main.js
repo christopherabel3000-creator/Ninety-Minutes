@@ -21,6 +21,7 @@ import { promoteCountry, demoteCountry, abroadOffers, abroadPosition, liteUserMa
 import { CFG, liteName } from './lite.js';
 import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview, namesView, namesClick, namesChange, clubRenameField } from './worldui.js';
 import { applyLabels } from './names.js';
+import { initScoutUI, scoutingView, handleClick as scClick } from './scoutui.js';
 import { initDressingUI, dressingView, talkView as ptalkView, playerDressing, dressingHomeLine, handleClick as drClick, handleChange as drChange } from './dressingui.js';
 import { CUP_NAMES } from './cups.js';
 import { tieText as koText } from './ko.js';
@@ -88,7 +89,7 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['clubpage', 'Club'],
+  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
   ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'],
 ];
 const NAV_NO_CLUB = ['home', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves'];
@@ -129,6 +130,7 @@ VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
 VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + playerTransferBlock(world.players[id]) : '');
 VIEWS.dressing = () => dressingView();
+VIEWS.scouting = () => scoutingView();
 VIEWS.ptalk = (id) => ptalkView(id);
 VIEWS.transfers = () => transfersView();
 VIEWS.career = () => careerView();
@@ -659,6 +661,7 @@ document.addEventListener('click', async (e) => {
   if (trClick(b)) return;
   if (clClick(b)) return;
   if (drClick(b)) return;
+  if (scClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
@@ -800,6 +803,7 @@ document.addEventListener('change', async (e) => {
 
 initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
+initScoutUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 initDressingUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus), renew: pid => trClick({ dataset: { trRenew: String(pid) } }) });
 initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 

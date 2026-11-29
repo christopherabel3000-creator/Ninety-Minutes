@@ -8,6 +8,7 @@ import { COUNTRY, dayNumber, formatDate } from './world.js';
 import { makePlayer, squadKey, squadTemplate, playerName, POSITIONS, ratingAt } from './players.js';
 import { academyIntake, academySummer, scoutDays, scoutWidth } from './club.js';
 import { onDeparture, resetHappiness, personality, offerTurnedDown } from './dressing.js';
+import { knowledge, playerRegion } from './scouting.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
 // ---------- Windows (real 2026-27 pattern: 15 June – 1 September, 1 January – 1 February) ----------
@@ -648,7 +649,9 @@ export function estimate(world, p) {
   if (knowsExactly(world, p)) return { lo: p.ovr, hi: p.ovr, exact: true };
   const mine = world.clubs[world.followed];
   const near = p.club && mine && world.clubs[p.club] && world.clubs[p.club].tier === mine.tier;
-  const sw = mine ? scoutWidth(mine) : 6;
+  // How well our scouts know the player's part of the world.
+  const q = mine ? knowledge(world, playerRegion(world, p)) : 30;
+  const sw = mine ? Math.max(2, Math.round(7 * (1.25 - q / 100))) : 6;
   const w = near ? Math.max(2, Math.round(sw / 2)) : sw;
   const off = ((p.id * 7919) % (w + 1)) - Math.floor(w / 2);
   const mid = p.ovr + off;
@@ -662,7 +665,8 @@ export function estimateText(world, p) {
 
 export function startScouting(world, p) {
   if (knowsExactly(world, p) || world.scouting.some(s => s.pid === p.id)) return false;
-  world.scouting.push({ pid: p.id, done: world.date + scoutDays(world.clubs[world.followed]) });
+  const q = knowledge(world, playerRegion(world, p));
+  world.scouting.push({ pid: p.id, done: world.date + Math.max(3, Math.round(11 - q / 15)) });
   return true;
 }
 

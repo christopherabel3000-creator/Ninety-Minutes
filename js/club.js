@@ -61,7 +61,8 @@ export function staffRating(world, club, role) {
 }
 
 export function staffWages(club) {
-  return Object.values(club.staff || {}).reduce((a, s) => a + (s ? s.wage : 0), 0);
+  // Scouts in the scouting network count as staff.
+  return Object.values(club.staff || {}).reduce((a, s) => a + (s ? s.wage : 0), 0) + (club.scouts || []).reduce((a, s) => a + s.wage, 0);
 }
 
 // ---------- Setup ----------

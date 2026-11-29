@@ -10,6 +10,7 @@ import { clubFinanceWeek, homeGate, fansAfterMatch, clubSeasonEnd, academyWeek }
 import { trainWeek } from './squad.js';
 import { managerWeek, boardAfterMatch, managerSeasonEnd, managerSummer } from './manager.js';
 import { dressingWeek } from './dressing.js';
+import { scoutNetworkWeek } from './scouting.js';
 import { dist } from './geo.js';
 import { playFast } from './match.js';
 import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
@@ -357,7 +358,7 @@ export function prepareDay(world, day) {
   if (world.nextWeek === undefined) world.nextWeek = world.date + 7;
   while (world.nextWeek <= day) {
     world.date = world.nextWeek;
-    weekTick(world); academyWeek(world, trainWeek); clubFinanceWeek(world); marketWeek(world); scoutingWeek(world); dressingWeek(world);
+    weekTick(world); academyWeek(world, trainWeek); clubFinanceWeek(world); marketWeek(world); scoutingWeek(world); dressingWeek(world); scoutNetworkWeek(world);
     if (world.phase === 'season') managerWeek(world, positionsMap(world)); else managerWeek(world, {});
     if (world.mgr) abroadWeek(world);
     partialWeek(world);

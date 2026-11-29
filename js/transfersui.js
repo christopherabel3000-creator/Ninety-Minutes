@@ -65,7 +65,7 @@ export function transfersView() {
   ${foreignRuleLine()}
   <h3>Offers for your players</h3>${offerHtml}
   <h3>Find players</h3>${searchForm()}${searchResults()}
-  <h3>Scouting</h3>${scouting}
+  <h3>Scouting</h3>${scouting}<p><button type="button" data-nav="scouting">Go to the scouting network</button></p>
   <h3>Your contracts</h3>${contractsTable(c)}
   <h3>Latest moves around the country</h3><ul>${recent || '<li>None yet.</li>'}</ul>`;
 }

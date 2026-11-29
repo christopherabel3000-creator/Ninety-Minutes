@@ -181,6 +181,7 @@ To keep a 210-country world fast (as built; section 20 has the detail):
 7. **The world (built):** every country's real structure researched and added in ten batches (every league with continental places), cups, simulation levels.
 8. **Continental and international (built):** coefficients, continental competitions, national teams, international breaks, national team jobs.
 8a. **Managing abroad and national teams in depth (built, stages 1-5):** careers in any country, jobs abroad, transfers between countries, foreign-player and homegrown rules, national teams abroad, federations, full-time national jobs, dual nationality, youth tournaments (sections 20-21).
+8b. **Club depth (built):** personalities and the dressing room, set pieces and opposition instructions, a scouting network with regional knowledge (section 23).
 9. **Balance and polish (next):** long-run world testing (50+ seasons), realism checks, performance. See section 22.
 10. **App Store preparation:** iPhone wrapper, store materials, review.
 
@@ -463,10 +464,9 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 - B teams in lower divisions (Spain, Germany and others) and the North American draft.
 - Disciplinary appeals; VAR is not modelled.
 
-### Club and squad depth from the vision
-- Player personalities, dressing-room relationships, leaders and unhappy players.
-- Set-piece routines and instructions for specific opponents.
-- Scouts with regional knowledge, and ratings that are only estimates until scouted.
+### Club and squad depth still to come
+- Squad meetings and team talks, a press question about an unhappy player, computer clubs' own unhappy players and transfer requests.
+- Opposition instructions during the match, and set-piece routines for free kicks as well as corners.
 
 ### International football
 - Youth qualifying rounds, over-age players at the Olympics, Great Britain instead of England at the Olympics, Oceania's youth championships.
@@ -478,4 +478,31 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 
 ### App Store preparation (Milestone 10)
 - iPhone wrapper, store materials and review, once the balance work is done.
+
+## 23. Club depth
+
+### Personalities
+- Every player has six traits from 1 to 20, fixed for life (worked out from the player, so they add nothing to a save): professionalism, ambition, loyalty, temper, leadership and big-game nerve. They are always shown in plain words on his page, for example "Professional, ambitious, hot-headed"; a player with nothing out of the ordinary is "easy-going". Leadership grows with age and caps.
+- Effects: professional players get up to about 12% more from training and age a little more slowly; hot-headed players are booked and sent off up to 30% more often, calm ones less; big-game players are up to 1.5% better in knockout matches and nervous ones that much worse; temper also makes results move morale more. Ambitious players ask less to join a bigger club, loyal ones ask more to leave theirs.
+
+### The dressing room (our club)
+- Captain and vice-captain, picked on the Dressing room page (until then the coaching staff choose the best leader). Taking the armband from a leader upsets him. A captain on the pitch lifts the side a little (up to about 0.8%); every club has one.
+- Leaders (the strongest personalities among the senior players) and friendship groups (countrymen of a similar age who play in the same part of the pitch, or who arrived together). Selling a player upsets his friends; selling the captain upsets the squad.
+- Atmosphere, out of 100: the senior squad's morale, with the captain and leaders counting most, less for each unhappy player and transfer request. It moves our team's performance by up to about 2% either way.
+
+### Unhappy players, talks and promises
+- Playing time is tracked match by match against what a player's contract role leads him to expect (key player about 80% of the minutes, first team 60%, rotation 35%). Players become unhappy when they play far less than that, when they are paid well below their market rate, when an ambitious player has outgrown the club, or when we turn down a bigger club's offer for him. Bigger clubs now bid for our best players from time to time.
+- An unhappy player asks to talk (the home page says so). Depending on why, we can promise more games within six weeks, promise a new contract within four weeks, promise to let him go if a suitable offer comes in, tell him to earn his place, tell him his contract stands or that he is not for sale, open contract talks, loan or list him, or accept or turn down a transfer request. Whether he believes a promise depends on how far he trusts us; how he takes the rest depends on his personality.
+- A kept promise settles him and builds trust. A broken one makes him very unhappy and hurts his friends' morale and trust, and the whole squad's if he is a leader; he may hand in a transfer request. Players who stay unhappy hand in transfer requests (less often if loyal); a player who has asked to leave is cheaper to buy. Unhappiness fades once its cause is gone. The summer and a new season ease playing-time worries.
+
+### Set pieces and opposition instructions (match day)
+- Takers for corners and crossed free kicks, shots from free kicks and penalties (the penalty taker goes first in a shootout); by default the best man on the pitch.
+- Corner routines: mixed, near post (suits quick, sharp attackers), far post (big headers), short (a good passer and finishers) and edge of the box (a good shot from distance). Defending corners: mixed, zonal (strong against the far post, weaker at the near post and the edge) or man-marking (good against runners and short routines, loses some battles with big headers). Tested over thousands of matches: each routine is worth about 0.09 to 0.13 set-piece goals a game depending on the match-up, with total goals unchanged at about 2.55 a game. Computer clubs keep a style of their own, shown on match day.
+- Opposition instructions for up to three of the opponent's likely eleven: tight marking (keeps him out of the game, costs a little shape), close down quickly (hurries his shots, tires our players), show onto his weaker foot (spoils his shooting unless he is two-footed) and tackle hard (knocks him out of his stride, more fouls and cards). They last for the match against that club.
+
+### The scouting network
+- Ten regions: Britain and Ireland, Western Europe, Southern Europe, Scandinavia and the Baltics, Central and Eastern Europe, South America, North and Central America, Africa, Asia and Oceania.
+- Besides the chief scout (who knows the club's own region), a club may employ 5 scouts at level 1, 4 at level 2, 3 at level 3, 2 at level 4 and 1 below, hired from a pool and paid from the staff budget. Each has a rating and knows one or two regions well; he learns a region while he works there.
+- Knowledge of a region (the best of our scouts there, by skill and knowledge) decides how close the estimated ratings of its players are and how quickly a single-player report comes back.
+- Assignments: a region, a position, a maximum age, what to look for (ready for the first team, young prospects, anyone worth a look) and a length (4 to 26 weeks). Each week he reports the best one or two players he finds (their ratings become known, with his estimate of their potential); where a region's leagues are at results level he also goes to watch a club of about the right standard there, so its players appear. Reports are listed on the Scouting page.
 
