@@ -1,4 +1,5 @@
 // Career screens: starting a career, the manager's page, and life between jobs.
+import { digestHtml } from './news.js';
 import { NATION } from './data/nations.js';
 import { COUNTRY, formatDate, shortDate, divisionName } from './world.js';
 import { money } from './money.js';
@@ -50,8 +51,7 @@ export function unemployedHome() {
     <button type="button" data-nav="career">Career and jobs</button>
     <button type="button" data-act="next-week">Wait a week</button>
   </div>
-  <h3>Latest news</h3>
-  <ul>${world.news.slice(0, 6).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('')}</ul>`;
+  ${digestHtml(world, { esc, shortDate, latest: 6 })}`;
 }
 
 export function careerView() {

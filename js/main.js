@@ -24,6 +24,8 @@ import { applyLabels } from './names.js';
 import { initScoutUI, scoutingView, handleClick as scClick } from './scoutui.js';
 import { initDressingUI, dressingView, talkView as ptalkView, playerDressing, dressingHomeLine, handleClick as drClick, handleChange as drChange } from './dressingui.js';
 import { CUP_NAMES } from './cups.js';
+import { digestHtml, markSeen, isNew, stampNews } from './news.js';
+import { initSearchUI, searchView, handleClick as srClick, handleSubmit as srSubmit } from './search.js';
 import { tieText as koText } from './ko.js';
 
 let world = null;
@@ -89,10 +91,10 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
+  ['home', 'Home'], ['search', 'Search'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
   ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'],
 ];
-const NAV_NO_CLUB = ['home', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves'];
+const NAV_NO_CLUB = ['home', 'search', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves'];
 
 function renderNav() {
   if (!world || !world.mgr || view === 'live' || view === 'report' || view === 'press' || view === 'newcareer') { $nav.hidden = true; return; }
@@ -130,6 +132,7 @@ VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
 VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + playerTransferBlock(world.players[id]) : '');
 VIEWS.dressing = () => dressingView();
+VIEWS.search = (arg) => searchView(arg);
 VIEWS.scouting = () => scoutingView();
 VIEWS.ptalk = (id) => ptalkView(id);
 VIEWS.transfers = () => transfersView();
@@ -220,8 +223,7 @@ function abroadHome(id) {
     <button type="button" data-act="next-day">Play the next day of fixtures</button>`}
     <button type="button" data-act="end-season">Play to the end of our season</button>
   </div>
-  <h3>Latest news</h3>
-  <ul>${world.news.slice(0, 5).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>`;
+  ${digestHtml(world, { esc, shortDate, nationName })}`;
 }
 
 VIEWS.home = () => {
@@ -255,8 +257,7 @@ VIEWS.home = () => {
     <button type="button" data-act="next-day">Play the next day of fixtures</button>
     <button type="button" data-act="end-season">Play to the end of the season</button>`}
   </div>
-  <h3>Latest news</h3>
-  <ul>${world.news.slice(0, 5).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>`;
+  ${digestHtml(world, { esc, shortDate, nationName })}`;
 };
 
 function nextCupLine(id) {
@@ -494,8 +495,8 @@ VIEWS.review = () => {
   return html;
 };
 
-VIEWS.news = () => `<h2>News</h2><ul>${world.news.map(n => `<li>${formatDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>
-  <h3>Past winners</h3><ul>${world.history.slice().reverse().map(h => `<li>${h.s}: ${esc(COUNTRY.tiers[0].name)} ${clubButton(h.champion)}${(h.cups || []).map(([n, id]) => `; ${esc(n)} ${clubButton(id)}`).join('')}</li>`).join('') || '<li>None yet.</li>'}</ul>`;
+VIEWS.news = () => (stampNews(world), `<h2>News</h2><ul>${world.news.map(n => `<li>${isNew(world, n) ? 'New. ' : ''}${formatDate(n.d)}: ${esc(n.text)}</li>`).join('') || '<li>No news yet.</li>'}</ul>
+  <h3>Past winners</h3><ul>${world.history.slice().reverse().map(h => `<li>${h.s}: ${esc(COUNTRY.tiers[0].name)} ${clubButton(h.champion)}${(h.cups || []).map(([n, id]) => `; ${esc(n)} ${clubButton(id)}`).join('')}</li>`).join('') || '<li>None yet.</li>'}</ul>`);
 
 VIEWS.saves = (saves) => {
   const s = saves || {};
@@ -662,8 +663,10 @@ document.addEventListener('click', async (e) => {
   if (clClick(b)) return;
   if (drClick(b)) return;
   if (scClick(b)) return;
+  if (srClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
+  if (world && ['next-match', 'next-day', 'end-season', 'next-week', 'start-season'].includes(d.act)) markSeen(world);
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
   if (d.club) return go('club', +d.club);
   if (d.lclub) return go('lclub', d.lclub);
@@ -806,6 +809,8 @@ document.addEventListener('change', async (e) => {
 
 initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
+initSearchUI({ world: () => world, esc, go: (v, arg, focus = true) => go(v, arg, focus) });
+document.addEventListener('submit', e => { if (world) srSubmit(e); else e.preventDefault(); });
 initScoutUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 initDressingUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus), renew: pid => trClick({ dataset: { trRenew: String(pid) } }) });
 initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });

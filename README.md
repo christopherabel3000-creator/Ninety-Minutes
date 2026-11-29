@@ -33,6 +33,7 @@ See [DESIGN.md](DESIGN.md) for the full design.
 - International youth football: real qualifying rounds in every confederation, Oceania's Under-16 and Under-19 championships, the Olympic over-age rule (and no Great Britain team), and, as a national manager, your nation's Under-21, Under-23 or Under-20 side and Olympic team to pick and play, and the younger sides too if you take charge of them. A national manager's nation with few players in the game has the clubs where its players would be brought into detail.
 
 - Club depth: personalities for every player, a Dressing room page (captain, leaders, friendship groups, atmosphere, unhappy players, talks, promises and transfer requests), set-piece takers, corner routines and marking, opposition instructions on match day, and a Scouting page with a network of scouts, regional knowledge, assignments and reports.
+- Finding your way: the home page groups everything that happened since you last played (needs your attention, your club, competitions, international, around the game), the News page marks new items, and Search finds any player, club or competition by name.
 
 - Names (Milestone 7): rename any league, group, cup, club or continental and international competition, and share or load a names list. A real-names list for your own use, with every country's leagues, cups and clubs, is in `names/real-names.txt`; load it from the Names screen.
 

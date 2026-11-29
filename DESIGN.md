@@ -474,7 +474,7 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 - The North American Under-16 pathway into the new Under-17 qualifiers (its format is not published yet: the 16 teams go by strength).
 
 ### Accessibility and navigation
-- A "what changed since last time" news digest, quick search for any player, club or competition, and a full check with JAWS, VoiceOver and a braille display.
+- The news digest and search are built (section 26). Still owed: a full check by hand with JAWS, VoiceOver and a braille display.
 
 ### App Store preparation (Milestone 10)
 - iPhone wrapper, store materials and review, once the balance work is done.
@@ -567,4 +567,17 @@ Three slots, each holding a formation, the roles, the style choices and the slid
 
 ### Changes during a match
 Changes are made only when the ball is out of play: "Make changes at the next stoppage" lets play run on until a goal, a free kick, a corner, an offside, a booking, an injury, a substitution or a throw-in, then stops for changes (formation, roles, style, sliders, saved tactics, substitutions). Half-time and breaks work as before; touchline shouts can still be given at any time.
+
+## 26. Finding your way: the news digest and search
+
+### What has changed since you last played
+- Every news item gets a running number the first time the game looks at it. Pressing any button that plays on (to the next match, the next day, the end of the season, the start of the season, the next week) marks everything up to then as read.
+- The home page (club, national team or out of work) then shows "Since you last played: N items" in place of the latest five, under level-4 headings with counts, in this order: Needs your attention (job approaches, players asking for a word, transfer requests, contracts ending, the board), Your club (or Your team: anything naming our club, our players, our nation or "we"), Competitions, International, Around the game. At most 10 items under each heading; the rest are on the News page. With nothing new, it shows the latest few as before.
+- The News page starts new items with "New." so they can be found by ear.
+- Grouping is by the wording of the item, so it needs no change where news is written. Old saves start with everything read.
+
+### Search
+- A Search page in the main menu (also before taking a job). One labelled search box in a search landmark; Enter or the Search button runs it and moves focus to the results heading, which says what was found ("Results for united: 3 players, 91 clubs").
+- It looks through every player in the detailed world, every club (full-detail and results-level, in every country) and every competition (league divisions and cups in every country, and the latest continental and international editions). Accents and punctuation are ignored. A whole-name match comes first, then names that start with the search, then names with a word starting with each word searched, then (for four letters or more) names that contain it. Our own club and players come first among equals.
+- Results under level-4 headings (Players, Clubs, Competitions), at most 25, 15 and 15, each a link to the player, club, table, cup or competition page, with position, age and club, or country.
 

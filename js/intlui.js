@@ -1,4 +1,5 @@
 // Screens for continental club competitions and international football.
+import { digestHtml } from './news.js';
 import { formatDate, shortDate } from './world.js';
 import { CFG } from './lite.js';
 import { stageTable, compDays } from './comp.js';
@@ -333,8 +334,7 @@ export function ntHomeView(today) {
     <button type="button" data-act="next-week">Wait a week</button>`}
     <button type="button" data-nav="international">Squad and federation</button>
   </div>
-  <h3>Latest news</h3>
-  <ul>${world.news.slice(0, 6).map(n => `<li>${shortDate(n.d)}: ${esc(n.text)}</li>`).join('')}</ul>`;
+  ${digestHtml(world, { esc, shortDate, nationName, latest: 6, ours: 'Your team' })}`;
 }
 
 // Buttons on the national team job screen: returns a message, or null.
