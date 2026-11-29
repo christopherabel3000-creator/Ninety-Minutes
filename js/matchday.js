@@ -6,7 +6,7 @@ import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
 import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules } from './tactics.js';
-import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played } from './match.js';
+import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, aiSetPieces } from './match.js';
 import * as sound from './sound.js';
 import { available, availableFor, availabilityText, moraleWord, unavailableSet } from './squad.js';
 import { ntUserMatch, ensureNtSides, ntClubId, setNtResult } from './ntplay.js';
@@ -151,6 +151,62 @@ function assign(tier, kind, index, pid) {
 
 function posName(role) { return POSITIONS[role].name; }
 
+// ---------- Set pieces and opposition instructions ----------
+
+export const OPP_INSTR = { '': 'No instruction', tight: 'Tight marking', close: 'Close down quickly', weak: 'Show onto his weaker foot', hard: 'Tackle hard' };
+const OPP_MAX = 3;
+function ourSp() {
+  const world = W(), c = ourClub();
+  if (c.nt) return (world.user.ntSp = world.user.ntSp || {});
+  return (c.sp = c.sp || {});
+}
+function oppId(m) { return m.h === ourId() ? m.a : m.h; }
+function oppInstr(m) {
+  const u = W().user;
+  if (!u.opp || u.opp.club !== oppId(m)) u.opp = { club: oppId(m), ins: {} };
+  return u.opp.ins;
+}
+function oppEleven(m) {
+  const world = W(), c = world.clubs[oppId(m)];
+  return autoPick(world, c, c.formation || '4-4-2', unavailableSet(world, c), 0).slots.filter(s => s.pid);
+}
+
+function setPieceSection(squad) {
+  const sp = ourSp();
+  const best = (f) => squad.slice().filter(p => p.pos !== 'GK').sort((a, b) => f(b.a) - f(a.a));
+  const sel = (key, label, f, what) => {
+    const ps = best(f);
+    return `<div><label for="sp-${key}">${label}</label><select id="sp-${key}" data-md-sp="${key}"><option value="">Best available (${esc(ps[0] ? playerName(ps[0]) : 'none')})</option>${ps.map(p => `<option value="${p.id}" ${sp[key] === p.id ? 'selected' : ''}>${esc(playerName(p))}, ${what(p.a)}</option>`).join('')}</select></div>`;
+  };
+  return `<h3>Set pieces</h3>
+  <div class="grid">
+    ${sel('cr', 'Corners and crossed free kicks', a => a.cro, a => `crossing ${Math.round(a.cro)}, passing ${Math.round(a.pas)}`)}
+    ${sel('fk', 'Shots from free kicks', a => a.fin + a.cro, a => `finishing ${Math.round(a.fin)}, crossing ${Math.round(a.cro)}`)}
+    ${sel('pen', 'Penalties', a => a.fin + a.cmp, a => `finishing ${Math.round(a.fin)}, composure ${Math.round(a.cmp)}`)}
+    <div><label for="sp-rt">Corner routine</label><select id="sp-rt" data-md-sp="rt">${Object.entries(ROUTINES).map(([k, v]) => `<option value="${k}" ${(sp.rt || 'mixed') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label for="sp-def">Defending corners</label><select id="sp-def" data-md-sp="def">${Object.entries(MARKINGS).map(([k, v]) => `<option value="${k}" ${(sp.def || 'mixed') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+  </div>
+  <details><summary>About set pieces</summary>
+  <p>Near post suits quick, sharp attackers; far post suits big, strong headers; short corners need a good passer and finishers; edge of the box needs a good shot from outside the area. Mixed is a bit of everything.</p>
+  <p>Zonal marking is strong against far-post balls but leaves room at the near post and on the edge of the box; man-marking follows runners and short routines but loses some battles with big headers. Mixed sits between.</p>
+  </details>`;
+}
+
+function oppSection(m) {
+  const world = W(), ins = oppInstr(m), c = world.clubs[oppId(m)];
+  const xi = oppEleven(m);
+  const n = Object.keys(ins).length;
+  const st = c.sp || aiSetPieces(c);
+  return `<h3>Opposition instructions</h3>
+  <p>${esc(c.name)} take ${ROUTINES[st.rt || 'mixed'].toLowerCase()} corners and defend them with ${MARKINGS[st.def || 'mixed'].toLowerCase()}. You can give instructions for up to ${OPP_MAX} of their players (${n} given).</p>
+  <table><caption>Their likely eleven</caption><thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Rating there</th><th scope="col">Foot</th><th scope="col">Instruction</th></tr></thead>
+  <tbody>${xi.map(s => { const p = P(s.pid); return `<tr><th scope="row">${esc(playerName(p))}</th><td>${posName(s.role)}</td><td>${ratingAt(p, s.role)}</td><td>${{ R: 'Right', L: 'Left', B: 'Both' }[p.foot]}</td>
+  <td><label class="sr" for="opp-${p.id}">Instruction for ${esc(playerName(p))}</label><select id="opp-${p.id}" data-md-opp="${p.id}">${Object.entries(OPP_INSTR).map(([k, v]) => `<option value="${k}" ${(ins[p.id] || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td></tr>`; }).join('')}</tbody></table>
+  <details><summary>About opposition instructions</summary>
+  <p>Tight marking keeps a player out of the game but pulls your shape about a little. Closing down hurries his shots and tires your players. Showing him onto his weaker foot spoils his shooting with his good foot (no use against a two-footed player). Tackling hard knocks him out of his stride but gives away more fouls and cards.</p>
+  </details>`;
+}
+
 function playerOption(p, role, selected) {
   const here = ratingAt(p, role);
   const nat = p.pos === role ? 'natural position' : `natural ${posName(p.pos).toLowerCase()}`;
@@ -224,6 +280,8 @@ export function matchdayView() {
   <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Rating there</th><th scope="col">Condition</th><th scope="col">Morale</th></tr></thead><tbody>${rows}</tbody></table>
   <table><caption>Substitutes: name ${u.bench.length}, use up to ${benchRules(m.tier).subs}</caption>
   <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Rating</th></tr></thead><tbody>${benchRows}</tbody></table>
+  ${setPieceSection(squad)}
+  ${oppSection(m)}
   <h3>Match settings</h3>
   <div class="grid">
     <div><label for="md-speed">Commentary speed</label><select id="md-speed" data-md-setting="speed">${Object.entries(SPEEDS).map(([k, v]) => `<option value="${k}" ${st.speed === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
@@ -263,7 +321,9 @@ export function startLive(instant) {
   const side = mi.h === ourId() ? 0 : 1;
   const lineups = {}; lineups[side] = { formation: u.formation, slots: u.slots.map(s => ({ ...s })), bench: u.bench.slice() };
   const tactics = {}; tactics[side] = { ...u.tactics };
-  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics }));
+  const sp = {}; sp[side] = { ...ourSp() };
+  const opp = {}; opp[side] = { ...oppInstr(mi) };
+  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics, sp, opp }));
   live = { m, mi, timer: null, paused: false, pending: [], instant };
   if (instant) {
     X.withRng(() => { let g = 0; while (!m.over && g++ < 500) { step(m); m.attention = null; } });
@@ -543,6 +603,19 @@ export function handleChange(el) {
   if (d.mdBench !== undefined) { assign(mi.tier, 'bench', +d.mdBench, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
   if (d.mdFormation !== undefined) { setUserFormation(mi.tier, el.value); X.go('matchday', null, false); refocus(el.id); return true; }
   if (d.mdTactic) { userTeam(mi.tier).tactics[d.mdTactic] = +el.value; return true; }
+  if (d.mdSp) {
+    const sp = ourSp();
+    if (d.mdSp === 'rt' || d.mdSp === 'def') sp[d.mdSp] = el.value; else if (el.value) sp[d.mdSp] = +el.value; else delete sp[d.mdSp];
+    X.announce(el.value ? `${el.labels && el.labels[0] ? el.labels[0].textContent : 'Set piece'}: ${el.options[el.selectedIndex].text.split(',')[0]}.` : 'The best available player will take them.');
+    return true;
+  }
+  if (d.mdOpp) {
+    const ins = oppInstr(mi), pid = +d.mdOpp;
+    if (el.value && !ins[pid] && Object.keys(ins).length >= OPP_MAX) { el.value = ''; X.announce(`You can give instructions for at most ${OPP_MAX} players. Clear one first.`); return true; }
+    if (el.value) ins[pid] = el.value; else delete ins[pid];
+    X.announce(el.value ? `${OPP_INSTR[el.value]} on ${P(pid).l}.` : `No instruction for ${P(pid).l}.`);
+    return true;
+  }
   if (d.mdSetting) {
     const st = world.user.settings;
     st[d.mdSetting] = el.type === 'checkbox' ? el.checked : el.value;

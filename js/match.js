@@ -45,6 +45,7 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
     // The dressing room (our club only) and the captain.
     harm: club.id === world.followed && !club.nt ? harmonyFactor(world, club) : 1,
     capt: club.nt ? null : captainOf(world, club),
+    sp: club.sp || aiSetPieces(club), opp: {},
     st: { shots: 0, on: 0, xg: 0, corners: 0, fouls: 0, yel: 0, red: 0, poss: 0, offside: 0, saves: 0 },
     units: null,
   };
@@ -74,6 +75,9 @@ export function createMatch(world, hId, aId, opts = {}) {
     detail: opts.detail !== false,
   };
   if (m.knockout && !m.knockout.agg) m.knockout.agg = [0, 0];
+  if (opts.sp) for (const k in opts.sp) if (m.teams[k]) m.teams[k].sp = { ...opts.sp[k] };
+  // Our instructions for individual opponents.
+  if (opts.opp) for (const k in opts.opp) if (m.teams[k]) m.teams[k].opp = { ...opts.opp[k] };
   return m;
 }
 
@@ -129,7 +133,7 @@ function computeUnits(m, t) {
   const tc = effTactics(m, t);
   const ment = tc.mentality - 2, press = tc.press - 1, line = tc.line - 1, width = tc.width - 1;
   u[2] *= 1 + 0.05 * ment + 0.02 * width; u[3] *= 1 + 0.04 * ment;
-  u[0] *= 1 - 0.035 * ment + 0.01 * press;
+  u[0] *= 1 - 0.035 * ment + 0.01 * press - 0.008 * Object.values(t.opp || {}).filter(k => k === 'tight').length;
   u[1] *= 1 + 0.01 * ment + 0.03 * press + 0.02 * line - 0.02 * width;
   const home = !m.neutral && t.side === 0 ? 1.035 : 1;
   const sh = t.shout && t.shout.until > clockMinute(m) ? t.shout.kind : null;
@@ -227,7 +231,7 @@ function drain(m, t) {
   for (const s of t.on) {
     if (!s.pid) continue;
     const a = P(m, s.pid).a;
-    const pressF = 1 + 0.25 * (tc.press - 1);
+    const pressF = 1 + 0.25 * (tc.press - 1) + 0.03 * Object.values(t.opp || {}).filter(k => k === 'close').length;
     const roleF = s.role === 'GK' ? 0.3 : 1;
     const loss = (0.3 + 0.1 * a.wor / 100) * pressF * roleF * (1.3 - 0.65 * a.sta / 100);
     t.energy[s.pid] = Math.max(15, t.energy[s.pid] - loss);
@@ -311,14 +315,14 @@ function rate(t, id, d) { if (id && t.rating[id] !== undefined) t.rating[id] = c
 
 function foul(m, D, A) {
   const fouler = weightedPick(onPitch(D), s => (s.role === 'GK' ? 0.05 : 1) * (0.5 + P(m, s.pid).a.tac / 100) * (UNIT_W[s.role][0] + 0.3));
-  const victim = weightedPick(onPitch(A), s => (s.role === 'GK' ? 0.02 : 1) * (0.4 + P(m, s.pid).a.dri / 100));
+  const victim = weightedPick(onPitch(A), s => (s.role === 'GK' ? 0.02 : 1) * (0.4 + P(m, s.pid).a.dri / 100) * ({ hard: 2.5, tight: 1.3 }[D.opp[s.pid]] || 1));
   if (!fouler || !victim) return;
   D.st.fouls++;
   rate(D, fouler.pid, -0.05);
   const sh = D.shout && D.shout.until > clockMinute(m) ? D.shout.kind : null;
   const cardF = sh === 'calm' ? 0.6 : sh === 'demand' ? 1.25 : 1;
   const tc = effTactics(m, D);
-  const temper = cardFactor(P(m, fouler.pid));
+  const temper = cardFactor(P(m, fouler.pid)) * (D.opp[victim.pid] === 'hard' ? 1.35 : 1);
   const red = chance(0.002 * cardF * temper);
   const yellow = !red && chance(0.1 * cardF * temper * (1 + 0.15 * (tc.press - 1)));
   const dangerous = chance(0.08);
@@ -379,7 +383,7 @@ function chooseType(m, A, D) {
 const SHOOT_W = { ST: 2.2, AM: 1.5, RW: 1.5, LW: 1.5, RM: 0.8, LM: 0.8, CM: 0.75, DM: 0.35, RB: 0.25, LB: 0.25, RWB: 0.4, LWB: 0.4, CB: 0.15, GK: 0 };
 const HEAD_W = { ST: 3, AM: 0.8, RW: 0.7, LW: 0.7, RM: 0.5, LM: 0.5, CM: 0.6, DM: 0.4, RB: 0.2, LB: 0.2, RWB: 0.3, LWB: 0.3, CB: 0.6, GK: 0 };
 const XG_SCALE = 1;
-const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78 };
+const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78, shortc: 0.066, edge: 0.046 };
 
 function attack(m, A, D) {
   if (!onPitch(A).length || !onPitch(D).length) return;
@@ -401,14 +405,14 @@ function attack(m, A, D) {
     const k = type === 'cross' || type === 'cutback' ? a.cro : type === 'dribble' ? a.dri : a.pas * 0.6 + a.vis * 0.4;
     const wideRole = ['RM', 'LM', 'RW', 'LW', 'RWB', 'LWB', 'RB', 'LB'].includes(s.role);
     const roleW = type === 'cross' || type === 'cutback' ? (wideRole ? 1.5 : 0.25) : type === 'dribble' ? (UNIT_W[s.role][2] + 0.1) : (UNIT_W[s.role][1] + UNIT_W[s.role][2] * 0.5);
-    return roleW * Math.pow(k / 50, 2);
+    return roleW * Math.pow(k / 50, 2) * markF(D, s.pid);
   });
   const header = type === 'cross' && chance(0.6);
   let shooter = type === 'dribble' || type === 'long' ? creator : weightedPick(out.filter(s => s !== creator).concat(out.length === 1 ? [creator] : []), s => {
     const a = P(m, s.pid).a;
-    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3));
+    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3)) * markF(D, s.pid);
   });
-  if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2));
+  if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2) * markF(D, s.pid));
   if (!shooter || !creator) return;
   const defn = weightedPick(onPitch(D).filter(s => s.role !== 'GK').concat(onPitch(D).length === 1 ? onPitch(D) : []), s => UNIT_W[s.role][0] + 0.05);
   // Penalties come from runs into the box.
@@ -427,36 +431,89 @@ function attack(m, A, D) {
       if (D.yellow.has(did)) { D.st.red++; D.secondYellow.add(did); D.banLen[did] = 1; sendOff(m, D, did); ev(m, 'red', D.side, C.secondYellow(m, D, did, A, shooter.pid), true, { sound: 'card' }); }
       else { D.yellow.add(defn.pid); D.st.yel++; ev(m, 'yellow', D.side, C.yellowPen(m, D, defn.pid), true, { sound: 'card' }); }
     }
-    const taker = onPitch(A).filter(s => s.role !== 'GK').sort((a, b) => (P(m, b.pid).a.fin + P(m, b.pid).a.cmp) - (P(m, a.pid).a.fin + P(m, a.pid).a.cmp))[0];
+    const taker = spTaker(m, A, 'pen', a => a.fin + a.cmp);
     return shot(m, A, D, taker, null, 'pen', defn);
   }
   shot(m, A, D, shooter, creator === shooter ? null : creator, header ? 'header' : type, defn);
 }
+
+// A chosen set-piece taker if he is on the pitch, otherwise the best man for it.
+function spTaker(m, t, key, score) {
+  const set = t.sp && t.sp[key];
+  const out = onPitch(t).filter(s => s.role !== 'GK');
+  const s = set && out.find(x => x.pid === set);
+  if (s) return s;
+  return out.slice().sort((a, b) => score(P(m, b.pid).a) - score(P(m, a.pid).a))[0];
+}
+
+// Corner routines: where the ball is aimed, who it is aimed at, and how the other side defends it.
+const ROUTINE = {
+  mixed: { win: 0.33, air: a => a.hea * 0.6 + a.str * 0.4, w: { CB: 1.6, ST: 2 }, other: 0.5, xg: 1 },
+  near: { win: 0.345, air: a => a.hea * 0.35 + a.pac * 0.35 + a.pos * 0.3, w: { ST: 2, AM: 1.2, RW: 1.2, LW: 1.2, CB: 0.9 }, other: 0.6, xg: 1.04 },
+  far: { win: 0.3, air: a => a.hea * 0.7 + a.str * 0.3, w: { CB: 2.4, ST: 1.6 }, other: 0.4, xg: 0.98 },
+};
+const MARKING = {
+  mixed: { air: a => a.hea * 0.6 + a.str * 0.4, vs: {} },
+  // vs: how well each marking system copes with each routine (above 1 is better).
+  zonal: { air: a => a.hea * 0.65 + a.str * 0.25 + a.pos * 0.1, vs: { near: 0.9, far: 1.12, short: 0.95, edge: 0.94 } },
+  man: { air: a => a.hea * 0.45 + a.mar * 0.35 + a.str * 0.2, vs: { near: 1.06, far: 0.94, short: 1.15, edge: 1.15 } },
+};
 
 function setPiece(m, A, D, kind) {
   if (kind === 'corner') A.st.corners++;
   const out = onPitch(A).filter(s => s.role !== 'GK');
   if (!out.length) return;
   if (kind === 'freekick' && chance(0.3)) {
-    const taker = out.sort((a, b) => (P(m, b.pid).a.fin + P(m, b.pid).a.cro) - (P(m, a.pid).a.fin + P(m, a.pid).a.cro))[0];
+    const taker = spTaker(m, A, 'fk', a => a.fin + a.cro);
     if (m.detail) ev(m, 'fk', A.side, C.freekickLineUp(m, A, taker.pid), false);
     return shot(m, A, D, taker, null, 'freekick', null);
   }
-  const taker = out.sort((a, b) => P(m, b.pid).a.cro - P(m, a.pid).a.cro)[0];
-  if (m.detail) ev(m, kind === 'corner' ? 'corner' : 'fk', A.side, kind === 'corner' ? C.corner(m, A, taker.pid) : C.freekickCross(m, A, taker.pid), false);
-  // Aerial battle.
-  const air = t => onPitch(t).reduce((s, x) => s + (x.role === 'GK' ? 0 : P(m, x.pid).a.hea * 0.6 + P(m, x.pid).a.str * 0.4), 0) / 10;
-  if (!chance(0.33 * air(A) / Math.max(10, air(D)))) {
+  const taker = spTaker(m, A, 'cr', a => a.cro);
+  const rt = kind === 'corner' ? (A.sp.rt || 'mixed') : 'mixed';
+  const mk = MARKING[D.sp.def] || MARKING.mixed;
+  const vs = mk.vs[rt] || 1;
+  const others = out.filter(s => s.pid !== taker.pid);
+  if (rt === 'short' || rt === 'edge') {
+    if (m.detail) ev(m, 'corner', A.side, rt === 'short' ? C.cornerShort(m, A, taker.pid) : C.cornerEdge(m, A, taker.pid), false);
+    const tq = P(m, taker.pid).a[rt === 'short' ? 'pas' : 'cro'];
+    if (!chance((rt === 'short' ? 0.3 : 0.37) * (0.75 + 0.5 * tq / 100) / vs) || !others.length) {
+      if (m.detail && chance(0.6)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
+      return;
+    }
+    const shooter = rt === 'short'
+      ? weightedPick(others, s => (SHOOT_W[s.role] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 1.5))
+      : weightedPick(others, s => ({ CM: 1.6, AM: 1.8, DM: 1, RM: 1, LM: 1 }[s.role] || 0.4) * Math.pow((P(m, s.pid).a.fin * 0.6 + P(m, s.pid).a.cmp * 0.4) / 50, 2));
+    const defn = weightedPick(onPitch(D).filter(s => s.role !== 'GK'), s => UNIT_W[s.role][0] + 0.05);
+    return shot(m, A, D, shooter, taker, rt === 'short' ? 'shortc' : 'edge', defn);
+  }
+  const R = ROUTINE[rt] || ROUTINE.mixed;
+  if (m.detail) ev(m, kind === 'corner' ? 'corner' : 'fk', A.side, kind === 'corner' ? C.corner(m, A, taker.pid, rt) : C.freekickCross(m, A, taker.pid), false);
+  // Aerial battle: our best six in the air for this routine against their six for their marking.
+  const best6 = (t, f) => { const v = onPitch(t).filter(x => x.role !== 'GK').map(x => f(P(m, x.pid).a)).sort((a, b) => b - a).slice(0, 6); return v.reduce((a, b) => a + b, 0) / Math.max(1, v.length) * 0.6 + 8; };
+  const air = best6(A, R.air) * (0.9 + 0.2 * P(m, taker.pid).a.cro / 100), dair = best6(D, mk.air);
+  if (!chance(R.win * (air / Math.max(10, dair)) / vs)) {
     if (m.detail && chance(0.6)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
     return;
   }
-  const header = weightedPick(out.filter(s => s.pid !== taker.pid), s => ({ CB: 1.6, ST: 2 }[s.role] || 0.5) * Math.pow(P(m, s.pid).a.hea / 50, 2));
+  const header = weightedPick(others, s => (R.w[s.role] || R.other) * Math.pow(R.air(P(m, s.pid).a) / 50, 2) * markF(D, s.pid));
   if (!header) return;
   const defn = weightedPick(onPitch(D).filter(s => s.role !== 'GK'), s => UNIT_W[s.role][0] + 0.05);
-  shot(m, A, D, header, taker, 'corner', defn);
+  shot(m, A, D, header, taker, 'corner', defn, R.xg);
 }
 
-function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot) {
+// Computer-run clubs keep a set-piece style of their own (worked out from the club, so nothing is saved).
+export const ROUTINES = { mixed: 'Mixed', near: 'Near post', far: 'Far post', short: 'Short', edge: 'Edge of the box' };
+export const MARKINGS = { mixed: 'Mixed', zonal: 'Zonal', man: 'Man-marking' };
+export function aiSetPieces(club) {
+  const n = Math.abs(+club.id || String(club.id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
+  return { rt: ['mixed', 'mixed', 'near', 'far', 'mixed', 'short', 'far', 'edge'][n % 8], def: ['mixed', 'zonal', 'man', 'zonal', 'mixed'][Math.floor(n / 8) % 5] };
+}
+
+// Opposition instructions: how much a marked player is kept out of the game.
+const OPP_F = { tight: 0.72, close: 0.9, weak: 0.95, hard: 0.85 };
+function markF(D, pid) { const k = D.opp && D.opp[pid]; return k ? OPP_F[k] : 1; }
+
+function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
   const sid = shooterSlot.pid, sp = P(m, sid), cf = cond(A, sid);
   const isHeader = type === 'header' || type === 'corner';
   const skill = (isHeader ? sp.a.hea * 0.6 + sp.a.str * 0.2 + sp.a.pos * 0.2 : sp.a.fin * 0.6 + sp.a.cmp * 0.25 + (type === 'dribble' ? sp.a.dri : sp.a.pos) * 0.15) * cf;
@@ -465,7 +522,10 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot) {
     const d = P(m, defSlot.pid).a, dc = cond(D, defSlot.pid);
     defSkill = (isHeader ? d.hea * 0.5 + d.str * 0.2 + d.mar * 0.3 : d.mar * 0.4 + d.tac * 0.3 + d.pos * 0.3) * dc;
   }
-  let xg = BASE_XG[type];
+  let xg = BASE_XG[type] * mul;
+  // Closed down quickly, or forced onto his weaker foot.
+  const oi = D.opp && D.opp[sid];
+  if (oi === 'close') xg *= 0.88; else if (oi === 'weak' && sp.foot !== 'B' && !isHeader) xg *= 0.88; else if (oi === 'tight') xg *= 0.95;
   // The shooter-against-defender matchup: part of the real chance, but not something an xG model sees.
   const skillF = type === 'pen' ? 1 : Math.exp((skill - defSkill) / 55);
   xg *= skillF;
@@ -518,6 +578,7 @@ function goal(m, ctx) {
   const { A, D, sid, cid } = ctx;
   m.score[A.side]++;
   A.goals[sid] = (A.goals[sid] || 0) + 1;
+  if (['corner', 'shortc', 'edge', 'freekick'].includes(ctx.type)) A.st.spg = (A.st.spg || 0) + 1;
   const assist = cid && chance(0.95) ? cid : null;
   if (assist) A.assists[assist] = (A.assists[assist] || 0) + 1;
   rate(A, sid, 1.0); rate(A, assist, 0.6);
@@ -537,10 +598,14 @@ function flavour(m, pA) {
 // ---------- Penalty shootout ----------
 
 function shootoutOrder(m, t) {
-  return onPitch(t).slice().sort((a, b) => {
+  const order = onPitch(t).slice().sort((a, b) => {
     const pa = P(m, a.pid).a, pb = P(m, b.pid).a;
     return (pb.fin + pb.cmp) - (pa.fin + pa.cmp);
   }).map(s => s.pid);
+  // Our penalty taker goes first.
+  const pen = t.sp && t.sp.pen;
+  if (pen && order.includes(pen)) return [pen, ...order.filter(x => x !== pen)];
+  return order;
 }
 
 function penaltyKick(m) {

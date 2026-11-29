@@ -64,7 +64,11 @@ export const commentary = {
   injury: (m, t, id) => `${N(m, id)} of ${t.name} is down injured and needs treatment.`,
   penaltyAwarded: (m, A, s, D, d) => `Penalty to ${A.name}! ${N(m, d)} brings down ${N(m, s)} in the box.`,
 
-  corner: (m, A, k) => pick([`Corner to ${A.name}. ${N(m, k)} to take.`, `${N(m, k)} swings in the corner.`, `${A.name} win a corner.`]),
+  corner: (m, A, k, rt) => rt === 'near' ? pick([`Corner to ${A.name}. ${N(m, k)} drives it to the near post.`, `${N(m, k)} whips the corner in low to the near post.`])
+    : rt === 'far' ? pick([`Corner to ${A.name}. ${N(m, k)} floats it to the far post.`, `${N(m, k)} hangs the corner up at the back post.`])
+    : pick([`Corner to ${A.name}. ${N(m, k)} to take.`, `${N(m, k)} swings in the corner.`, `${A.name} win a corner.`]),
+  cornerShort: (m, A, k) => pick([`${A.name} take the corner short. ${N(m, k)} works it along the edge of the box.`, `Short corner from ${N(m, k)}.`]),
+  cornerEdge: (m, A, k) => pick([`${N(m, k)} pulls the corner back to the edge of the area.`, `Corner to ${A.name}, played to the edge of the box.`]),
   freekickCross: (m, A, k) => `${N(m, k)} whips the free kick into the box.`,
   freekickLineUp: (m, A, k) => `${N(m, k)} lines up the free kick.`,
   cleared: (m, D, id) => pick([`${N(m, id)} heads it clear.`, `${D.name} clear their lines.`, `Cleared by ${N(m, id)}.`]),
@@ -100,6 +104,8 @@ export const commentary = {
       case 'through': how = by ? `${by} slides it through and ${who} finishes.` : `${who} runs through and slots it home.`; break;
       case 'dribble': how = `${who} beats his man and finishes low into the corner.`; break;
       case 'cutback': how = by ? `${by} cuts it back and ${who} sweeps it in.` : `${who} sweeps in the cut-back.`; break;
+      case 'shortc': how = by ? `The short corner works: ${by} finds ${who}, who fires in.` : `${who} scores from the short corner.`; break;
+      case 'edge': how = by ? `${by}'s corner drops to ${who} on the edge of the box, and he volleys it in!` : `${who} volleys in from the edge of the box!`; break;
       default: how = by ? `${by} crosses, ${who} finishes.` : `${who} finishes.`;
     }
     return `Goal for ${t}! ${how} ${goalMood(m, c.A.side)} ${scoreLine(m)}.`;
