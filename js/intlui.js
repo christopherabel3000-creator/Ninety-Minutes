@@ -4,7 +4,7 @@ import { CFG } from './lite.js';
 import { stageTable, compDays } from './comp.js';
 import { tieText } from './ko.js';
 import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey, englishStatus } from './continental.js';
-import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick, fedOf, fedCost, fedBuild, FED_KINDS, wouldPlayFor, ntObjectiveFor, fedStaff, fedHire, NT_ROLES } from './national.js';
+import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick, fedOf, fedCost, fedBuild, FED_KINDS, wouldPlayFor, ntObjectiveFor, fedStaff, fedHire, NT_ROLES, YOUTH_KEYS } from './national.js';
 import { POSITIONS } from './players.js';
 import { ROLES } from './club.js';
 import { money } from './money.js';
@@ -281,7 +281,7 @@ export function ntHomeView(today) {
   const nd = nextNtDay(world), nm = nd !== null ? ntUserMatch(world, nd) : null;
   const f = fedOf(world, c), sq = world.intl.squads[c];
   const offers = (world.mgrOffers || []).filter(o => !o.renewal).length;
-  const last = world.intl.recent.find(r => (r[2] === c || r[3] === c) && !['u21', 'u20', 'u17'].includes(r[1]));
+  const last = world.intl.recent.find(r => (r[2] === c || r[3] === c) && !YOUTH_KEYS.has(r[1]));
   return `<h2>Manager of ${esc(nationName(c))}</h2>
   <p>Today is ${formatDate(world.date)}. Won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. ${pos ? `${esc(nationName(c))} are ranked ${pos} in the world.` : ''} Reputation ${Math.round(m.rep)}.</p>
   ${last ? `<p>Last match: ${esc(natCompName(last[1]))}, ${esc(nationName(last[2]))} ${last[4]}, ${esc(nationName(last[3]))} ${last[5]}, ${shortDate(last[0])}.</p>` : ''}
