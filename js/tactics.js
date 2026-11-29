@@ -14,7 +14,15 @@ export const FORMATIONS = {
   '3-4-3': ['GK', 'CB', 'CB', 'CB', 'RWB', 'CM', 'CM', 'LWB', 'RW', 'ST', 'LW'],
   '5-3-2': ['GK', 'RWB', 'CB', 'CB', 'CB', 'LWB', 'CM', 'DM', 'CM', 'ST', 'ST'],
   '5-4-1': ['GK', 'RWB', 'CB', 'CB', 'CB', 'LWB', 'RM', 'CM', 'CM', 'LM', 'ST'],
+  '4-5-1': ['GK', 'RB', 'CB', 'CB', 'LB', 'RM', 'CM', 'CM', 'CM', 'LM', 'ST'],
+  '4-2-2-2': ['GK', 'RB', 'CB', 'CB', 'LB', 'DM', 'DM', 'AM', 'AM', 'ST', 'ST'],
+  '4-3-2-1': ['GK', 'RB', 'CB', 'CB', 'LB', 'CM', 'DM', 'CM', 'AM', 'AM', 'ST'],
+  '3-4-2-1': ['GK', 'CB', 'CB', 'CB', 'RWB', 'CM', 'CM', 'LWB', 'AM', 'AM', 'ST'],
+  '3-4-1-2': ['GK', 'CB', 'CB', 'CB', 'RWB', 'CM', 'CM', 'LWB', 'AM', 'ST', 'ST'],
 };
+// Names as shown (the formation's key stays the same in saves).
+export const FORMATION_LABEL = { '4-3-1-2': '4-3-1-2 (diamond)', '4-3-2-1': '4-3-2-1 (Christmas tree)', '4-2-2-2': '4-2-2-2 (box midfield)' };
+export const formationLabel = f => FORMATION_LABEL[f] || f;
 export const FORMATION_NAMES = Object.keys(FORMATIONS);
 
 export const TACTIC_OPTIONS = {
@@ -32,7 +40,7 @@ export function defaultTactics() {
 }
 
 export function randomFormation() {
-  const w = [['4-4-2', 4], ['4-3-3', 3], ['4-2-3-1', 4], ['4-1-4-1', 2], ['4-4-1-1', 2], ['3-5-2', 2], ['5-3-2', 1], ['3-4-3', 1], ['4-3-1-2', 1]];
+  const w = [['4-4-2', 4], ['4-3-3', 3], ['4-2-3-1', 4], ['4-1-4-1', 2], ['4-4-1-1', 2], ['3-5-2', 2], ['5-3-2', 1], ['3-4-3', 1], ['4-3-1-2', 1], ['3-4-2-1', 1], ['4-2-2-2', 0.5], ['4-3-2-1', 0.5], ['4-5-1', 0.5], ['3-4-1-2', 0.5]];
   let r = rand() * w.reduce((s, x) => s + x[1], 0);
   for (const [f, n] of w) if ((r -= n) < 0) return f;
   return '4-4-2';

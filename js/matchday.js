@@ -5,7 +5,8 @@ import { liteUserMatch } from './abroad.js';
 import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
-import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules } from './tactics.js';
+import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel } from './tactics.js';
+import { ROLES, rolesFor, slotRole, roleEdge, fitWord, bestRole } from './roles.js';
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, aiSetPieces } from './match.js';
 import * as sound from './sound.js';
 import { available, availableFor, availabilityText, moraleWord, unavailableSet } from './squad.js';
@@ -142,14 +143,20 @@ function assign(tier, kind, index, pid) {
   const cur = kind === 'slot' ? u.slots[index].pid : u.bench[index];
   if (cur === pid) return;
   const si = u.slots.findIndex(s => s.pid === pid), bi = u.bench.indexOf(pid);
-  if (kind === 'slot') u.slots[index].pid = pid; else u.bench[index] = pid;
-  if (si >= 0) u.slots[si].pid = cur;
+  if (kind === 'slot') { u.slots[index].pid = pid; u.slots[index].pr = null; } else u.bench[index] = pid;
+  if (si >= 0) { u.slots[si].pid = cur; u.slots[si].pr = null; }
   else if (bi >= 0) u.bench[bi] = cur;
 }
 
 // ---------- Views ----------
 
 function posName(role) { return POSITIONS[role].name; }
+// A list of the roles for a slot, each with how well this player suits it; the first is the staff's choice.
+function roleSelect(p, slot, id, data) {
+  const best = bestRole(p, slot.role), cur = slot.pr && ROLES[slot.pr] && ROLES[slot.pr].pos.includes(slot.role) ? slot.pr : '';
+  const opt = k => `${ROLES[k].name}, fit ${fitWord(roleEdge(p, slot.role, k))}`;
+  return `<label class="sr" for="${id}">Role for ${esc(playerName(p))}</label><select id="${id}" ${data}><option value="">Staff choice: ${esc(opt(best))}</option>${rolesFor(slot.role).map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${esc(opt(k))}</option>`).join('')}</select>`;
+}
 
 // ---------- Set pieces and opposition instructions ----------
 
@@ -250,7 +257,7 @@ export function matchdayView() {
   u.changes = [];
   const rows = u.slots.map((s, i) => {
     const opts = squad.slice().sort((a, b) => ratingAt(b, s.role) - ratingAt(a, s.role)).map(p => playerOption(p, s.role, p.id === s.pid)).join('');
-    return `<tr><th scope="row">${posName(s.role)}</th><td><label class="sr" for="slot-${i}">${posName(s.role)}</label><select id="slot-${i}" data-md-slot="${i}">${opts}</select></td><td>${ratingAt(P(s.pid), s.role)}</td><td>${Math.round(P(s.pid).cond)}%</td><td>${moraleWord(P(s.pid).mor)}</td></tr>`;
+    return `<tr><th scope="row">${posName(s.role)}</th><td><label class="sr" for="slot-${i}">${posName(s.role)}</label><select id="slot-${i}" data-md-slot="${i}">${opts}</select></td><td>${roleSelect(P(s.pid), s, `role-${i}`, `data-md-role="${i}"`)}</td><td>${ratingAt(P(s.pid), s.role)}</td><td>${Math.round(P(s.pid).cond)}%</td><td>${moraleWord(P(s.pid).mor)}</td></tr>`;
   }).join('');
   const benchRows = u.bench.map((id, i) => {
     const opts = squad.slice().sort((a, b) => b.ovr - a.ovr).map(p => `<option value="${p.id}" ${p.id === id ? 'selected' : ''}>${esc(playerName(p))}: ${posName(p.pos).toLowerCase()}, ${p.ovr}, condition ${Math.round(p.cond)}%</option>`).join('');
@@ -273,11 +280,11 @@ export function matchdayView() {
   </div>
   <h3>Formation and tactics</h3>
   <div class="grid">
-    <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option ${f === u.formation ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+    <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === u.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
     ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="md-t-${k}">${o.label}</label><select id="md-t-${k}" data-md-tactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === tc[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
   <table><caption>Starting eleven, average rating in position ${avg}</caption>
-  <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Rating there</th><th scope="col">Condition</th><th scope="col">Morale</th></tr></thead><tbody>${rows}</tbody></table>
+  <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Rating there</th><th scope="col">Condition</th><th scope="col">Morale</th></tr></thead><tbody>${rows}</tbody></table>
   <table><caption>Substitutes: name ${u.bench.length}, use up to ${benchRules(m.tier).subs}</caption>
   <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Rating</th></tr></thead><tbody>${benchRows}</tbody></table>
   ${setPieceSection(squad)}
@@ -463,11 +470,11 @@ function changesPanel(m, t) {
   <p id="sub-hint"></p>` : '<p>No more substitutions can be made now.</p>'}
   <h4>Shape and tactics</h4>
   <div class="grid">
-    <div><label for="live-formation">Formation</label><select id="live-formation" data-md-liveformation>${FORMATION_NAMES.map(f => `<option ${f === t.formation ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+    <div><label for="live-formation">Formation</label><select id="live-formation" data-md-liveformation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === t.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
     ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="live-t-${k}">${o.label}</label><select id="live-t-${k}" data-md-livetactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === t.tactics[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
   <h4>On the pitch</h4>
-  <ul>${t.on.filter(s => s.pid).map(s => `<li>${posName(s.role)}: ${esc(playerName(P(s.pid)))}, energy ${Math.round(t.energy[s.pid])}%, rating ${t.rating[s.pid].toFixed(1)}${t.injured.has(s.pid) ? ', injured' : ''}${t.yellow.has(s.pid) ? ', booked' : ''}</li>`).join('')}</ul>`;
+  <ul>${t.on.map((s, i) => [s, i]).filter(([s]) => s.pid).map(([s, i]) => `<li>${posName(s.role)}: ${esc(playerName(P(s.pid)))}, ${roleSelect(P(s.pid), s, `live-role-${i}`, `data-md-liverole="${i}"`)}, energy ${Math.round(t.energy[s.pid])}%, rating ${t.rating[s.pid].toFixed(1)}${t.injured.has(s.pid) ? ', injured' : ''}${t.yellow.has(s.pid) ? ', booked' : ''}</li>`).join('')}</ul>`;
 }
 
 function statsTable(m) {
@@ -599,6 +606,18 @@ export function handleChange(el) {
   const mi = live ? live.mi : userMatchOn(X.nextDay());
   if (!mi) return false;
   const world = W();
+  if (d.mdRole !== undefined) {
+    const sl = userTeam(mi.tier).slots[+d.mdRole];
+    sl.pr = el.value || null;
+    X.announce(`${P(sl.pid).l}: ${ROLES[slotRole(P(sl.pid), sl)].name}.`);
+    return true;
+  }
+  if (d.mdLiverole !== undefined && live) {
+    const t = live.m.teams[ourSide()], sl = t.on[+d.mdLiverole];
+    sl.pr = el.value || null; live.m.dirty = true;
+    X.announce(`${P(sl.pid).l}: ${ROLES[slotRole(P(sl.pid), sl)].name}.`);
+    return true;
+  }
   if (d.mdSlot !== undefined) { assign(mi.tier, 'slot', +d.mdSlot, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
   if (d.mdBench !== undefined) { assign(mi.tier, 'bench', +d.mdBench, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
   if (d.mdFormation !== undefined) { setUserFormation(mi.tier, el.value); X.go('matchday', null, false); refocus(el.id); return true; }

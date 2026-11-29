@@ -104,6 +104,7 @@ export const commentary = {
       case 'through': how = by ? `${by} slides it through and ${who} finishes.` : `${who} runs through and slots it home.`; break;
       case 'dribble': how = `${who} beats his man and finishes low into the corner.`; break;
       case 'cutback': how = by ? `${by} cuts it back and ${who} sweeps it in.` : `${who} sweeps in the cut-back.`; break;
+      case 'knock': how = by ? `${by} wins the long ball and knocks it down, and ${who} finishes.` : `${who} scores from the knock-down.`; break;
       case 'shortc': how = by ? `The short corner works: ${by} finds ${who}, who fires in.` : `${who} scores from the short corner.`; break;
       case 'edge': how = by ? `${by}'s corner drops to ${who} on the edge of the box, and he volleys it in!` : `${who} volleys in from the edge of the box!`; break;
       default: how = by ? `${by} crosses, ${who} finishes.` : `${who} finishes.`;

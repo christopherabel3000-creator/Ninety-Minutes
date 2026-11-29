@@ -8,6 +8,7 @@ import { autoPick, FORMATIONS, defaultTactics, reshape } from './tactics.js';
 import { commentary as C } from './commentary.js';
 import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 import { injuryRiskFactor } from './club.js';
+import { ROLES, slotRole, roleFactor } from './roles.js';
 import { cardFactor, bigGameFactor, harmonyFactor, captainOf, captainFactor } from './dressing.js';
 
 // How much each position contributes to defending, midfield control, chance creation and finishing.
@@ -120,11 +121,23 @@ let condBig = false; // a knockout match: some players rise to it, some freeze
 function computeUnits(m, t) {
   const u = [0, 0, 0, 0], ws = [0, 0, 0, 0];
   let gk = 25;
+  // Team-wide effects of the players' roles.
+  const rx = t.rx = { cross: 0, through: 0, long: 0, press: 0, stopper: 0, sweeper: false, target: null };
   for (const s of t.on) {
-    if (!s.pid) continue;
-    const p = P(m, s.pid), f = familiarity(p, s.role) * cond(t, s.pid);
+    if (!s.pid) { s.rk = null; continue; }
+    const p = P(m, s.pid);
+    s.rk = slotRole(p, s);
+    const R = ROLES[s.rk] || {};
+    const f = familiarity(p, s.role) * cond(t, s.pid) * roleFactor(p, s.role, s.rk);
+    if (R.cross) rx.cross += R.cross;
+    if (R.through) rx.through += R.through;
+    if (R.long) rx.long += R.long;
+    if (R.press) rx.press += R.press;
+    if (R.stopper) rx.stopper++;
+    if (R.sweeper) rx.sweeper = true;
+    if (R.target) rx.target = s.pid;
     if (s.role === 'GK') { gk = roleScore(p, 'GK') * f; continue; }
-    const w = UNIT_W[s.role];
+    const w = UNIT_W[s.role].map((v, i) => Math.max(0, v * (R.mul ? R.mul[i] : 1) + (R.add ? R.add[i] : 0)));
     u[0] += w[0] * S.def(p.a) * f; u[1] += w[1] * S.mid(p.a) * f; u[2] += w[2] * S.att(p.a) * f; u[3] += w[3] * S.fin(p.a) * f;
     for (let i = 0; i < 4; i++) ws[i] += w[i];
   }
@@ -134,7 +147,7 @@ function computeUnits(m, t) {
   const ment = tc.mentality - 2, press = tc.press - 1, line = tc.line - 1, width = tc.width - 1;
   u[2] *= 1 + 0.05 * ment + 0.02 * width; u[3] *= 1 + 0.04 * ment;
   u[0] *= 1 - 0.035 * ment + 0.01 * press - 0.008 * Object.values(t.opp || {}).filter(k => k === 'tight').length;
-  u[1] *= 1 + 0.01 * ment + 0.03 * press + 0.02 * line - 0.02 * width;
+  u[1] *= 1 + 0.01 * ment + 0.03 * press + 0.02 * line - 0.02 * width + 0.1 * rx.press;
   const home = !m.neutral && t.side === 0 ? 1.035 : 1;
   const sh = t.shout && t.shout.until > clockMinute(m) ? t.shout.kind : null;
   const sm = sh === 'encourage' ? 1.02 : sh === 'demand' ? 1.035 : sh === 'calm' ? 0.99 : 1;
@@ -232,7 +245,7 @@ function drain(m, t) {
     if (!s.pid) continue;
     const a = P(m, s.pid).a;
     const pressF = 1 + 0.25 * (tc.press - 1) + 0.03 * Object.values(t.opp || {}).filter(k => k === 'close').length;
-    const roleF = s.role === 'GK' ? 0.3 : 1;
+    const roleF = (s.role === 'GK' ? 0.3 : 1) * ((ROLES[s.rk] || {}).drain || 1);
     const loss = (0.3 + 0.1 * a.wor / 100) * pressF * roleF * (1.3 - 0.65 * a.sta / 100);
     t.energy[s.pid] = Math.max(15, t.energy[s.pid] - loss);
   }
@@ -322,7 +335,7 @@ function foul(m, D, A) {
   const sh = D.shout && D.shout.until > clockMinute(m) ? D.shout.kind : null;
   const cardF = sh === 'calm' ? 0.6 : sh === 'demand' ? 1.25 : 1;
   const tc = effTactics(m, D);
-  const temper = cardFactor(P(m, fouler.pid)) * (D.opp[victim.pid] === 'hard' ? 1.35 : 1);
+  const temper = cardFactor(P(m, fouler.pid)) * (D.opp[victim.pid] === 'hard' ? 1.35 : 1) * ((ROLES[fouler.rk] || {}).cards || 1);
   const red = chance(0.002 * cardF * temper);
   const yellow = !red && chance(0.1 * cardF * temper * (1 + 0.15 * (tc.press - 1)));
   const dangerous = chance(0.08);
@@ -376,14 +389,15 @@ function chooseType(m, A, D) {
   const dribbleW = 0.7 * (avg(wide.concat(mids), 'dri') / 60);
   const longW = 0.45 * (1 + 0.2 * (tcA.mentality - 2));
   const cutW = 0.35 * (wide.length ? 1 : 0.3);
-  const types = [['cross', crossW], ['through', throughW], ['dribble', dribbleW], ['long', longW], ['cutback', cutW]];
+  const rx = A.rx || {};
+  const types = [['cross', crossW * (1 + (rx.cross || 0))], ['through', throughW * (1 + (rx.through || 0))], ['dribble', dribbleW], ['long', longW * (1 + (rx.long || 0))], ['cutback', cutW]];
   return weightedPick(types, x => x[1])[0];
 }
 
 const SHOOT_W = { ST: 2.2, AM: 1.5, RW: 1.5, LW: 1.5, RM: 0.8, LM: 0.8, CM: 0.75, DM: 0.35, RB: 0.25, LB: 0.25, RWB: 0.4, LWB: 0.4, CB: 0.15, GK: 0 };
 const HEAD_W = { ST: 3, AM: 0.8, RW: 0.7, LW: 0.7, RM: 0.5, LM: 0.5, CM: 0.6, DM: 0.4, RB: 0.2, LB: 0.2, RWB: 0.3, LWB: 0.3, CB: 0.6, GK: 0 };
 const XG_SCALE = 1;
-const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78, shortc: 0.066, edge: 0.046 };
+const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78, shortc: 0.066, edge: 0.046, knock: 0.085 };
 
 function attack(m, A, D) {
   if (!onPitch(A).length || !onPitch(D).length) return;
@@ -405,14 +419,22 @@ function attack(m, A, D) {
     const k = type === 'cross' || type === 'cutback' ? a.cro : type === 'dribble' ? a.dri : a.pas * 0.6 + a.vis * 0.4;
     const wideRole = ['RM', 'LM', 'RW', 'LW', 'RWB', 'LWB', 'RB', 'LB'].includes(s.role);
     const roleW = type === 'cross' || type === 'cutback' ? (wideRole ? 1.5 : 0.25) : type === 'dribble' ? (UNIT_W[s.role][2] + 0.1) : (UNIT_W[s.role][1] + UNIT_W[s.role][2] * 0.5);
-    return roleW * Math.pow(k / 50, 2) * markF(D, s.pid);
+    const cre = (ROLES[s.rk] || {}).cre;
+    return roleW * Math.pow(k / 50, 2) * markF(D, s.pid) * (cre && cre[type] ? cre[type] : 1);
   });
   const header = type === 'cross' && chance(0.6);
   let shooter = type === 'dribble' || type === 'long' ? creator : weightedPick(out.filter(s => s !== creator).concat(out.length === 1 ? [creator] : []), s => {
     const a = P(m, s.pid).a;
-    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3)) * markF(D, s.pid);
+    const R = ROLES[s.rk] || {};
+    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) * (R.head || 1) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3) * (R.sho || 1)) * markF(D, s.pid);
   });
-  if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2) * markF(D, s.pid));
+  let knock = null;
+  if (type === 'long' && A.rx && A.rx.target && chance(0.55)) {
+    // A long ball to the target man, who wins it and knocks it down for a runner.
+    knock = out.find(s => s.pid === A.rx.target);
+  }
+  if (knock) shooter = weightedPick(out.filter(s => s !== knock).concat(out.length === 1 ? [knock] : []), s => SHOOT_W[s.role] * Math.pow(P(m, s.pid).a.fin / 50, 1.3) * ((ROLES[s.rk] || {}).sho || 1) * markF(D, s.pid));
+  else if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2) * markF(D, s.pid));
   if (!shooter || !creator) return;
   const defn = weightedPick(onPitch(D).filter(s => s.role !== 'GK').concat(onPitch(D).length === 1 ? onPitch(D) : []), s => UNIT_W[s.role][0] + 0.05);
   // Penalties come from runs into the box.
@@ -434,6 +456,7 @@ function attack(m, A, D) {
     const taker = spTaker(m, A, 'pen', a => a.fin + a.cmp);
     return shot(m, A, D, taker, null, 'pen', defn);
   }
+  if (knock) return shot(m, A, D, shooter, knock, 'knock', defn);
   shot(m, A, D, shooter, creator === shooter ? null : creator, header ? 'header' : type, defn);
 }
 
@@ -538,6 +561,11 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
   } else xg *= 0.9 + 0.2 * (sp.a.fin + sp.a.cmp) / 200;
   const tempo = effTactics(m, A).tempo - 1;
   xg *= 1 - 0.04 * tempo;
+  // The defending side's roles: a sweeper keeper cleans up through balls but is caught out by long shots; stoppers
+  // win headers but can be turned by runners.
+  const drx = D.rx || {};
+  if (drx.sweeper) { if (type === 'through') xg *= 0.88; else if (type === 'long') xg *= 1.12; }
+  if (drx.stopper) { if (isHeader || type === 'knock') xg *= 1 - 0.05 * drx.stopper; else if (type === 'through') xg *= 1 + 0.04 * drx.stopper; }
   xg = clamp(xg, 0.01, 0.85);
   // Expected goals as a real xG model sees it: the quality of the chance, not the skill of the man shooting.
   // A good finisher beats this number over a season; a poor one falls short.
@@ -665,6 +693,7 @@ export function applySubs(m, t, subs) {
     if (!slot || !t.bench.includes(on)) continue;
     if (lim && isF(on) && !isF(off) && t.on.filter(s => isF(s.pid)).length >= lim.pitch) continue;
     slot.pid = on;
+    slot.pr = null;
     if (role) slot.role = role;
     t.minOff[off] = clockMinute(m); t.minOn[on] = clockMinute(m);
     t.bench = t.bench.filter(x => x !== on);
