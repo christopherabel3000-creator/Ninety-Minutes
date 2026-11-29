@@ -737,16 +737,19 @@ function confirmNew() {
 }
 
 document.addEventListener('change', async (e) => {
-  if (e.target.dataset && (e.target.dataset.iv || e.target.dataset.ntpick)) {
+  // Before any game is loaded only the save import applies.
+  if (!world && e.target.id !== 'import-file') return;
+  if (e.target.dataset && (e.target.dataset.iv || e.target.dataset.ntpick || e.target.dataset.ntypick)) {
     const r = intlChange(e.target, viewArg);
     if (r) { const id = e.target.id; view = r[0]; viewArg = r[1]; render(); const el = document.getElementById(id); if (el) el.focus(); return; }
   }
   if (e.target.id === 'names-country') { view = 'names'; viewArg = { c: e.target.value }; render(); document.getElementById('names-country').focus(); return; }
   if (e.target.dataset && e.target.dataset.rename) { namesChange(e.target); autosave(); announce('Renamed.'); return; }
-  if (mdChange(e.target)) { autosave(); return; }
-  if (trChange(e.target)) { autosave(); return; }
-  if (sqChange(e.target)) { autosave(); return; }
-  if (drChange(e.target)) { autosave(); return; }
+  if (!world) { if (e.target.id !== 'import-file') return; }
+  else if (mdChange(e.target)) { autosave(); return; }
+  if (world && trChange(e.target)) { autosave(); return; }
+  if (world && sqChange(e.target)) { autosave(); return; }
+  if (world && drChange(e.target)) { autosave(); return; }
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
   if (e.target.id === 'start-country') {
     // A country's jobs: it is brought up to full detail (and the one previewed before goes back to results level).

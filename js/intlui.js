@@ -4,6 +4,7 @@ import { CFG } from './lite.js';
 import { stageTable, compDays } from './comp.js';
 import { tieText } from './ko.js';
 import { compName, CONF_NAMES, clubName, parseKey, ranking, confCountries, contFixtures, coefficient, seasonCoef, ckey, englishStatus } from './continental.js';
+import { youthSideOf, youthLimit, ourYouthSquad, ourYouthComp, ntToggleYouthPick, NO_OLYMPICS } from './national.js';
 import { natCompName, nationName, natRanking, modelled, followedNations, eloOvr, eligible, natElo, ntRep, ntApply, ntResign, ntTogglePick, fedOf, fedCost, fedBuild, FED_KINDS, wouldPlayFor, ntObjectiveFor, fedStaff, fedHire, NT_ROLES, YOUTH_KEYS } from './national.js';
 import { POSITIONS } from './players.js';
 import { ROLES } from './club.js';
@@ -169,7 +170,7 @@ export function internationalView(arg) {
 
 // Change events from the selects on these screens: returns [view, arg] or null.
 export function intlChange(el, current) {
-  const id = el.dataset.ntpick ? 'ntpick' : el.dataset.iv;
+  const id = el.dataset.ntpick ? 'ntpick' : el.dataset.ntypick ? 'ntypick' : el.dataset.iv;
   if (!id) return null;
   const v = el.value;
   if (id === 'iv-filter') { onlyOurs = v === 'ENG'; return ['continental', { ...(current || {}) }]; }
@@ -182,6 +183,7 @@ export function intlChange(el, current) {
     return ['international', { tab: 'comps', id: el.dataset.comp, stage: +el.dataset.stage, round: +v }];
   }
   if (id === 'ntpick') { ntTogglePick(W(), +el.dataset.ntpick); return ['international', { tab: 'job' }]; }
+  if (id === 'ntypick') { ntToggleYouthPick(W(), +el.dataset.ntypick); return ['international', { tab: 'job' }]; }
   if (id === 'iv-tab') return ['international', { tab: v }];
   if (id === 'iv-icomp') return ['international', { tab: 'comps', id: v }];
   if (id === 'iv-istage') return ['international', { tab: 'comps', id: el.dataset.comp, stage: +v }];
@@ -199,13 +201,36 @@ export function intlReviewHtml() {
   return `${c.length ? `<h3>Continental winners</h3><ul>${c.map(h => `<li>${esc(compName(h.key))} ${esc(h.label)}: ${esc(h.wname)} beat ${esc(h.rname)}</li>`).join('')}</ul>` : ''}${n.length ? `<h3>International winners</h3><ul>${n.map(h => `<li>${esc(natCompName(h.key))} ${esc(h.label)}: ${esc(nationName(h.winner))} beat ${esc(nationName(h.runnerUp))}</li>`).join('')}</ul>` : ''}`;
 }
 
-function natFixtures(world, code) {
+function natFixtures(world, code, youth = false) {
   const out = [];
   for (const comp of world.intl.comps) for (const st of comp.stages) {
+    if (youth ? !ourYouthComp(world, comp) : comp.youth) continue;
     if (st.fx) for (const f of st.fx) if (f[3] < 0 && (f[1] === code || f[2] === code)) out.push([f[0], comp.key, f[1], f[2]]);
     if (st.rounds) for (const R of st.rounds) if (!R.done) for (const t of R.ties) if (t.h === code || t.a === code) R.days.forEach((d, i) => { if (i >= R.leg) out.push([d, comp.key, i ? t.h : t.a, i ? t.a : t.h]); });
   }
   return out.sort((a, b) => a[0] - b[0]).slice(0, 8);
+}
+
+// The youth side we run as national manager: its next matches and its squad.
+function youthHtml(world, c) {
+  const side = youthSideOf(c);
+  if (!side) return '';
+  const I = world.intl, L = youthLimit(side.keys[side.keys.length - 2] || side.keys[0]);
+  const fx = natFixtures(world, c, true);
+  const current = new Set(ourYouthSquad(world, c, side.keys.find(k => k !== 'oly') || 'oly').map(p => p.id));
+  const picks = I.ypicks && I.ypicks[c];
+  const chosen = new Set(picks || [...current]);
+  const young = eligible(world, c).filter(p => p.age <= L.age);
+  const over = eligible(world, c).filter(p => p.age > L.age).slice(0, 12);
+  const row = p => `<li><input type="checkbox" id="nty-${p.id}" data-ntypick="${p.id}" ${chosen.has(p.id) ? 'checked' : ''}> <label for="nty-${p.id}">${esc(`${p.f} ${p.l}`)}, ${esc(p.pos)}, rating ${p.ovr}, age ${p.age}, ${esc(world.clubs[p.club] ? world.clubs[p.club].name : '')}${p.inj ? ', injured' : ''}${p.ycaps ? `, ${p.ycaps} youth caps` : ''}</label></li>`;
+  const noOly = NO_OLYMPICS.includes(c);
+  return `<h4>${esc(side.name)}</h4>
+  <p>You also run the ${esc(side.name)}${noOly ? '' : ' and the Olympic team'}: their matches are played on the match day screen (on a day with a senior match, your staff take the youth side). Record: won ${(world.mgr.nt.y || {}).w || 0}, drawn ${(world.mgr.nt.y || {}).d || 0}, lost ${(world.mgr.nt.y || {}).l || 0}.${noOly ? ' Great Britain does not enter the Olympic tournament, so there is no Olympic team.' : ''}</p>
+  <h5>Next youth matches</h5><ul>${fx.map(f => `<li>${shortDate(f[0])}, ${esc(natCompName(f[1]))}: ${esc(nationName(f[2]))} against ${esc(nationName(f[3]))}</li>`).join('') || '<li>None drawn yet.</li>'}</ul>
+  <h5>Youth squad (${chosen.size} chosen; ${L.age} and under${noOly ? '' : ', plus up to three older players for the Olympics, in a squad of 18'})</h5>
+  <p>${young.length} eligible players in the game are ${L.age} or under. Players you do not pick are filled in from the best of the rest.</p>
+  <ul>${young.slice(0, 40).map(row).join('') || '<li>None.</li>'}</ul>
+  ${noOly ? '' : `<h5>Older players for the Olympics</h5><ul>${over.map(row).join('') || '<li>None.</li>'}</ul>`}`;
 }
 
 function jobHtml(world) {
@@ -235,6 +260,7 @@ function jobHtml(world) {
     <table><caption>Staff, paid by the federation</caption><thead><tr><th scope="col">Role</th><th scope="col">Name</th><th scope="col">Rating</th><th scope="col">Wage a week</th><th scope="col">Change</th></tr></thead><tbody>${NT_ROLES.map(r => `<tr><th scope="row">${esc(ROLES[r])}</th><td>${esc(st[r].name)}</td><td>${st[r].rating}</td><td>${money(st[r].wage)}</td><td><button type="button" data-fedhire="${r}">Look for a better ${esc(ROLES[r].toLowerCase())}</button></td></tr>`).join('')}</tbody></table>
     <h4>Next matches</h4><ul>${fx.map(f => `<li>${shortDate(f[0])}, ${esc(natCompName(f[1]))}: ${esc(nationName(f[2]))} against ${esc(nationName(f[3]))}</li>`).join('') || '<li>None drawn yet.</li>'}</ul>
     ${sq ? `<p>Current squad, called up for the ${esc(sq.why)}: ${sq.pids.length} players.</p>` : ''}
+    ${youthHtml(world, c)}
     <h4>Squad for the next call-up (${chosen.size} chosen, up to 26)</h4>
     <p>${all.length} players in the game are eligible for ${esc(nationName(c))}.</p>
     ${groups}

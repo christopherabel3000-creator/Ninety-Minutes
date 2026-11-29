@@ -101,7 +101,9 @@ export function handleClick(b) {
 }
 
 export function handleChange(el) {
-  const world = W(), d = el.dataset, c = world.clubs[world.followed];
+  const d = el.dataset;
+  if (d.drcapt === undefined && d.drvice === undefined) return false;
+  const world = W(), c = world.clubs[world.followed];
   if (d.drcapt !== undefined || d.drvice !== undefined) {
     const vice = d.drvice !== undefined;
     setCaptain(world, c, +el.value, vice);

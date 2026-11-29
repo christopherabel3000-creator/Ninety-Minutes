@@ -1013,7 +1013,7 @@ function youthFinals(world, key, y) {
   // Squads for the nations whose players are in the game.
   comp.data.ysq = {};
   for (const c of teams) if (modelled(world).includes(c)) {
-    const ps = youthSquadFor(world, c, key);
+    const ps = world.mgr && world.mgr.nt && world.mgr.nt.code === c && ourYouthComp(world, { youth: true, key }) ? ourYouthSquad(world, c, key) : youthSquadFor(world, c, key);
     if (ps.length >= 11) comp.data.ysq[c] = ps.map(p => p.id);
   }
   const ours = world.mgr && world.mgr.nt && comp.data.ysq[world.mgr.nt.code];
@@ -1022,22 +1022,38 @@ function youthFinals(world, key, y) {
   if (mine.length) world.news.unshift({ d: world.date, text: `${mine.map(p => `${p.f} ${p.l}`).join(', ')} ${mine.length === 1 ? 'is' : 'are'} in the squad for the ${natCompName(key)}.` });
 }
 function playYouth(world, comp, m, day) {
+  const job = world.mgr && world.mgr.nt;
+  const mine = job && ourYouthComp(world, comp) && (m.h === job.code || m.a === job.code);
   const st = c => { comp.data.str = comp.data.str || {}; if (comp.data.str[c] === undefined) comp.data.str[c] = comp.kind === 'yq' ? youthStrength(world, c, comp.data.fin) : eloStr(natElo(world, c)) - 2; return comp.data.str[c]; };
-  const res = simStr(st(m.h), st(m.a), true, m.ko);
+  // Our youth side's match, when it was played on the match day screen.
+  const o = world.intl.ntOverride;
+  let res;
+  if (mine && o && o.h === m.h && o.a === m.a) { res = o.res; world.intl.ntOverride = null; }
+  else res = simStr(st(m.h), st(m.a), true, m.ko);
   m.apply(res);
   record(world, comp.key, m.h, m.a, res, day);
+  if (mine) {
+    const us = m.h === job.code ? 0 : 1, gf = us ? res.ag : res.hg, ga = us ? res.hg : res.ag;
+    const won = res.winner === us || (res.winner === undefined || res.winner === null ? gf > ga : false), lost = res.winner === 1 - us || (res.winner == null && gf < ga);
+    job.y = job.y || { w: 0, d: 0, l: 0 };
+    if (won) job.y.w++; else if (lost) job.y.l++; else job.y.d++;
+    world.news.unshift({ d: day, text: `${youthSideName(job.code, comp.key)}, ${natCompName(comp.key)}: ${nationName(m.h)} ${res.hg + (res.et ? res.et[0] : 0)}, ${nationName(m.a)} ${res.ag + (res.et ? res.et[1] : 0)}${res.pens ? ` (${nationName(res.winner === 0 ? m.h : m.a)} win on penalties)` : ''}.` });
+  }
   for (const [code, side] of [[m.h, 0], [m.a, 1]]) {
     comp.data.ysq = comp.data.ysq || {};
     if (comp.kind === 'yq' && !comp.data.ysq[code] && modelled(world).includes(code)) {
-      const ps = youthSquadFor(world, code, comp.data.fin);
+      const ps = mine && code === job.code ? ourYouthSquad(world, code, comp.key) : youthSquadFor(world, code, comp.data.fin);
       comp.data.ysq[code] = ps.length >= 11 ? ps.map(p => p.id) : [];
     }
     const ids = comp.data.ysq[code];
     if (!ids || !ids.length) continue;
-    const ps = ids.map(id => world.players[id]).filter(p => p && !p.inj).slice(0, 14);
+    // Caps for those who played (from the live match), or the likely fourteen.
+    const played = res.players ? new Set(res.players.filter(l => l.side === side).map(l => l.id)) : null;
+    const ps = played ? [...played].map(id => world.players[id]).filter(Boolean) : ids.map(id => world.players[id]).filter(p => p && !p.inj).slice(0, 14);
     for (const p of ps) p.ycaps = (p.ycaps || 0) + 1;
     const goals = side === 0 ? res.hg + (res.et ? res.et[0] : 0) : res.ag + (res.et ? res.et[1] : 0);
     const att = ps.filter(p => ['ST', 'RW', 'LW', 'AM'].includes(p.pos));
+    if (played) { for (const l of res.players) if (l.side === side && l.g && world.players[l.id]) world.players[l.id].ygoals = (world.players[l.id].ygoals || 0) + l.g; continue; }
     for (let g = 0; g < goals; g++) { const p = (att.length && chance(0.7) ? att : ps)[Math.floor(rand() * (att.length && chance(0.7) ? att.length : ps.length))]; if (p) p.ygoals = (p.ygoals || 0) + 1; }
   }
 }
@@ -1078,12 +1094,64 @@ export function youthHosts(world, key, y) {
 }
 function youthHost(world, key, y) { return youthHosts(world, key, y)[0] || null; }
 
+// ---------- The youth side we manage ----------
+// A national manager also runs his nation's Olympic age group: the Under-21s in Europe, the Under-23s in Asia, Africa
+// and South America, and the Under-20s in North and Central America and Oceania (whose Under-20 championships are
+// their Olympic qualifiers), together with the Olympic team itself. The younger sides are left to the staff.
+export const YOUTH_SIDE = {
+  UEFA: { age: 21, name: 'Under-21s', keys: ['u21q', 'u21', 'oly'] },
+  AFC: { age: 23, name: 'Under-23s', keys: ['as23q', 'as23', 'oly'] },
+  CAF: { age: 23, name: 'Under-23s', keys: ['af23q', 'af23', 'oly'] },
+  CONMEBOL: { age: 23, name: 'Under-23s', keys: ['sa23', 'oly'] },
+  CONCACAF: { age: 20, name: 'Under-20s', keys: ['na20q', 'na20', 'u20', 'oly'] },
+  OFC: { age: 19, name: 'Under-19s', keys: ['oc19q', 'oc19', 'u20', 'oly'] },
+};
+export function youthSideOf(code) { return NATION[code] ? YOUTH_SIDE[NATION[code].conf] : null; }
+const finOf = key => (YOUTH[key] ? key : key.endsWith('q') ? key.slice(0, -1) : key);
+export function youthSideName(code, key) { return key === 'oly' ? 'Olympic team' : key === 'u20' ? 'Under-20s' : (youthSideOf(code) || {}).name || 'youth side'; }
+// Is this youth competition one our nation's managed side plays in?
+export function ourYouthComp(world, comp) {
+  const j = world.mgr && world.mgr.nt;
+  const side = j && youthSideOf(j.code);
+  return !!(side && comp.youth && side.keys.includes(comp.key));
+}
+// The age limit and over-age allowance for a youth competition.
+export function youthLimit(key) { const Y = YOUTH[finOf(key)]; return { age: Y ? Y.age : 21, over: finOf(key) === 'oly' ? 3 : 0, size: finOf(key) === 'oly' ? 18 : 23 }; }
+// Our youth squad for a competition: the manager's picks that fit its age rules, filled with the best of the rest.
+export function ourYouthSquad(world, code, key) {
+  const L = youthLimit(key);
+  const fits = (p, over) => p && !p.inj && world.clubs[p.club] && eligibleFor(world, p, code) && (p.age <= L.age || over);
+  const picks = ((world.intl.ypicks && world.intl.ypicks[code]) || []).map(id => world.players[id]);
+  const young = picks.filter(p => fits(p, false));
+  const overs = L.over ? picks.filter(p => p && p.age > L.age && fits(p, true)).slice(0, L.over) : [];
+  let ps = [...young, ...overs].slice(0, L.size);
+  // Fill to a full squad, keeping at least two goalkeepers.
+  const rest = youthSquadFor(world, code, finOf(key)).filter(p => !ps.includes(p));
+  const gk = ps.filter(p => p.pos === 'GK').length;
+  if (gk < 2) ps = [...ps, ...rest.filter(p => p.pos === 'GK').slice(0, 2 - gk)];
+  if (ps.length < L.size) ps = [...ps, ...rest.filter(p => !ps.includes(p))].slice(0, L.size);
+  return ps;
+}
+export function ntToggleYouthPick(world, pid) {
+  const job = world.mgr && world.mgr.nt;
+  if (!job) return;
+  const I = world.intl;
+  I.ypicks = I.ypicks || {};
+  let list = I.ypicks[job.code];
+  const side = youthSideOf(job.code);
+  if (!list) list = youthSquadFor(world, job.code, side.keys[1] || side.keys[0]).map(p => p.id);
+  list = list.includes(pid) ? list.filter(x => x !== pid) : [...list, pid].slice(0, 26);
+  I.ypicks[job.code] = list;
+}
+
 // A squad for a youth side: the best eligible players of the age; at the Olympics 18 with up to three over-age players.
 export function youthSquadFor(world, code, key) {
   const Y = YOUTH[key], lim = Y ? Y.age : 21;
   const young = eligible(world, code).filter(p => p.age <= lim && !p.inj);
-  if (key === 'oly') return [...young.slice(0, 15), ...eligible(world, code).filter(p => p.age > lim && !p.inj).slice(0, 3)].sort((a, b) => b.ovr - a.ovr).slice(0, 18);
-  return young.slice(0, 21);
+  // Two or three goalkeepers, then the best of the rest.
+  const pickFrom = (list, n) => { const g = list.filter(p => p.pos === 'GK').slice(0, n >= 20 ? 3 : 2); return [...g, ...list.filter(p => p.pos !== 'GK').slice(0, n - g.length)]; };
+  if (key === 'oly') return [...pickFrom(young, 15), ...eligible(world, code).filter(p => p.age > lim && !p.inj && p.pos !== 'GK').slice(0, 3)].slice(0, 18);
+  return pickFrom(young, 21);
 }
 
 function yqComp(world, key, fin, F, extra = {}) {
