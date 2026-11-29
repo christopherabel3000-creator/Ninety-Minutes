@@ -461,7 +461,7 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 
 ### Rules still missing
 - Foreign-player rules for about 30 leagues that could not be confirmed (listed in data/rules.js), and parts of known rules: Serbia's 15 Serbians on the list from 2026-27, the Asian places in Iran and Uzbekistan, Germany's locally trained players, incentive payments for local players (Azerbaijan, Kazakhstan).
-- Built in section 27: league squad lists and the continental deadline, release clauses, add-ons, loan options and obligations, solidarity and training compensation, B teams and the SuperDraft. B team moves, promotion and caps add-ons, and the North American salary budget, allocation money and trades are built (section 29). Waivers, traded international slots, supplemental places, the U22 Initiative, MLS Next Pro and squad lists for computer clubs are built (section 30). Still to come: re-entry drafts and contract buyouts in North America, and roster rules for Next Pro itself.
+- Built in section 27: league squad lists and the continental deadline, release clauses, add-ons, loan options and obligations, solidarity and training compensation, B teams and the SuperDraft. B team moves, promotion and caps add-ons, and the North American salary budget, allocation money and trades are built (section 29). Waivers, traded international slots, supplemental places, the U22 Initiative, MLS Next Pro and squad lists for computer clubs are built (section 30). The Re-Entry Draft, buyouts, cash in trades, Next Pro's own roster rules and its independents in the US Open Cup are built (section 31).
 - Disciplinary appeals; VAR is not modelled.
 
 ### Club and squad depth still to come
@@ -668,9 +668,30 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 ### MLS Next Pro
 - A new league in the world: 32 clubs in Eastern and Western Conferences on the same calendar as the league above, closed (no promotion or relegation), with eight-team conference play-offs and a final. 28 are second teams of the league's clubs ("<club> II", in the same town); four are independent. Older saves get it when loaded.
 - Its second teams use the B team rules (section 29): while we manage a club with one, it is in full detail and appears on the Club page's B team tab. Players we send there stay on our roster and budget.
-- No international limit is modelled for Next Pro itself.
+- Next Pro's own roster rules: section 31.
 
 ### Computer clubs' squad lists
 - A computer club with more seniors than league places (after a loan comes back, a player turns 21, or a signing outside a window) no longer releases the weakest straight away. Outside windows it keeps them off its league list (its best players are registered) and they cannot play league matches; in a window it chooses its list again and releases any still over the limit.
 - The North American league has no 25-man list: its 30-man roster takes its place.
+
+## 31. Re-Entry Draft, buyouts, cash trades, Next Pro rules, and the Open Cup
+
+### Re-Entry Draft (North American league)
+- When contracts end (1 July here, after the season), players aged 22 to 34 with at least a year at a club in the league go into the Re-Entry Draft instead of free agency.
+- Stage 1, a week later: clubs pick in reverse order of the table, one at a time; a club that passes is out of the stage, which goes on until everyone has passed. A pick joins at his last wage. No club can take its own former player.
+- Stage 2, a week after that: the same with those left, but the pick only gives the club seven days to agree terms (computer clubs sign at once at his asking terms). A club can take its own former player only after every other club has passed.
+- Anyone left becomes a free agent. Computer clubs pick a player who would be among their best 16, with at most one better player in his position, if he fits their budget.
+- On the Transfers page (Re-Entry Draft): the eligible players with their stage, date and last wage, our ordered list (add and take off from the list or the player's page), and any rights we hold. We take the highest player left on our list when it is our turn, or pass. Rights from Stage 2 show on the player's page with an Offer him a contract button.
+
+### Contract buyouts
+- Up to two a calendar year, from the player's page. We pay everything left on the contract, he leaves at once as a free agent (no waivers) and stops counting against the budget. Releasing him instead puts him on waivers and costs half.
+
+### Cash in trades
+- Since 2025 the real league lets each club bring in two players and send out two a year in trades that include cash. Here: a trade can add cash one way, paid for a player; the payer's cash counts against its salary budget for the year (so it needs that much room), and half of cash received becomes allocation money. The other club weighs cash at face value.
+
+### MLS Next Pro's own rules
+- Rosters of up to 35, no salary budget and no age limits (as in the real guidelines). Seven international slots per club, which can be traded. Our Next Pro side can take up to 35 players.
+
+### US Open Cup
+- Next Pro's independent clubs (not the second teams, which the real cup leaves out) now enter, in the first round with the USL's lower clubs; Canadian clubs stay out.
 

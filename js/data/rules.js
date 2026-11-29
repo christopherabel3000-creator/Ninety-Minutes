@@ -23,7 +23,7 @@ export const RULES = {
   CHN: { reg: 6, squad: 5, pitch: 5, text: 'At most six foreign players registered in a season, five in a matchday squad and on the pitch.' },
   USA: { reg: 8, tradeSlots: true, resident: { years: 2, chance: 0.35, what: 'a green card' }, text: 'Eight international roster slots per club to begin with; slots can be traded between clubs in the league, so some clubs have more and some fewer. Players from the United States and Canada are domestic, and so is a foreign player once he has a green card (here, a chance each season after two years playing in the United States).' },
   USL: { resident: { years: 2, chance: 0.35, what: 'a green card' }, text: 'The USL\'s international-player limit could not be confirmed, so none is modelled; foreign players can still get green cards.' },
-  MNP: { resident: { years: 2, chance: 0.35, what: 'a green card' }, text: 'No international-player limit is modelled for Next Pro; players from the United States and Canada are domestic.' },
+  MNP: { reg: 7, tradeSlots: true, resident: { years: 2, chance: 0.35, what: 'a green card' }, text: 'Seven international roster slots per club (they can be traded), a roster of up to 35, no salary budget and no age limits. Players from the United States and Canada are domestic, and so is a foreign player once he has a green card.' },
   QAT: { reg: 10, pitch: 5, text: 'At most ten foreign players in the 28-man list, five of them on the pitch.' },
   UAE: { squad: 7, text: 'At most seven foreign players in a matchday squad.' },
   EGY: { reg: 5, young: { n: 3, maxAge: 21 }, squad: 5, text: 'At most five senior foreign players plus three young ones, and five in a matchday squad.' },

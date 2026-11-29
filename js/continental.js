@@ -861,7 +861,7 @@ function canChampNext(world, comp) {
 }
 
 // The US open cup (real 2027 format, April to December, one-off ties with extra time and penalties): the North
-// American league's 27 US-based clubs and the USL's clubs. The five USL seeds (its second level's play-off
+// American league's 27 US-based clubs, the USL's clubs and MLS Next Pro's independent clubs. The five USL seeds (its second level's play-off
 // champions and the next four in its table) join the league clubs in the round of 64; the other USL clubs start
 // in the first round (here only the ten weakest have to play in it, the amateur and reserve sides that fill
 // the real first round not being modelled). Its winners (or runners-up, if the winners are already in) go to
@@ -872,14 +872,17 @@ function openCupSeason(world, y) {
   const mls = finishOrder(world, 'USA').order.filter(k => { const c = U.clubs[parseKey(k)[1]]; return c && !CANADIAN_TOWNS.includes(c.town); });
   const uslTop = S ? finishOrder(world, 'USL').order : [];
   const uslLow = S ? Object.values(S.clubs).filter(c => c.t === 1).sort((a, b) => b.str - a.str).map(c => ckey('USL', c.id)) : [];
-  const seeded = uslTop.slice(0, 5), rest = [...uslTop.slice(5), ...uslLow];
+  // MLS Next Pro's independent clubs (not the second teams, which the real cup leaves out) start in the first round.
+  const N = world.lite.c.MNP;
+  const mnp = N ? Object.values(N.clubs).filter(c => !c.pa && !CANADIAN_TOWNS.includes(c.town)).sort((a, b) => b.str - a.str).map(c => ckey('MNP', c.id)) : [];
+  const seeded = uslTop.slice(0, 5), rest = [...uslTop.slice(5), ...uslLow, ...mnp];
   const comp = newComp(world, 'usoc', 'CONCACAF', y, String(y));
   comp.noCoef = true;
-  enter(world, comp, [...mls, ...uslTop, ...uslLow]);
+  enter(world, comp, [...mls, ...uslTop, ...uslLow, ...mnp]);
   const need = Math.max(0, mls.length + seeded.length + rest.length - 64);
   const playing = rest.slice(rest.length - need * 2);
   comp.data.waiting = [...mls, ...seeded, ...rest.slice(0, rest.length - need * 2)];
-  comp.data.tierOf = Object.fromEntries([...mls.map(k => [k, 0]), ...uslTop.map(k => [k, 1]), ...uslLow.map(k => [k, 2])]);
+  comp.data.tierOf = Object.fromEntries([...mls.map(k => [k, 0]), ...uslTop.map(k => [k, 1]), ...uslLow.map(k => [k, 2]), ...mnp.map(k => [k, 2])]);
   if (playing.length) comp.stages.push(koStage('Knockout rounds', koRound('First round', drawPairs(playing), [onDay(y, [4, 14], TUE)])));
   else { comp.stages.push(koStage('Knockout rounds', openCupRound(comp, 'Round of 64', comp.data.waiting, y))); comp.data.waiting = []; }
 }

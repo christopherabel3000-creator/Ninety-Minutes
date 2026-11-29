@@ -45,7 +45,8 @@ export function sendDown(world, p) {
   if (!b || p.club !== c.id) return 'We have no B team to send him to.';
   if (p.loan) return 'He is on loan here; he cannot be sent to the B team.';
   if (!canMoveNow(world, p)) return `Players aged ${FREE_AGE} or over can only move between the sides while a window is open.`;
-  if (b.squad.length >= B_MAX) return `${b.name} already have ${B_MAX} players.`;
+  const max = b.abroad === 'MNP' ? 35 : B_MAX;
+  if (b.squad.length >= max) return `${b.name} already have ${max} players.`;
   move(world, p, c, b);
   p.bt = c.id;
   c.bsent = (c.bsent || []).concat([p.id]);

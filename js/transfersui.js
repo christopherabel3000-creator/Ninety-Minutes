@@ -7,14 +7,15 @@ import { POSITIONS, POS_ORDER, playerName, squadKey } from './players.js';
 import {
   windowFor, nextWindow, askingPrice, clubResponse, playerDemand, playerResponse, completeTransfer, completeLoan, releasePlayer,
   acceptOffer, counterOffer, canRegister, estimateText, knowsExactly, startScouting, loanEndDay, STATUS, STATUS_ORDER, money,
-  playerValue, marketWage, yearsLeft, turnedDown,
+  playerValue, marketWage, yearsLeft, turnedDown, buyOut, buyoutsLeft,
 } from './transfers.js';
 import { totalWages, currencyName, toLocal, fromLocal } from './money.js';
 import { CFG } from './lite.js';
 import { scoutClub } from './abroad.js';
 import { releaseClause, hasClause, addonText, addonWorth, optionText, ADDON_KINDS, parseAddon } from './deals.js';
 import { draftSection, toggleDraft, moveUp } from './draft.js';
-import { isMLS, plan, budgetState, setDP, buyDown, proposeTrade, noFeeInLeague, onWaivers, claim, ROSTER, islotsOf } from './mls.js';
+import { isMLS, plan, budgetState, setDP, buyDown, proposeTrade, noFeeInLeague, onWaivers, claim, ROSTER, islotsOf, cashLeft } from './mls.js';
+import { reentryPlayers, toggleReentry } from './reentry.js';
 import { ensureList, listLimit, listText, setListed, isListed } from './registration.js';
 
 let X = null;
@@ -98,13 +99,15 @@ function rosterSection(c) {
   <td>${x.p.dp ? `<button type="button" data-mlsdp="${x.p.id}" data-on="0">Remove ${esc(x.p.l)}'s designated status</button>` : `<button type="button" data-mlsdp="${x.p.id}" data-on="1">Make ${esc(x.p.l)} a designated player</button> <button type="button" data-mlsbd="${x.p.id}">Buy ${esc(x.p.l)} down</button>`}</td></tr>`).join('')}</tbody></table>
   <div><label for="mls-bd">Amount to buy down, in ${currencyName()}</label><input id="mls-bd" type="number" min="0" step="10000" value="100000"></div>
   <h3>Trades</h3>
-  <p>Clubs in this league do not sell players to each other: they trade players and allocation money. The other club must come out ahead on value.</p>
+  <p>Clubs in this league do not sell players to each other outright: they trade players, allocation money and international slots, and each club can bring in two players and send out two a year with cash added (cash paid counts against the salary budget; half of cash received becomes allocation money). This year we can still bring in ${cashLeft(world, c).in} and send out ${cashLeft(world, c).out} for cash. The other club must come out ahead on value.</p>
   <div class="grid">
     <div><label for="tr-with">Trade with</label><select id="tr-with" data-tradewith><option value="">Choose a club</option>${others.map(o => `<option value="${o.id}" ${other && o.id === other.id ? 'selected' : ''}>${esc(o.name)}, allocation money ${money(o.alloc || 0)}</option>`).join('')}</select></div>
     ${other ? `<div><label for="tr-give">We give</label><select id="tr-give"><option value="">No player</option>${ours.map(opt).join('')}</select></div>
     <div><label for="tr-get">We get</label><select id="tr-get"><option value="">No player</option>${theirs.map(opt).join('')}</select></div>
     <div><label for="tr-aout">Allocation money we send, in ${currencyName()}</label><input id="tr-aout" type="number" min="0" step="10000" value="0"></div>
     <div><label for="tr-ain">Allocation money we ask for, in ${currencyName()}</label><input id="tr-ain" type="number" min="0" step="10000" value="0"></div>
+    <div><label for="tr-cout">Cash we pay for their player, in ${currencyName()}</label><input id="tr-cout" type="number" min="0" step="10000" value="0"></div>
+    <div><label for="tr-cin">Cash we ask for our player, in ${currencyName()}</label><input id="tr-cin" type="number" min="0" step="10000" value="0"></div>
     <div><label for="tr-sout">International slots we send</label><input id="tr-sout" type="number" min="0" max="${islotsOf(c)}" step="1" value="0"></div>
     <div><label for="tr-sin">International slots we ask for</label><input id="tr-sin" type="number" min="0" step="1" value="0"></div>
     <div><button type="button" data-tr="trade">Propose the trade</button></div>` : ''}
@@ -112,9 +115,21 @@ function rosterSection(c) {
   ${waiversList(world, c)}`;
 }
 
+function reentrySection(world, c) {
+  const ps = reentryPlayers(world).filter(p => p.reent.stage < 3).sort((a, b) => b.ovr - a.ovr);
+  const list = (world.reentryList || []).map(id => world.players[id]).filter(p => p && p.reent);
+  const rights = Object.values(world.players).filter(p => p.rights && p.rights.club === c.id);
+  return `<h3>Re-Entry Draft</h3>
+  <p>Out-of-contract players aged 22 or over with a year in the league go into the Re-Entry Draft in July instead of free agency. Stage 1, a week after contracts end: a pick joins at his last wage. Stage 2, a week later: a pick gives seven days to agree terms. Clubs pick in reverse order of the table; we take the highest player left on our list. We cannot take our own former players in Stage 1, and in Stage 2 only after every other club has passed. Anyone left becomes a free agent.</p>
+  ${rights.length ? `<p>Rights we hold: ${rights.map(p => `<button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button> until ${formatDate(p.rights.until, false)}`).join(', ')}.</p>` : ''}
+  ${ps.length ? `<h4>Our re-entry list, ${list.length}</h4>${list.length ? `<ol>${list.map(p => `<li>${esc(playerName(p))}</li>`).join('')}</ol>` : '<p>Empty: we will pass.</p>'}
+  <h4>Eligible players, ${ps.length}</h4><ul>${ps.map(p => `<li><button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button>, ${POSITIONS[p.pos].name.toLowerCase()}, ${p.age}, ${p.ovr}, Stage ${p.reent.stage} on ${formatDate(p.reent.on, false)}, last wage ${weeklyM(p.reent.wage)}${p.reent.from === c.id ? ', ours' : ` <button type="button" data-reent="${p.id}">${(world.reentryList || []).includes(p.id) ? `Take ${esc(p.l)} off our list` : `Add ${esc(p.l)} to our list`}</button>`}</li>`).join('')}</ul>` : '<p>Nobody is in the Re-Entry Draft at the moment.</p>'}`;
+}
+
 function waiversList(world, c) {
   const ps = onWaivers(world);
   return `<h3>Waivers</h3>${ps.length ? `<ul>${ps.map(p => `<li><button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button>, ${POSITIONS[p.pos].name.toLowerCase()}, ${p.age}, ${p.ovr}, waived by ${esc(world.clubs[p.waiv.from] ? world.clubs[p.waiv.from].name : 'a club')} (${weeklyM(p.con.wage)} until June ${p.con.end})${p.waiv.from !== c.id ? ` <button type="button" data-waive="${p.id}">${p.waiv.claims.includes(c.id) ? `Withdraw our claim for ${esc(p.l)}` : `Claim ${esc(p.l)}`}</button>` : ''}</li>`).join('')}</ul>` : '<p>Nobody is on waivers.</p>'}
+  ${reentrySection(world, c)}
   <p>A player released while under contract goes on waivers for three days. Any club in the league can claim him and take over his contract; the club with the worst record wins. Unclaimed, he becomes a free agent.</p>`;
 }
 
@@ -178,7 +193,7 @@ function runSearch() {
   const world = W();
   const out = [];
   for (const p of Object.values(world.players)) {
-    if (p.club === world.followed || (p.draft && !p.club) || p.acad || p.waiv) continue;
+    if (p.club === world.followed || (p.draft && !p.club) || p.acad || p.waiv || p.reent || (p.rights && p.rights.club !== world.followed)) continue;
     if (search.pos && p.pos !== search.pos && p.pos2 !== search.pos) continue;
     if (p.age > search.age) continue;
     const c = clubOf(p);
@@ -227,6 +242,16 @@ export function playerTransferBlock(p) {
   if (p.acad) return '<p>In the academy. Give him a professional contract from the Academy section of the Club page.</p>';
   // Our B team's players move by promotion, not transfer (see the B team buttons above).
   if (me && c && (p.bt === me.id || (c.pa === me.id))) return '';
+  if (p.reent && p.reent.stage < 3) {
+    const from = world.clubs[p.reent.from];
+    const on = me && isMLS(me);
+    const listed = (world.reentryList || []).includes(p.id);
+    return `<p>In the Re-Entry Draft, Stage ${p.reent.stage}, on ${formatDate(p.reent.on, false)} (last club ${esc(from ? from.name : 'unknown')}, last wage ${weeklyM(p.reent.wage)}). ${p.reent.stage === 1 ? 'A Stage 1 pick joins at his last wage.' : 'A Stage 2 pick gives seven days to agree terms.'}${listed ? ` Number ${world.reentryList.indexOf(p.id) + 1} on our re-entry list.` : ''}</p>${on && p.reent.from !== me.id ? `<div class="actions"><button type="button" data-reent="${p.id}">${listed ? `Take ${esc(p.l)} off our re-entry list` : `Add ${esc(p.l)} to our re-entry list`}</button></div>` : ''}`;
+  }
+  if (p.rights && p.rights.club === (me && me.id)) {
+    return `<p>We hold his rights from the Re-Entry Draft until ${formatDate(p.rights.until, false)}: agree a contract by then or he becomes a free agent.</p><div class="actions"><button type="button" data-tr-talk="${p.id}" data-mode="free">Offer him a contract</button></div>`;
+  }
+  if (p.rights) return `<p>${esc(world.clubs[p.rights.club] ? world.clubs[p.rights.club].name : 'Another club')} hold his rights from the Re-Entry Draft until ${formatDate(p.rights.until, false)}.</p>`;
   if (p.waiv) {
     const from = world.clubs[p.waiv.from];
     const canClaim = me && isMLS(me) && p.waiv.from !== me.id;
@@ -236,7 +261,7 @@ export function playerTransferBlock(p) {
   if (p.club === world.followed && !p.loan) {
     return `<h3>Contract</h3>
     <p>${p.con ? `${weeklyM(p.con.wage)} until June ${p.con.end}, ${STATUS[p.con.status].toLowerCase()}.` : ''} Value ${money(playerValue(world, p))}.${hasClause(world, p) ? ` Release clause ${money(releaseClause(world, p))}: a club that pays it can sign him without our agreement.` : ''}${p.age >= 21 && !isListed(world, mine(), p) ? ' Not on the league squad list.' : ''}</p>
-    <div class="actions"><button type="button" data-tr-renew="${p.id}">Offer a new contract</button> <button type="button" data-tr-release="${p.id}">Release him</button></div>`;
+    <div class="actions"><button type="button" data-tr-renew="${p.id}">Offer a new contract</button> <button type="button" data-tr-release="${p.id}">${isMLS(mine()) ? 'Release him (he goes on waivers)' : 'Release him'}</button>${isMLS(mine()) ? ` <button type="button" data-tr-buyout="${p.id}">Buy out his contract (${buyoutsLeft(world, mine())} of 2 left this year)</button>` : ''}</div>`;
   }
   if (p.club === world.followed) {
     const o = p.loan.opt;
@@ -366,6 +391,18 @@ export function handleClick(b) {
   const me = mine();
   if (d.mlsdp) { const p = world.players[+d.mlsdp]; const msg = setDP(world, me, p, d.on === '1'); X.go('transfers', null, false); const f = document.querySelector(`[data-mlsdp="${p.id}"]`); if (f) f.focus(); X.announce(msg); X.autosave(); return true; }
   if (d.mlsbd) { const p = world.players[+d.mlsbd]; const amt = fromLocal(+document.getElementById('mls-bd').value || 0); const msg = buyDown(world, me, p, amt); X.go('transfers', null, false); const f = document.querySelector(`[data-mlsbd="${p.id}"]`); if (f) f.focus(); X.announce(msg); X.autosave(); return true; }
+  if (d.reent) {
+    const msg = toggleReentry(world, +d.reent);
+    const onPage = X.view() === 'player';
+    X.go(onPage ? 'player' : 'transfers', onPage ? +d.reent : null, false);
+    const f = document.querySelector(`[data-reent="${d.reent}"]`); if (f) f.focus();
+    X.announce(msg); X.autosave(); return true;
+  }
+  if (d.trBuyout) {
+    const p = world.players[+d.trBuyout];
+    const msg = buyOut(world, p);
+    X.go('player', p.id, false); X.announce(msg); X.autosave(); return true;
+  }
   if (d.waive) {
     const p = world.players[+d.waive];
     const msg = claim(world, me, p);
@@ -377,7 +414,7 @@ export function handleClick(b) {
   if (d.tr === 'trade') {
     const other = world.clubs[tradeWith];
     const val = id => document.getElementById(id).value;
-    const r = proposeTrade(world, me, other, { give: +val('tr-give') || null, get: +val('tr-get') || null, allocOut: Math.round(fromLocal(+val('tr-aout') || 0)), allocIn: Math.round(fromLocal(+val('tr-ain') || 0)), slotsOut: Math.max(0, +val('tr-sout') || 0), slotsIn: Math.max(0, +val('tr-sin') || 0) });
+    const r = proposeTrade(world, me, other, { give: +val('tr-give') || null, get: +val('tr-get') || null, allocOut: Math.round(fromLocal(+val('tr-aout') || 0)), allocIn: Math.round(fromLocal(+val('tr-ain') || 0)), slotsOut: Math.max(0, +val('tr-sout') || 0), slotsIn: Math.max(0, +val('tr-sin') || 0), cashOut: Math.max(0, Math.round(fromLocal(+val('tr-cout') || 0))), cashIn: Math.max(0, Math.round(fromLocal(+val('tr-cin') || 0))) });
     if (r.ok) { X.autosave(); X.go('transfers', null, false); const f = document.getElementById('tr-with'); if (f) f.focus(); }
     X.announce(r.text);
     return true;

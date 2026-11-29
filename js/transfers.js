@@ -15,6 +15,7 @@ import { draftWeek } from './draft.js';
 import { bTeamWeek } from './bteam.js';
 import { mlsWeek, onSaleAbroad, noFeeInLeague, isMLS, rosterOf, ROSTER, waive, waiversWeek } from './mls.js';
 import { draftOrder } from './draft.js';
+import { eligibleForReentry, enterReentry, reentryWeek } from './reentry.js';
 import { countryOf } from './foreign.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
@@ -61,6 +62,7 @@ export function permitNote(world, club, p) {
   return hgNote(world, club, p);
 }
 export function canRegister(world, club, p, isLoan) {
+  if (club.abroad === 'MNP' && !club.squad.includes(p.id) && club.squad.length >= 35) return { ok: false, reason: 'the roster is full (35 players)' };
   if (isMLS(club) && !club.squad.includes(p.id) && rosterOf(world, club).length >= ROSTER) return { ok: false, reason: `the roster is full (${ROSTER} players, counting any sent to the Next Pro side)` };
   const permit = permitNote(world, club, p);
   if (permit) return { ok: false, reason: permit };
@@ -198,6 +200,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
     news(world, p.comp.club, `A tribunal awarded us ${money(comp)} in compensation for ${playerName(p)}, who joined ${buyer.name}.`);
   }
   p.comp = null;
+  delete p.reent; delete p.rights;
   // A young player moving abroad at the end of his contract: training compensation to the clubs that trained him.
   const last = !seller && p.lc && world.clubs[p.lc];
   if (last && countryOf(last) !== countryOf(buyer)) trainingComp(world, p, buyer);
@@ -278,6 +281,29 @@ export function endLoan(world, p) {
   news(world, cur && cur.id, `${playerName(p)}'s loan has ended and he has returned to ${owner.name}.`);
 }
 
+// North American league: up to two guaranteed contracts a year can be bought out. The club pays everything left
+// on the contract, he leaves at once as a free agent (no waivers), and he no longer counts against the budget.
+export const BUYOUTS = 2;
+export function buyoutsLeft(world, club) {
+  const y = new Date(world.date * 86400000).getUTCFullYear();
+  return club.buy && club.buy.y === y ? BUYOUTS - club.buy.n : BUYOUTS;
+}
+export function buyOut(world, p) {
+  const club = world.clubs[p.club];
+  if (!club || !isMLS(club) || !p.con || p.loan) return 'Only players under contract at a club in the league can be bought out.';
+  if (buyoutsLeft(world, club) <= 0) return `We have used both of this year's buyouts.`;
+  const weeks = Math.max(0, (dayNumber(p.con.end, 6, 30) - world.date) / 7);
+  const cost = Math.round(p.con.wage * weeks);
+  const y = new Date(world.date * 86400000).getUTCFullYear();
+  club.buy = club.buy && club.buy.y === y ? { y, n: club.buy.n + 1 } : { y, n: 1 };
+  club.fin.bal -= cost;
+  delete p.dp; delete p.bd; delete p.u22;
+  removeFrom(club, p.id, world);
+  makeFree(world, p);
+  news(world, club.id, `We have bought out ${playerName(p)}'s contract for ${money(cost)}; he is a free agent and no longer counts against the salary budget. ${buyoutsLeft(world, club)} buyout${buyoutsLeft(world, club) === 1 ? '' : 's'} left this year.`);
+  return `${playerName(p)} is bought out for ${money(cost)}.`;
+}
+
 export function releasePlayer(world, p, payoff = true) {
   const club = world.clubs[p.club];
   if (!club) return 0;
@@ -299,6 +325,8 @@ export function releasePlayer(world, p, payoff = true) {
   return cost;
 }
 
+export function makeFreeAgent(world, p) { makeFree(world, p); }
+
 function makeFree(world, p, compClub = null) {
   if (p.club) p.lc = p.club;
   p.club = 0; p.con = null; p.loan = null; p.listed = false; p.loanListed = false;
@@ -315,7 +343,14 @@ export function contractDay(world) {
     for (const id of club.squad.slice()) {
       const p = world.players[id];
       if (!p.con || p.con.end > world.season || p.loan || p.bt) continue;
+      const lastWage = p.con.wage;
       removeFrom(club, id, world);
+      // North American league: eligible players go into the Re-Entry Draft instead of free agency.
+      if (eligibleForReentry(world, club, p)) {
+        enterReentry(world, club, p, lastWage);
+        news(world, club.id, `${playerName(p)}'s contract has ended; he goes into the Re-Entry Draft.`);
+        continue;
+      }
       // Under-24s whose club offered terms carry compensation.
       makeFree(world, p, p.age < 24 && p.offered ? club.id : null);
       p.offered = false;
@@ -421,7 +456,7 @@ function willMove(world, p, buyer) {
 function candidates(world, club, need, pool) {
   const out = [];
   for (const p of pool) {
-    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft || p.bt || p.waiv) continue;
+    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft || p.bt || p.waiv || p.reent || p.rights) continue;
     if (squadKey(p.pos) !== need.key) continue;
     if (noFeeInLeague(club, world.clubs[p.club])) continue; // clubs in that league trade instead
     if (p.ovr < need.q - 2 || p.ovr > need.q + 9 || p.age > 32 || (p.age < 18)) continue;
@@ -600,6 +635,7 @@ export function marketWeek(world) {
   bTeamWeek(world);
   mlsWeek(world);
   if ((world.waivers || []).length) waiversWeek(world, draftOrder(world), makeFree);
+  if ((world.reentry || []).length) reentryWeek(world);
   // Loans that have run their course.
   for (const p of Object.values(world.players)) if (p.loan && p.loan.until <= world.date) endLoan(world, p);
   // Offers expire.

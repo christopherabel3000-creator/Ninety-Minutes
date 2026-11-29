@@ -83,12 +83,13 @@ function chargeOf(r, x, world) {
 export function budgetState(world, club, swap = null) {
   const r = rules(world);
   const list = seniors(world, club, swap).map(x => ({ ...x, charge: chargeOf(r, x, world), over: !x.p.dp && !u22On(world, x.p) && x.pay - (x.p.bd || 0) > r.maxCharge }));
-  const total = list.reduce((s, x) => s + x.charge, 0);
+  const cashHit = club.cashT && club.cashT.y === r.y ? club.cashT.hit : 0;
+  const total = list.reduce((s, x) => s + x.charge, 0) + cashHit;
   const roster = rosterOf(world, club);
   const dps = roster.filter(p => p.dp).length, u22 = roster.filter(p => u22On(world, p)).length;
   const counted = new Set(list.map(x => x.p.id));
   const supp = roster.filter(p => !counted.has(p.id));
-  return { r, list, total, dps, u22, supp, size: roster.length, room: r.budget - total, alloc: club.alloc || 0, islots: islotsOf(club) };
+  return { r, list, total, cashHit, dps, u22, supp, size: roster.length, room: r.budget - total, alloc: club.alloc || 0, islots: islotsOf(club) };
 }
 
 // What it would take to fit a player at a wage (a signing, a new contract, a trade). Returns the steps, or why not.
@@ -107,7 +108,7 @@ export function plan(world, club, p, wage) {
     else { bd = pay - r.maxCharge; if (bd > alloc) return { ok: false, why: `he would earn more than the maximum budget charge, all ${r.dpMax} designated player places are taken, and we have only ${money(alloc)} of allocation money to bring his charge down (it would take ${money(bd)})` }; alloc -= bd; steps.push(`${money(bd)} of allocation money brings his budget charge down to the maximum`); }
   }
   // Total: recount with this player's treatment, then buy down if still over.
-  let total = 0;
+  let total = st.cashHit || 0;
   for (const x of st.list) total += x.p.id === p.id ? (dp ? r.maxCharge : u22 || u22On(world, p) ? Math.min(x.pay, u22Charge(r, p)) : Math.max(0, x.pay - (p.bd || 0) - bd)) : x.charge;
   const over = total - r.budget;
   let extra = 0;
@@ -252,7 +253,12 @@ export function waiversWeek(world, order, free) {
 // The other club weighs what it gives and gets: players at their value, allocation money at face value, and a
 // small premium for being asked (they want to come out ahead).
 export function tradeValue(world, p) { return p ? playerValue(world, p) : 0; }
-export function proposeTrade(world, me, other, { give, get, allocOut = 0, allocIn = 0, slotsOut = 0, slotsIn = 0 }) {
+// Cash in trades: each club can bring in two players and send out two players a year for cash. Cash paid counts
+// against the payer's salary budget for the year; half of cash received can become allocation money.
+const yearOf = world => dateOf(world.date).getUTCFullYear();
+function cashRec(world, c) { const y = yearOf(world); if (!c.cashT || c.cashT.y !== y) c.cashT = { y, in: 0, out: 0, hit: 0 }; return c.cashT; }
+export function cashLeft(world, c) { const r = cashRec(world, c); return { in: 2 - r.in, out: 2 - r.out, hit: r.hit }; }
+export function proposeTrade(world, me, other, { give, get, allocOut = 0, allocIn = 0, slotsOut = 0, slotsIn = 0, cashOut = 0, cashIn = 0 }) {
   const pg = give && world.players[give], pr = get && world.players[get];
   if (!isMLS(other) || other.id === me.id) return { ok: false, text: 'Trades are only with other clubs in the league.' };
   if (!pg && !pr && !slotsOut && !slotsIn) return { ok: false, text: 'Choose a player, or international slots, to give or to get.' };
@@ -262,7 +268,14 @@ export function proposeTrade(world, me, other, { give, get, allocOut = 0, allocI
   if (pr && (pr.club !== other.id || pr.loan)) return { ok: false, text: 'That player is not theirs to trade.' };
   if (allocOut > (me.alloc || 0)) return { ok: false, text: `We have only ${money(me.alloc || 0)} of allocation money.` };
   if (allocIn > (other.alloc || 0)) return { ok: false, text: `${other.name} have only ${money(other.alloc || 0)} of allocation money.` };
-  const theirGain = tradeValue(world, pg) + allocOut - tradeValue(world, pr) - allocIn + (slotsOut - slotsIn) * SLOT_VALUE;
+  if (cashOut && cashIn) return { ok: false, text: 'Cash can go one way only.' };
+  if (cashOut && !pr) return { ok: false, text: 'Cash can only be paid for a player.' };
+  if (cashIn && !pg) return { ok: false, text: 'Cash can only be received for a player.' };
+  if (cashOut && (cashLeft(world, me).in <= 0 || cashLeft(world, other).out <= 0)) return { ok: false, text: 'Each club can bring in two players and send out two players a year for cash; that limit is reached.' };
+  if (cashIn && (cashLeft(world, me).out <= 0 || cashLeft(world, other).in <= 0)) return { ok: false, text: 'Each club can bring in two players and send out two players a year for cash; that limit is reached.' };
+  if (cashOut > me.fin.bal + me.fin.tBudget) return { ok: false, text: `We cannot afford ${money(cashOut)}.` };
+  if (cashOut && budgetState(world, me).room < cashOut) return { ok: false, text: `Cash paid for a player counts against our salary budget, and we have only ${money(Math.max(0, budgetState(world, me).room))} of room.` };
+  const theirGain = tradeValue(world, pg) + allocOut - tradeValue(world, pr) - allocIn + (slotsOut - slotsIn) * SLOT_VALUE + cashOut - cashIn;
   const need = Math.max(25000, tradeValue(world, pr) * 0.08);
   if (theirGain < need) return { ok: false, text: `${other.name} turn it down: they want more for it.` };
   // International slots: neither side may end up with more international players than slots.
@@ -279,9 +292,17 @@ export function proposeTrade(world, me, other, { give, get, allocOut = 0, allocI
   me.alloc = (me.alloc || 0) - allocOut + allocIn;
   other.alloc = (other.alloc || 0) + allocOut - allocIn;
   me.islots = islotsOf(me) - slotsOut + slotsIn;
+  const payCash = (from, to, amt) => {
+    if (!amt) return;
+    from.fin.bal -= amt; cashRec(world, from).in++; cashRec(world, from).hit += amt;
+    cashRec(world, to).out++;
+    const conv = Math.round(amt / 2);
+    to.fin.bal += amt - conv; to.alloc = (to.alloc || 0) + conv;
+  };
+  payCash(me, other, cashOut); payCash(other, me, cashIn);
   other.islots = islotsOf(other) + slotsOut - slotsIn;
   if (other.id !== world.followed) autoComply(world, other);
-  const parts = [pg && `${playerName(pg)} goes to ${other.name}`, pr && `${playerName(pr)} joins us`, allocOut && `we send ${money(allocOut)} of allocation money`, allocIn && `we receive ${money(allocIn)} of allocation money`, slotsOut && `we send ${slotsOut} international ${slotsOut === 1 ? 'slot' : 'slots'}`, slotsIn && `we receive ${slotsIn} international ${slotsIn === 1 ? 'slot' : 'slots'}`].filter(Boolean);
+  const parts = [pg && `${playerName(pg)} goes to ${other.name}`, pr && `${playerName(pr)} joins us`, allocOut && `we send ${money(allocOut)} of allocation money`, allocIn && `we receive ${money(allocIn)} of allocation money`, slotsOut && `we send ${slotsOut} international ${slotsOut === 1 ? 'slot' : 'slots'}`, slotsIn && `we receive ${slotsIn} international ${slotsIn === 1 ? 'slot' : 'slots'}`, cashOut && `we pay ${money(cashOut)} (it counts against our salary budget this year)`, cashIn && `we receive ${money(cashIn)}, half of it as allocation money`].filter(Boolean);
   const text = `Trade with ${other.name}: ${parts.join(', ')}.${pl && pl.steps.length ? ` ${pl.steps.join('; ')}.` : ''}`;
   world.news.unshift({ d: world.date, text });
   return { ok: true, text };
