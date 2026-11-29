@@ -47,11 +47,11 @@ Goal: the most realistic management game possible in league structures, competit
 Per-country data is researched country by country and stored in data files, one per country.
 
 ### 3.4 Simulation levels
-To keep a 210-country world fast:
-- **Full detail:** your country (every tier), and every competition your club is in.
-- **Standard detail:** top divisions of every country on your continent (matches simulated with lighter engine, full player stats).
-- **Results only:** everything else. Scores, tables, champions, promotions, player development and transfers still happen, so the world stays alive and coefficients stay accurate.
-- When you move countries, the new country is upgraded to full detail from the next season.
+To keep a 210-country world fast (as built; section 20 has the detail):
+- **Full detail:** England always, plus the country you manage in and the one before it. Every club has a squad, staff, finances and a board; every match is played from the squads.
+- **Partial detail:** while you manage a top-division club, every top division in your confederation; while you manage a national team, every top division in the world. Clubs have full squads and finances, but their leagues are played from squad strength, and they train, develop youth and trade every other week.
+- **Results only:** everything else. Scores, tables, champions, promotions and relegations still happen, from each club's strength, so the world stays alive and coefficients stay accurate. Players at these clubs do not exist until a club is scouted.
+- Taking a job in a results-only country brings it up to full detail straight away.
 
 ## 4. Competitions
 
@@ -65,6 +65,7 @@ To keep a 210-country world fast:
 - International breaks on the real calendar; players get called up from your squad and can come back injured or tired.
 - Player nationality, dual nationality and switching rules.
 - National team manager jobs open to you as your reputation grows.
+- All of this is built (sections 19-21); youth tournaments run on every continent, and the Olympic tournament from 2028.
 
 ## 5. Rules
 
@@ -177,9 +178,10 @@ To keep a 210-country world fast:
 4. **Transfers and contracts (built):** windows, scouting, negotiations, loans, free agents, eligibility rules.
 5. **Manager career (built):** contracts, salary, job market, sacking, qualifications, languages, agent, press.
 6. **Club side (built):** finances, board, staff, youth academy, facilities.
-7. **The world (first batch built):** every country's real structure researched and added, cups, simulation levels. Batch 1: England's cups in full detail, plus eight countries at results level. More batches follow.
+7. **The world (built):** every country's real structure researched and added in ten batches (every league with continental places), cups, simulation levels.
 8. **Continental and international (built):** coefficients, continental competitions, national teams, international breaks, national team jobs.
-9. **Balance and polish:** long-run world testing (50+ seasons), realism checks, performance.
+8a. **Managing abroad and national teams in depth (built, stages 1-5):** careers in any country, jobs abroad, transfers between countries, foreign-player and homegrown rules, national teams abroad, federations, full-time national jobs, dual nationality, youth tournaments (sections 20-21).
+9. **Balance and polish (next):** long-run world testing (50+ seasons), realism checks, performance. See section 22.
 10. **App Store preparation:** iPhone wrapper, store materials, review.
 
 Milestone 1 is the first playable test: run seasons in one country, watch teams go up and down.
@@ -266,9 +268,9 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 ## 17. The world reference (Milestone 7, batch 1)
 
 ### Simulation levels
-- **Full detail:** your own country (England for now). Every player, every match minute by minute, finances, staff and the rest.
+- **Full detail:** England, and (since managing abroad, section 20) the countries you manage in. Every player, every match minute by minute, finances, staff and the rest.
 - **Results level:** every other modelled country. Real league sizes, calendars, splits, play-offs, play-outs, relegation play-offs and cups, but each club is a single playing strength on the same scale as squad ratings. Results come from a goals model driven by the strength difference, with home advantage, extra time and penalties where the rules call for them. Strength drifts each summer toward the level a club plays at and its natural size.
-- Later batches let you take a job abroad, at which point that country moves to full detail.
+- Taking a job abroad brings that country to full detail (section 20).
 
 ### Names
 Leagues and cups use generic descriptive names rather than the real brands (for example Erste Liga, Prima Divisione, Spanish Cup). Clubs are fictional, in real towns, with real club names blocked.
@@ -415,10 +417,10 @@ All five confederations, at results level for everyone, with your own club's mat
 - It decides the North American Nations Cup: League A's eight quarter-finalists and the third- and fourth-placed teams in its groups qualify directly; the groups' fifth- and sixth-placed teams meet League B's four group winners in one-off June prelims for the last four places. North American World Championship qualifying's second round now runs from November three years before the finals to the following June, so it clears the Nations League.
 - Windows on the 2026-30 calendar: late September to early October (four matches), November, late March and early June (two each). No football in the top two English levels on window weekends; friendlies fill free window dates.
 - Call-ups: England, Scotland, Wales and the Republic of Ireland pick from players in the English game (and, with stage 4 of managing abroad, every nation in full detail; see section 20). Called-up players miss club matches during windows and tournaments, earn caps and goals, and can come back tired or injured. England's rating also follows its best eleven.
-- National team jobs: the four home nations (and, from stage 4, every modelled nation) change managers from time to time (more often after missing a tournament). With a big enough reputation you can take the job alongside your club job, pick the squad for each call-up (a weaker eleven than your best costs strength), and be judged on qualifying and tournaments. National matches are played as results.
-- Simplifications: the lowest-ranked Asian and North American nations do not enter World Championship qualifying; entry to the South American and Asian tournaments is by rating (and to the North American Nations Cup only until the first Nations League has finished); youth tournaments are not played yet.
+- National team jobs: the four home nations (and, from stage 4, every modelled nation) change managers from time to time (more often after missing a tournament). With a big enough reputation you can take the job (full-time since stage 4: it means leaving your club), pick the squad for each call-up, and be judged on objectives, qualifying and tournaments. National matches are played on the match day screen (section 20).
+- Simplifications: the lowest-ranked Asian and North American nations do not enter World Championship qualifying; entry to the South American and Asian tournaments is by rating (and to the North American Nations Cup only until the first Nations League has finished); youth tournaments are played on every continent (section 21), but their qualifying rounds are not.
 
-## 20. Managing abroad (stage 1)
+## 20. Managing abroad (stages 1-4)
 - A career can start in any country (the country choice on the new career screen). The chosen country is brought up to full detail: every club in its modelled levels gets a generated squad (players named from the country's language, about one in seven from abroad), staff, a stadium, finances, a board and a manager, stored in the same club list as England's under the club's own id. Its money, crowds and squad sizes follow the English level of the closest standard.
 - The country keeps its real schedule and formats (split seasons, conferences, play-offs, its cup). Every match in it is played by the quick match engine from the full squads, so players build appearances, form, injuries and suspensions; our club's matches are played on the match day screen. Clubs abroad play their continental matches with their full squads too, against guests as English clubs do.
 - The board sets a target from the club's standing among its league rivals and judges it during the season and when the club's own league season ends: confidence, reputation, contract offers, and the sack. Home, tables, fixtures and the club page follow the club's league; the Continental screen's summary and filter follow its country.
@@ -441,3 +443,39 @@ All five confederations, at results level for everyone, with your own club's mat
 - Youth tournaments (dates and formats checked against the confederations' calendars, late 2026). Continental: Europe's Under-21 (16 nations, June of odd years), Under-19 (8, every July) and Under-17 (8, every May); Asia's Under-23 (16, January every four years from 2028), Under-20 (16, March-April of odd years) and Under-17 (16, every May); Africa's Under-23 (8, November of the year before the Olympics), Under-20 (12, February-March of odd years) and Under-17 (16, every May); South America's Olympic qualifying (all ten nations, January of Olympic years), Under-20 (January-February of odd years) and Under-17 (every April), in two groups of five; North and Central America's Under-20 (12, July-August of even years) and Under-17 (16, every February). World: the Under-20 World Championship (24, September-October of odd years; Uzbekistan has the host's place in 2027), the Under-17 World Championship (48, every November) and the Olympic tournament (12 from 2028, July: the United States as hosts, Europe 3, South America, Asia and Africa 2 each, North America and Oceania 1). The world tournaments take the best-placed teams of the continental ones that qualify for them (the Under-19 and Under-17 Europeans, the Under-20 and Under-17 championships elsewhere, and for the Olympics the Under-21 European, the Under-23 tournaments and the North American Under-20); a confederation with no result yet, and Oceania, fills by strength. Qualifying rounds are not played: places at continental tournaments go by youth strength. Teams' strength comes from the senior rating, the national academy and the nation's real young players; squads are named in the news and players earn youth caps and goals. They do not take players away from their clubs. Simplifications: England, not Great Britain, can play at the Olympics; over-age players are not modelled.
 - Homegrown players: a player is association-trained in a country after three seasons registered with its clubs between 15 and 21, and club-trained after three seasons at one club (England and Wales share a pool). Rules: the Premier Division allows at most 17 players over 21 who are not homegrown in the 25-man squad; the top divisions in Belgium, Denmark and Slovenia ask for eight homegrown players in 25 (the same limit); Sweden allows at most nine players who are not homegrown in a matchday squad. UEFA competitions use a 25-man list with at most 17 players over 21 who are not homegrown and four places each for club-trained and association-trained players that stay empty if the club does not have them; players aged 21 or under are free. Players left off cannot play in the club's UEFA matches. The transfers page states the rule, the count, and who would be left off the UEFA list; the player page says where he is homegrown. Old saves estimate training from nationality and age.
 - More leagues' foreign-player rules (checked in local-language sources, late 2026): Serbia (four foreign players on the pitch, EU passports exempt), Kazakhstan (eight, Eurasian Economic Union players exempt), Cyprus (seven non-EU), Iran (eight), Iraq (seven, five on the pitch, no foreign goalkeepers), Uzbekistan (four), Jordan (four, no foreign goalkeepers), Singapore (nine, seven in a match), Hong Kong (seven on the team sheet, six on the pitch), Uruguay (five on the pitch), Bolivia (six), Ghana (five, three in a match), Finland (five in a matchday squad, from a secondary source); Switzerland, Norway and Azerbaijan have no limit.
+- Speed with the extra tournaments: a year as a national manager takes about 38 seconds in testing (it was 88 before the speed work).
+
+## 22. What is next
+
+Stage 5 finished the managing-abroad work. The vision above still has these gaps, in a suggested order.
+
+### Testing that is still owed
+- Play the national-team job and the new youth tournaments in the browser (the last two rounds were checked in Node only, because the local web server could not be started).
+- Long runs: 20 to 50 seasons in each mode (club at home, club abroad, national team) to check that leagues, ratings, finances, coefficients, youth development and the dual-nationality and homegrown counts stay realistic and that saves stay a manageable size.
+
+### Speed and save size (Milestone 9)
+- A national manager's world is about 43 MB and 1,700 clubs. Ideas: keep partial-detail clubs' players as compact records, store saves compressed, and spread a season's heavy work (youth intake, contract renewals) across weeks.
+
+### Rules still missing
+- Foreign-player rules for about 30 leagues that could not be confirmed (listed in data/rules.js), and parts of known rules: Serbia's 15 Serbians on the list from 2026-27, the Asian places in Iran and Uzbekistan, Germany's locally trained players, incentive payments for local players (Azerbaijan, Kazakhstan).
+- Registration deadlines and squad lists for league and continental competitions, loan limits, under-21 rules.
+- Release clauses (Spain), loan buy options and obligations, add-ons, training compensation and solidarity payments.
+- B teams in lower divisions (Spain, Germany and others) and the North American draft.
+- Disciplinary appeals; VAR is not modelled.
+
+### Club and squad depth from the vision
+- Player personalities, dressing-room relationships, leaders and unhappy players.
+- Set-piece routines and instructions for specific opponents.
+- Scouts with regional knowledge, and ratings that are only estimates until scouted.
+
+### International football
+- Youth qualifying rounds, over-age players at the Olympics, Great Britain instead of England at the Olympics, Oceania's youth championships.
+- Picking and managing a nation's youth sides yourself.
+- Players at clubs in results-only countries do not exist, so nations whose players mostly play there are picked from fewer players.
+
+### Accessibility and navigation
+- A "what changed since last time" news digest, quick search for any player, club or competition, and a full check with JAWS, VoiceOver and a braille display.
+
+### App Store preparation (Milestone 10)
+- iPhone wrapper, store materials and review, once the balance work is done.
+
