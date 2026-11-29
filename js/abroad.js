@@ -24,6 +24,7 @@ import { confOf, confCountries } from './continental.js';
 import { rand, normal, pick, chance, shuffle } from './rng.js';
 import { NATION } from './data/nations.js';
 import { eligible, natElo, eloOvr } from './national.js';
+import { bTeamLite, recallAll } from './bteam.js';
 
 const D = 0, H = 1, A = 2, HG = 3;
 let W = null; // the world, for the lite hooks
@@ -74,6 +75,7 @@ function makeFullClub(world, code, lc) {
   const club = {
     id: lc.id, name: lc.name, town: lc.dtown || lc.town, lat: lc.lat, lon: lc.lon, size: lc.size, rep: lc.str,
     tier, slot: -1, abroad: code, lt: lc.t, squad: [], hist: [], str: lc.str, formation: randomFormation(),
+    ...(lc.pa ? { pa: lc.pa } : {}),
   };
   world.clubs[club.id] = club;
   const pool = namesFor(code);
@@ -137,7 +139,8 @@ export function demoteCountry(world, code) {
 // transfers. They keep their results-level league (matches played from their squads' strength).
 export function promoteClub(world, code, lid, reason) {
   const L = world.lite.c[code], lc = L && L.clubs[lid];
-  if (!lc || lc.t >= CFG[code].tiers.length) return null;
+  // A B team is brought into detail for its first team wherever it plays, even in the regional leagues.
+  if (!lc || (lc.t >= CFG[code].tiers.length && reason !== 'b')) return null;
   world.partial = world.partial || {};
   const had = world.clubs[lid];
   const c = had || makeFullClub(world, code, lc);
@@ -178,6 +181,22 @@ export function continentalDetail(world) {
     for (const lc of Object.values(world.lite.c[k].clubs)) if (lc.t === 0 && !world.clubs[lc.id]) promoteClub(world, k, lc.id, 'top');
   }
 }
+// ---------- Our B team ----------
+// While we manage a club with a B team, the B team is in full detail (reason 'b') so players can move between
+// the sides. When we leave, players we sent down come back and it returns to results level.
+export function bTeamDetail(world) {
+  const c = world.followed && world.clubs[world.followed];
+  const lc = bTeamLite(world, c);
+  for (const [lid, x] of Object.entries(world.partial || {})) {
+    if (x.reason !== 'b' || (lc && +lid === lc.id)) continue;
+    const b = world.clubs[lid], L = world.lite.c[x.code], blc = L && L.clubs[lid];
+    const parent = blc && world.clubs[blc.pa];
+    if (parent) recallAll(world, parent, true);
+    demoteClub(world, +lid);
+  }
+  if (lc && !world.clubs[lc.id]) promoteClub(world, c.abroad, lc.id, 'b');
+}
+
 // ---------- A national manager's players abroad ----------
 // Players at clubs in results-level leagues do not exist, so a nation whose players mostly play in lower divisions
 // or abroad would be picked from too few. While we manage such a nation, the clubs where its players would really
@@ -268,12 +287,14 @@ export function scoutClub(world, code, lid) {
 // Weekly: strengths follow squads; clubs that left the top division (or joined it) change detail.
 export function partialWeek(world) {
   continentalDetail(world);
+  bTeamDetail(world);
   nationalDetail(world);
   for (const [lid, x] of Object.entries(world.partial || {})) {
     const c = world.clubs[lid], L = world.lite.c[x.code], lc = L && L.clubs[lid];
     if (!c || !lc) { delete world.partial[lid]; continue; }
     if (lc.t !== c.lt) { c.lt = lc.t; c.tier = econTier(x.code, Math.min(lc.t, CFG[x.code].tiers.length - 1)); }
     if (x.reason === 'top' && lc.t !== 0) { demoteClub(world, +lid); continue; }
+    if (x.reason === 'b' && lc.t >= CFG[x.code].tiers.length) c.tier = econTier(x.code, CFG[x.code].tiers.length - 1);
     syncOne(world, c, lc);
   }
 }

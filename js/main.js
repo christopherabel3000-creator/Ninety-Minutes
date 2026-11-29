@@ -25,6 +25,7 @@ import { initScoutUI, scoutingView, handleClick as scClick } from './scoutui.js'
 import { initDressingUI, dressingView, talkView as ptalkView, playerDressing, dressingHomeLine, handleClick as drClick, handleChange as drChange } from './dressingui.js';
 import { CUP_NAMES } from './cups.js';
 import { digestHtml, markSeen, isNew, stampNews } from './news.js';
+import { bTeamPlayerBlock } from './bteam.js';
 import { initSearchUI, searchView, handleClick as srClick, handleSubmit as srSubmit } from './search.js';
 import { tieText as koText } from './ko.js';
 
@@ -130,7 +131,7 @@ VIEWS.matchday = () => matchdayView();
 VIEWS.live = () => liveView();
 VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
-VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + playerTransferBlock(world.players[id]) : '');
+VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + bTeamPlayerBlock(world, world.players[id], esc) + playerTransferBlock(world.players[id]) : '');
 VIEWS.dressing = () => dressingView();
 VIEWS.search = (arg) => searchView(arg);
 VIEWS.scouting = () => scoutingView();

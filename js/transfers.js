@@ -12,6 +12,8 @@ import { knowledge, playerRegion } from './scouting.js';
 import { solidarity, trainingComp, addAddon, addonsWeek, releaseClause, hasClause, addonText, optionText, CLAUSE_COUNTRIES } from './deals.js';
 import { onJoin } from './registration.js';
 import { draftWeek } from './draft.js';
+import { bTeamWeek } from './bteam.js';
+import { mlsWeek, onSaleAbroad, noFeeInLeague } from './mls.js';
 import { countryOf } from './foreign.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
@@ -174,6 +176,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
     if (seller.academy) seller.academy = seller.academy.filter(x => x !== p.id);
     p.acad = false;
     seller.fin.bal += fee; seller.fin.got += fee;
+    if (countryOf(buyer) !== 'USA') onSaleAbroad(world, seller, fee);
     if (seller.fin.led) seller.fin.led.sales += fee;
     seller.fin.tBudget += Math.round(fee * 0.5);
     // A sell-on clause from an earlier deal.
@@ -197,7 +200,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   const last = !seller && p.lc && world.clubs[p.lc];
   if (last && countryOf(last) !== countryOf(buyer)) trainingComp(world, p, buyer);
   p.lc = null;
-  if (opts.addon && seller) addAddon(world, p, seller, buyer, opts.addon.fee, opts.addon.apps);
+  if (opts.addon && seller) addAddon(world, p, seller, buyer, opts.addon);
   buyer.fin.bal -= fee; buyer.fin.spent += fee;
   if (buyer.fin.led) buyer.fin.led.fees += fee;
   buyer.fin.tBudget = Math.max(0, buyer.fin.tBudget - fee);
@@ -303,7 +306,7 @@ export function contractDay(world) {
   for (const club of Object.values(world.clubs)) {
     for (const id of club.squad.slice()) {
       const p = world.players[id];
-      if (!p.con || p.con.end > world.season || p.loan) continue;
+      if (!p.con || p.con.end > world.season || p.loan || p.bt) continue;
       removeFrom(club, id, world);
       // Under-24s whose club offered terms carry compensation.
       makeFree(world, p, p.age < 24 && p.offered ? club.id : null);
@@ -410,8 +413,9 @@ function willMove(world, p, buyer) {
 function candidates(world, club, need, pool) {
   const out = [];
   for (const p of pool) {
-    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft) continue;
+    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft || p.bt) continue;
     if (squadKey(p.pos) !== need.key) continue;
+    if (noFeeInLeague(club, world.clubs[p.club])) continue; // clubs in that league trade instead
     if (p.ovr < need.q - 2 || p.ovr > need.q + 9 || p.age > 32 || (p.age < 18)) continue;
     if (p.inj && p.inj.days > 21) continue;
     out.push(p);
@@ -470,14 +474,14 @@ function aiTrim(world, club) {
   const max = COUNTRY.tiers[Math.min(club.tier, COUNTRY.tiers.length - 1)].squad + 4;
   if (club.id === world.followed) return;
   while (club.squad.length > max) {
-    const ps = club.squad.map(id => world.players[id]).filter(p => !p.loan).sort((a, b) => (a.ovr - (a.age < 22 ? (a.pot - a.ovr) * 0.5 : 0)) - (b.ovr - (b.age < 22 ? (b.pot - b.ovr) * 0.5 : 0)));
+    const ps = club.squad.map(id => world.players[id]).filter(p => !p.loan && !p.bt).sort((a, b) => (a.ovr - (a.age < 22 ? (a.pot - a.ovr) * 0.5 : 0)) - (b.ovr - (b.age < 22 ? (b.pot - b.ovr) * 0.5 : 0)));
     const p = ps[0];
     if (!p) break;
     releasePlayer(world, p, true);
   }
   // Over the registration limit for senior players: release the weakest.
   while (seniorCount(world, club) > squadLimit(club)) {
-    const p = club.squad.map(id => world.players[id]).filter(x => x.age >= 21 && !x.loan).sort((a, b) => a.ovr - b.ovr)[0];
+    const p = club.squad.map(id => world.players[id]).filter(x => x.age >= 21 && !x.loan && !x.bt).sort((a, b) => a.ovr - b.ovr)[0];
     if (!p) break;
     releasePlayer(world, p, true);
   }
@@ -584,6 +588,8 @@ export function marketWeek(world) {
   }
   addonsWeek(world);
   draftWeek(world);
+  bTeamWeek(world);
+  mlsWeek(world);
   // Loans that have run their course.
   for (const p of Object.values(world.players)) if (p.loan && p.loan.until <= world.date) endLoan(world, p);
   // Offers expire.
@@ -609,7 +615,11 @@ function clauseRaid(world, mine) {
 }
 
 // Add-ons and loan options in computer clubs' offers.
-function aiAddon(fee) { return fee >= 200000 && chance(0.4) ? { fee: roundFee(fee * (0.15 + rand() * 0.25)), apps: pick([10, 25, 25, 50]) } : null; }
+function aiAddon(fee) {
+  if (fee < 200000 || !chance(0.4)) return null;
+  const [kind, n] = pick(['apps:10', 'apps:25', 'apps:25', 'apps:50', 'promo:1', 'caps:5', 'caps:10']).split(':');
+  return { fee: roundFee(fee * (0.15 + rand() * 0.25)), kind, n: +n };
+}
 function aiLoanOpt(world, p) {
   const r = rand();
   if (r > 0.45) return null;

@@ -30,15 +30,56 @@ export function releaseClause(world, p) {
 }
 
 // ---------- Add-ons ----------
-// A further sum paid when the player reaches a number of appearances for the buying club.
-export const ADDON_APPS = [10, 25, 50];
-export function addAddon(world, p, seller, buyer, fee, apps) {
-  if (!fee || !seller || !buyer) return;
-  p.ao = (p.ao || []).concat([{ s: seller.id, b: buyer.id, fee, apps, n0: (p.car && p.car.apps) || 0 }]);
+// A further sum paid when something happens while the player is at the buying club: a number of appearances for
+// it, the club winning promotion, or the player winning a number of senior caps.
+// An add-on is { fee, kind: 'apps' | 'promo' | 'caps', n }; older saves have { fee, apps }.
+export const ADDON_KINDS = [
+  ['apps:10', '10 appearances for the buying club'], ['apps:25', '25 appearances'], ['apps:50', '50 appearances'],
+  ['promo:1', 'if the buying club is promoted'], ['caps:5', 'when he wins 5 international caps'], ['caps:10', 'when he wins 10 international caps'],
+];
+export function parseAddon(fee, key) {
+  if (!fee) return null;
+  const [kind, n] = String(key || 'apps:25').split(':');
+  return { fee, kind, n: +n };
 }
-// What a club makes of an add-on when weighing an offer: about half of it, less for a high target.
-export function addonWorth(fee, apps) { return fee * (apps <= 10 ? 0.7 : apps <= 25 ? 0.5 : 0.35); }
-export function addonText(a) { return `${money(a.fee)} after ${a.apps} appearances`; }
+const kindOf = a => a.kind || 'apps';
+const nOf = a => a.n ?? a.apps;
+const levelOf = c => (c ? (c.abroad ? (c.lt ?? 0) : c.tier) : 0);
+export function addAddon(world, p, seller, buyer, a) {
+  if (!a || !a.fee || !seller || !buyer) return;
+  p.ao = (p.ao || []).concat([{ s: seller.id, b: buyer.id, fee: a.fee, kind: kindOf(a), n: nOf(a), n0: kindOf(a) === 'caps' ? (p.caps || 0) : (p.car && p.car.apps) || 0, t0: levelOf(buyer) }]);
+}
+// What the selling club makes of an add-on when weighing an offer: its face value times how likely they think it is.
+export function addonWorth(world, p, buyer, a) {
+  if (!a) return 0;
+  const k = kindOf(a), n = nOf(a);
+  let likely;
+  if (k === 'apps') likely = n <= 10 ? 0.7 : n <= 25 ? 0.5 : 0.35;
+  else if (k === 'promo') likely = levelOf(buyer) === 0 ? 0 : (buyer && buyer.str && p.ovr >= buyer.str ? 0.35 : 0.25);
+  else {
+    // Caps: more likely for a good young player, or one who already has a few.
+    const has = p.caps || 0;
+    const room = Math.max(0, p.pot - 60) / 25 + (p.age <= 24 ? 0.1 : 0);
+    likely = Math.min(0.8, (has >= n ? 0.9 : has / (n * 2)) + room * (n <= 5 ? 0.35 : 0.22));
+  }
+  return a.fee * likely;
+}
+export function addonText(a) {
+  const k = kindOf(a), n = nOf(a);
+  return `${money(a.fee)} ${k === 'promo' ? 'if the buying club is promoted' : k === 'caps' ? `when he wins ${n} international caps` : `after ${n} appearances`}`;
+}
+function earned(world, p, a) {
+  const k = kindOf(a), n = nOf(a);
+  if (k === 'promo') return levelOf(world.clubs[a.b]) < (a.t0 ?? 0);
+  if (k === 'caps') return (p.caps || 0) - a.n0 >= n;
+  return ((p.car && p.car.apps) || 0) - a.n0 >= n;
+}
+function whyText(p, a, us) {
+  const k = kindOf(a), n = nOf(a);
+  if (k === 'promo') return us ? 'we have been promoted' : 'they have been promoted';
+  if (k === 'caps') return `${playerName(p)} has won ${n} international caps since joining`;
+  return `${playerName(p)} has made ${n} appearances for ${us ? 'us' : 'them'}`;
+}
 
 // Weekly: add-ons that have been earned are paid; those for a club the player has left lapse.
 export function addonsWeek(world) {
@@ -46,11 +87,11 @@ export function addonsWeek(world) {
     if (!p.ao || !p.ao.length) continue;
     p.ao = p.ao.filter(a => {
       const buyer = world.clubs[a.b], seller = world.clubs[a.s];
-      if (p.club !== a.b && !(p.loan && p.loan.from === a.b)) return false;
-      if (((p.car && p.car.apps) || 0) - a.n0 < a.apps) return true;
+      if (p.club !== a.b && !(p.loan && p.loan.from === a.b) && p.bt !== a.b) return false;
+      if (!earned(world, p, a)) return true;
       pay(buyer, seller, a.fee);
-      say(world, seller, `${buyer ? buyer.name : 'A club'} have paid us an add-on of ${money(a.fee)}: ${playerName(p)} has made ${a.apps} appearances for them.`);
-      say(world, buyer, `We have paid ${seller ? seller.name : 'his old club'} an add-on of ${money(a.fee)}: ${playerName(p)} has made ${a.apps} appearances for us.`);
+      say(world, seller, `${buyer ? buyer.name : 'A club'} have paid us an add-on of ${money(a.fee)}: ${whyText(p, a, false)}.`);
+      say(world, buyer, `We have paid ${seller ? seller.name : 'his old club'} an add-on of ${money(a.fee)}: ${whyText(p, a, true)}.`);
       return false;
     });
     if (!p.ao.length) delete p.ao;

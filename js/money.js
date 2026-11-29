@@ -102,8 +102,10 @@ export function totalWages(world, club) {
   for (const id of club.squad) {
     const p = world.players[id];
     if (!p || !p.con) continue;
+    if (p.bt && p.bt !== club.id) continue; // sent down to the B team: the first team pays
     s += p.loan ? p.con.wage * p.loan.share / 100 : p.con.wage;
   }
+  for (const id of club.bsent || []) { const p = world.players[id]; if (p && p.con && p.bt === club.id) s += p.con.wage; }
   for (const id of club.loanedOut || []) {
     const p = world.players[id];
     if (p && p.loan && p.con) s += p.con.wage * (100 - p.loan.share) / 100;

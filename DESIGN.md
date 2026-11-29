@@ -461,7 +461,7 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 
 ### Rules still missing
 - Foreign-player rules for about 30 leagues that could not be confirmed (listed in data/rules.js), and parts of known rules: Serbia's 15 Serbians on the list from 2026-27, the Asian places in Iran and Uzbekistan, Germany's locally trained players, incentive payments for local players (Azerbaijan, Kazakhstan).
-- Built in section 27: league squad lists and the continental deadline, release clauses, add-ons, loan options and obligations, solidarity and training compensation, B teams and the SuperDraft. Still to come: moving players between a club and its B team, conditional add-ons (promotion, caps), the North American roster mechanisms (allocation money, trades, waivers), and squad lists for computer clubs (they still never go over the limit).
+- Built in section 27: league squad lists and the continental deadline, release clauses, add-ons, loan options and obligations, solidarity and training compensation, B teams and the SuperDraft. B team moves, promotion and caps add-ons, and the North American salary budget, allocation money and trades are built (section 29). Still to come: waivers and the other North American roster mechanisms (international slots, homegrown and Generation adidas places), and squad lists for computer clubs (they still never go over the limit).
 - Disciplinary appeals; VAR is not modelled.
 
 ### Club and squad depth still to come
@@ -604,7 +604,7 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 
 ### B teams
 - Reserve sides play in the pyramid in Spain (five, "B"), Germany (four, "II"), Portugal (three, "B") and the Netherlands (four, "Jong"). They must play below their first team and no higher than level 2 (level 3 in Germany). A B team that finishes in a promotion place stays down and the next club goes up; if its first team is relegated to its level, it goes down. B teams do not enter the national cup.
-- New worlds create them from the smallest clubs at the lowest level; older saves get them at the next season's end. Moving players between a club and its B team is not built yet.
+- New worlds create them from the smallest clubs at the lowest level; older saves get them at the next season's end. Moving players between a club and its B team: section 29.
 
 ### The SuperDraft (North America)
 - Played when the North American league is in full detail (a career there, or its clubs brought in for scouting or national teams). In mid-December about 100 college players (aged 20 to 22, rated about 50 to 62, mostly American and Canadian) are listed; in mid-January three rounds are drafted in reverse order of the last season's record.
@@ -636,4 +636,23 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 
 ### Free-kick routines
 - A new set-piece choice for free kicks in range: mixed (shoot about 3 in 10, as before), shoot when in range (more than half, slightly worse chances on average), cross into the box (rarely shoot, slightly better shots when they do), or work it short (most worked short like a short corner). Computer clubs have a style of their own. Over 3,000 test matches each, none changes our goals by more than the margin of error.
+
+## 29. B team moves, more add-ons, and North American roster rules
+
+### Our B team
+- While we manage a club with a B team, the B team is in full detail (even in the regional leagues below the national divisions) and a B team tab appears on the Club page: its league and position, a select to send one of our players down, and its squad with a button on each player.
+- Players under 23 move between the sides at any time; older players only while a window is open. A player we send down stays ours: we keep paying his wages (the B team does not), he plays its matches, computer clubs cannot buy him from it, and it cannot release him. Everyone we sent down comes back in the last ten days of June, before contracts run out.
+- Promoting one of the B team's own players makes him ours on his current contract (no fee). Player pages carry the same buttons.
+- When we leave the club, players we sent down come back and the B team returns to results level.
+
+### Add-ons that depend on promotion or caps
+- Besides 10, 25 or 50 appearances, an add-on can be paid if the buying club is promoted (while he is there), or when he wins 5 or 10 senior caps after joining.
+- The selling club weighs each by how likely it looks: promotion is worth nothing from a top-division buyer and about a quarter to a third otherwise; caps are worth more for a good young player or one who already has some. Computer clubs' bids use all six kinds.
+
+### North American league: salary budget, designated players, allocation money, trades
+- For clubs in that league in full detail. The 20 best-paid players count their yearly pay against the salary budget (from the league's figures: $6.4 million in 2026, then growing), each up to the maximum budget charge ($803k in 2026). Up to three designated players count the maximum whatever they earn. Anyone else paid more than the maximum must be bought down to it with allocation money.
+- Allocation money: about $2.9 million a year for every club, arriving in January; unused money carries over. Buy-downs last until the next January. Half of a fee from a sale abroad (up to $3 million) is turned into allocation money.
+- Signing a player or agreeing a new contract: the game uses a free designated place, then allocation money, to fit him in; if neither is enough, the league will not register him and says why. Computer clubs keep themselves within the rules each January.
+- Clubs in the league do not sell to each other for fees (for us or computer clubs). Trades instead: on the Transfers page, choose a club, then a player to give and/or get and any allocation money each way. The other club accepts if it comes out ahead on value (a margin of 8% of what it gives up, at least £25k), and our side must stay within the rules with the incoming player.
+- The Transfers page shows the budget, room, designated places, allocation money, and a table of the 20 budget charges with buttons to designate a player, remove the status (only if the rules still hold), or buy him down by an amount you choose.
 
