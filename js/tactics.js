@@ -33,10 +33,55 @@ export const TACTIC_OPTIONS = {
   width: { label: 'Width', values: ['Narrow', 'Normal', 'Wide'], def: 1 },
 };
 
+// Team style, build-up and what to do on losing the ball (stored as words, not numbers).
+export const STYLE_OPTIONS = {
+  style: { label: 'Team style', def: 'balanced', values: {
+    balanced: ['Balanced', 'A bit of everything.'],
+    possession: ['Possession', 'Short passing and patience: fewer but better chances, and it wears down pressing sides. Needs passing, vision and composure.'],
+    counter: ['Counter-attack', 'Sits a little deeper and breaks fast: strong against sides who push up, weak against sides who sit back. Needs pace up front.'],
+    direct: ['Direct', 'Long balls to the forwards: gets past a high press and suits a target man, but gives up control of midfield.'],
+    press: ['High press', 'Wins the ball back near their goal: punishes poor passers, but tiring, and leaves gaps behind. Needs work rate and stamina.'],
+    bus: ['Park the bus', 'Everyone behind the ball: hard to break down, little threat. For holding a lead or a hard away day.'],
+  } },
+  build: { label: 'Build-up', def: 'mixed', values: {
+    short: ['Play out from the back', 'Short passes from the goalkeeper and defenders: keeps the ball, but risky against a press with poor passers at the back.'],
+    mixed: ['Mixed', 'Short or long as the moment suits.'],
+    long: ['Go long', 'Skips midfield and the press, at the cost of possession.'],
+  } },
+  lose: { label: 'When we lose the ball', def: 'regroup', values: {
+    regroup: ['Regroup', 'Drop back into shape.'],
+    counterpress: ['Counter-press', 'Hunt the ball straight away: stops counter-attacks, but tiring.'],
+  } },
+};
+
 export function defaultTactics() {
   const t = {};
   for (const k in TACTIC_OPTIONS) t[k] = TACTIC_OPTIONS[k].def;
+  for (const k in STYLE_OPTIONS) t[k] = STYLE_OPTIONS[k].def;
   return t;
+}
+
+// A computer-run club's style, from its squad: good passers keep the ball, quick forwards counter, a big striker
+// goes direct, hard workers press. (Worked out from the club, so nothing is saved.)
+export function aiStyle(world, club) {
+  const ps = (club.squad || []).map(id => world.players[id]).filter(p => p && p.pos !== 'GK').sort((a, b) => b.ovr - a.ovr).slice(0, 13);
+  if (ps.length < 8) return { style: 'balanced', build: 'mixed', lose: 'regroup' };
+  const avg = (list, f) => list.reduce((x, p) => x + f(p.a), 0) / Math.max(1, list.length);
+  const ovr = avg(ps, () => 0) + ps.reduce((x, p) => x + p.ovr, 0) / ps.length;
+  const fw = ps.filter(p => ['ST', 'RW', 'LW', 'AM'].includes(p.pos)), st = ps.filter(p => p.pos === 'ST');
+  const n = String(club.id).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1000, 7) / 1000;
+  // Each trait against how it usually compares with a squad's rating (median and spread across clubs).
+  const sc = {
+    possession: (avg(ps, a => (a.pas + a.vis + a.cmp) / 3) - ovr + 4.4) / 1.9,
+    counter: ((fw.length ? avg(fw, a => a.pac) : ovr) - ovr - 0.2) / 5.1,
+    direct: ((st.length ? avg(st, a => (a.hea + a.str) / 2) : ovr) - ovr + 0.3) / 5.2,
+    press: (avg(ps, a => (a.wor + a.sta) / 2) - ovr + 7.5) / 3.2,
+  };
+  let style = 'balanced', best = 0.6 + n * 0.5;
+  for (const [k, v] of Object.entries(sc)) if (v > best) { best = v; style = k; }
+  const build = style === 'direct' || sc.possession < -1 ? 'long' : style === 'possession' || sc.possession > 0.8 ? 'short' : 'mixed';
+  const lose = style === 'press' || (style !== 'counter' && sc.press > 0.8) ? 'counterpress' : 'regroup';
+  return { style, build, lose };
 }
 
 export function randomFormation() {

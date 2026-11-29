@@ -4,7 +4,7 @@ import { uefaLeftOut } from './homegrown.js';
 import { matchLimits, limitCounts } from './foreign.js';
 import { rand, normal, chance, pick } from './rng.js';
 import { POSITIONS, familiarity, roleScore, ratingAt } from './players.js';
-import { autoPick, FORMATIONS, defaultTactics, reshape } from './tactics.js';
+import { autoPick, FORMATIONS, defaultTactics, reshape, aiStyle } from './tactics.js';
 import { commentary as C } from './commentary.js';
 import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 import { injuryRiskFactor } from './club.js';
@@ -37,7 +37,7 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
   const t = {
     side, club: clubId, name: club.name,
     formation: lineup.formation, on: lineup.slots.map(s => ({ ...s })), bench: lineup.bench.slice(),
-    tactics: { ...(tactics || defaultTactics()) },
+    tactics: { ...defaultTactics(), ...(tactics || aiStyle(world, club)) },
     subsLeft: rules.subs, windowsLeft: rules.windows, used: [], off: [],
     energy: {}, rating: {}, injured: new Set(), yellow: new Set(), sentOff: new Set(),
     goals: {}, assists: {}, xg: {}, xa: {}, shout: null, minOn: {}, minOff: {}, secondYellow: new Set(), banLen: {},
@@ -148,6 +148,30 @@ function computeUnits(m, t) {
   u[2] *= 1 + 0.05 * ment + 0.02 * width; u[3] *= 1 + 0.04 * ment;
   u[0] *= 1 - 0.035 * ment + 0.01 * press - 0.008 * Object.values(t.opp || {}).filter(k => k === 'tight').length;
   u[1] *= 1 + 0.01 * ment + 0.03 * press + 0.02 * line - 0.02 * width + 0.1 * rx.press;
+  // Team style, build-up and pressing against our passing.
+  const outf = t.on.filter(s => s.pid && s.role !== 'GK').map(s => P(m, s.pid).a);
+  const avgA = f => outf.length ? outf.reduce((x, a) => x + f(a), 0) / outf.length : 50;
+  t.pq = Math.max(-1, Math.min(1, (avgA(a => (a.pas + a.vis + a.cmp) / 3) - 60) / 25));
+  t.fpac = (() => { const fw = t.on.filter(s => s.pid && ['ST', 'RW', 'LW', 'AM'].includes(s.role)).map(s => P(m, s.pid).a.pac); return fw.length ? fw.reduce((a, b) => a + b, 0) / fw.length : 55; })();
+  const backs = t.on.filter(s => s.pid && (s.role === 'CB' || s.role === 'GK')).map(s => { const a = P(m, s.pid).a; return s.role === 'GK' ? a.kic ?? 50 : a.pas; });
+  const bq = Math.max(-1, Math.min(1, ((backs.length ? backs.reduce((a, b) => a + b, 0) / backs.length : 50) - 55) / 25 + 0.2 * t.on.filter(s => (ROLES[s.rk] || {}).buildUp).length));
+  const style = tc.style || 'balanced';
+  if (style === 'possession') u[1] *= 1 + 0.06 * t.pq;
+  else if (style === 'counter') { u[0] *= 1.04; u[1] *= 0.95; }
+  else if (style === 'direct') u[1] *= 0.985;
+  else if (style === 'bus') { u[0] *= 1.18; u[1] *= 0.95; u[2] *= 0.85; u[3] *= 0.92; }
+  if (tc.build === 'short') u[1] *= 1.01 + 0.03 * bq; else if (tc.build === 'long') u[1] *= 0.97;
+  if (tc.lose === 'regroup') u[0] *= 1.015;
+  const opp = m.teams[1 - t.side];
+  if (opp && opp.tactics) {
+    const ot = effTactics(m, opp);
+    const oPress = (ot.press - 1) + (ot.style === 'press' ? 1 : 0) + (ot.lose === 'counterpress' ? 0.3 : 0);
+    // A press hurts sides who try to pass through it without the passers to do it; going long skips it.
+    if (oPress > 0 && tc.build !== 'long' && style !== 'direct') {
+      const resist = 0.5 + 0.5 * t.pq + (tc.build === 'short' ? 0.25 * bq : 0);
+      u[1] *= 1 - 0.035 * oPress * (1 - Math.max(-0.5, Math.min(1.2, resist)));
+    }
+  }
   const home = !m.neutral && t.side === 0 ? 1.035 : 1;
   const sh = t.shout && t.shout.until > clockMinute(m) ? t.shout.kind : null;
   const sm = sh === 'encourage' ? 1.02 : sh === 'demand' ? 1.035 : sh === 'calm' ? 0.99 : 1;
@@ -218,7 +242,7 @@ export function step(m) {
   const mentA = effTactics(m, A).mentality - 2, mentB = effTactics(m, B).mentality - 2;
   if (!m.over && chance(0.43 * (1 + 0.1 * tempo) * (1 + 0.04 * (mentA + mentB)))) {
     const homeF = m.neutral ? 1 : 1.12;
-    const wA = pA * (1 + 0.08 * mentA) * homeF, wB = (1 - pA) * (1 + 0.08 * mentB);
+    const wA = pA * (1 + 0.08 * mentA) * homeF * attF(m, A, B), wB = (1 - pA) * (1 + 0.08 * mentB) * attF(m, B, A);
     const att = rand() < wA / (wA + wB) ? A : B;
     attack(m, att, m.teams[1 - att.side]);
     happened = true;
@@ -239,12 +263,23 @@ export function step(m) {
   return m.events.slice(before);
 }
 
+// How often a side gets forward, by style: patient and deep sides less, pressing and direct sides more.
+const STYLE_ATT = { balanced: 1, possession: 0.88, counter: 0.94, direct: 1.07, press: 1.04, bus: 0.84 };
+function attF(m, A, B) {
+  const ta = effTactics(m, A), tb = effTactics(m, B);
+  let f = STYLE_ATT[ta.style] || 1;
+  if (tb.lose === 'counterpress') f *= 0.97;
+  return f;
+}
+
 function drain(m, t) {
   const tc = effTactics(m, t);
   for (const s of t.on) {
     if (!s.pid) continue;
     const a = P(m, s.pid).a;
-    const pressF = 1 + 0.25 * (tc.press - 1) + 0.03 * Object.values(t.opp || {}).filter(k => k === 'close').length;
+    const oth = m.teams[1 - t.side], otc = oth && oth.tactics ? effTactics(m, oth) : {};
+    const pressF = (1 + 0.25 * (tc.press - 1) + 0.03 * Object.values(t.opp || {}).filter(k => k === 'close').length)
+      * (tc.style === 'press' ? 1.15 : 1) * (tc.lose === 'counterpress' ? 1.05 : 1) * (otc.style === 'possession' ? 1.05 : 1);
     const roleF = (s.role === 'GK' ? 0.3 : 1) * ((ROLES[s.rk] || {}).drain || 1);
     const loss = (0.3 + 0.1 * a.wor / 100) * pressF * roleF * (1.3 - 0.65 * a.sta / 100);
     t.energy[s.pid] = Math.max(15, t.energy[s.pid] - loss);
@@ -379,6 +414,14 @@ function injury(m, t, s) {
   else aiInjury(m, t, s);
 }
 
+// How each style likes to attack.
+const STYLE_TYPES = {
+  possession: { through: 1.15, dribble: 1.1, long: 0.6, cross: 0.9, cutback: 1.15, longball: 0.3 },
+  counter: { through: 1.35, dribble: 1.1, cross: 0.8, longball: 1.5 },
+  direct: { longball: 4, cross: 1.15, through: 0.85, dribble: 0.85, cutback: 0.8 },
+  press: { through: 1.1, cutback: 1.1, longball: 0.8 },
+  bus: { longball: 2, long: 1.2, through: 0.9 },
+};
 function chooseType(m, A, D) {
   const wide = onPitch(A).filter(s => ['RM', 'LM', 'RW', 'LW', 'RWB', 'LWB', 'RB', 'LB'].includes(s.role));
   const mids = onPitch(A).filter(s => ['CM', 'AM', 'DM'].includes(s.role));
@@ -390,7 +433,9 @@ function chooseType(m, A, D) {
   const longW = 0.45 * (1 + 0.2 * (tcA.mentality - 2));
   const cutW = 0.35 * (wide.length ? 1 : 0.3);
   const rx = A.rx || {};
-  const types = [['cross', crossW * (1 + (rx.cross || 0))], ['through', throughW * (1 + (rx.through || 0))], ['dribble', dribbleW], ['long', longW * (1 + (rx.long || 0))], ['cutback', cutW]];
+  const SM = STYLE_TYPES[tcA.style] || {};
+  const bl = tcA.build === 'long' ? 1.4 : 1;
+  const types = [['cross', crossW * (1 + (rx.cross || 0)) * (SM.cross || 1)], ['through', throughW * (1 + (rx.through || 0)) * (SM.through || 1)], ['dribble', dribbleW * (SM.dribble || 1)], ['long', longW * (SM.long || 1)], ['cutback', cutW * (SM.cutback || 1)], ['longball', 0.22 * (1 + 2 * (rx.long || 0)) * (SM.longball || 1) * bl]];
   return weightedPick(types, x => x[1])[0];
 }
 
@@ -411,10 +456,17 @@ function attack(m, A, D) {
     if (chance(0.02 * (1 + effTactics(m, D).line - 1))) { A.st.offside++; if (m.detail) ev(m, 'offside', A.side, C.offside(m, A, pick(onPitch(A).filter(s => SHOOT_W[s.role] > 1) .concat(onPitch(A))).pid), false); }
     return;
   }
-  const type = chooseType(m, A, D);
+  let type = chooseType(m, A, D);
   const out = onPitch(A).filter(s => s.role !== 'GK');
   if (!out.length || !onPitch(D).length) return;
-  const creator = weightedPick(out, s => {
+  // A long ball forward: the target man wins it and knocks it down for a runner; without one, it goes over the top
+  // for the quickest forward to chase.
+  let knock = null, overTop = false;
+  if (type === 'longball') {
+    knock = A.rx && A.rx.target ? out.find(s => s.pid === A.rx.target) : null;
+    if (!knock) { type = 'through'; overTop = true; }
+  }
+  const creator = knock || weightedPick(out, s => {
     const a = P(m, s.pid).a;
     const k = type === 'cross' || type === 'cutback' ? a.cro : type === 'dribble' ? a.dri : a.pas * 0.6 + a.vis * 0.4;
     const wideRole = ['RM', 'LM', 'RW', 'LW', 'RWB', 'LWB', 'RB', 'LB'].includes(s.role);
@@ -426,15 +478,10 @@ function attack(m, A, D) {
   let shooter = type === 'dribble' || type === 'long' ? creator : weightedPick(out.filter(s => s !== creator).concat(out.length === 1 ? [creator] : []), s => {
     const a = P(m, s.pid).a;
     const R = ROLES[s.rk] || {};
-    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) * (R.head || 1) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3) * (R.sho || 1)) * markF(D, s.pid);
+    const pace = overTop ? Math.pow(a.pac / 55, 1.5) : 1;
+    return (header ? HEAD_W[s.role] * Math.pow(a.hea / 50, 1.3) * (R.head || 1) : SHOOT_W[s.role] * Math.pow(a.fin / 50, 1.3) * (R.sho || 1)) * markF(D, s.pid) * pace;
   });
-  let knock = null;
-  if (type === 'long' && A.rx && A.rx.target && chance(0.55)) {
-    // A long ball to the target man, who wins it and knocks it down for a runner.
-    knock = out.find(s => s.pid === A.rx.target);
-  }
-  if (knock) shooter = weightedPick(out.filter(s => s !== knock).concat(out.length === 1 ? [knock] : []), s => SHOOT_W[s.role] * Math.pow(P(m, s.pid).a.fin / 50, 1.3) * ((ROLES[s.rk] || {}).sho || 1) * markF(D, s.pid));
-  else if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2) * markF(D, s.pid));
+  if (type === 'long') shooter = weightedPick(out, s => (UNIT_W[s.role][1] + 0.3) * Math.pow(P(m, s.pid).a.fin / 50, 2) * markF(D, s.pid));
   if (!shooter || !creator) return;
   const defn = weightedPick(onPitch(D).filter(s => s.role !== 'GK').concat(onPitch(D).length === 1 ? onPitch(D) : []), s => UNIT_W[s.role][0] + 0.05);
   // Penalties come from runs into the box.
@@ -457,6 +504,7 @@ function attack(m, A, D) {
     return shot(m, A, D, taker, null, 'pen', defn);
   }
   if (knock) return shot(m, A, D, shooter, knock, 'knock', defn);
+  if (overTop) return shot(m, A, D, shooter, creator === shooter ? null : creator, 'through', defn, 0.8);
   shot(m, A, D, shooter, creator === shooter ? null : creator, header ? 'header' : type, defn);
 }
 
@@ -563,6 +611,18 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
   xg *= 1 - 0.04 * tempo;
   // The defending side's roles: a sweeper keeper cleans up through balls but is caught out by long shots; stoppers
   // win headers but can be turned by runners.
+  // Styles: patient sides make better chances, counters cut through sides that push up, direct balls find the
+  // big man, a high press wins it near goal but leaves gaps, and a parked bus crowds the box.
+  {
+    const ta = effTactics(m, A), td = effTactics(m, D);
+    if (ta.style === 'possession') xg *= 1.04;
+    else if (ta.style === 'counter' && (type === 'through' || type === 'dribble')) {
+      xg *= (1 + 0.07 * ((td.mentality - 2) + (td.line - 1))) * (0.9 + 0.2 * (A.fpac || 55) / 100) * (td.style === 'bus' ? 0.9 : td.style === 'possession' ? 1.1 : 1) * (td.lose === 'counterpress' ? 0.93 : 1);
+    } else if (ta.style === 'direct' && (type === 'knock' || mul === 0.8)) xg *= 1.15 * (td.style === 'possession' || td.style === 'press' ? 1.1 : 1);
+    else if (ta.style === 'press') xg *= 1.02;
+    if (td.style === 'press' && type === 'through') xg *= 1.12;
+    if (td.style === 'bus') xg *= 0.9;
+  }
   const drx = D.rx || {};
   if (drx.sweeper) { if (type === 'through') xg *= 0.88; else if (type === 'long') xg *= 1.12; }
   if (drx.stopper) { if (isHeader || type === 'knock') xg *= 1 - 0.05 * drx.stopper; else if (type === 'through') xg *= 1 + 0.04 * drx.stopper; }

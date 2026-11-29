@@ -5,7 +5,7 @@ import { liteUserMatch } from './abroad.js';
 import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
-import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel } from './tactics.js';
+import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel, STYLE_OPTIONS, aiStyle } from './tactics.js';
 import { ROLES, rolesFor, slotRole, roleEdge, fitWord, bestRole } from './roles.js';
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, aiSetPieces } from './match.js';
 import * as sound from './sound.js';
@@ -151,6 +151,13 @@ function assign(tier, kind, index, pid) {
 // ---------- Views ----------
 
 function posName(role) { return POSITIONS[role].name; }
+// Team style, build-up and what to do on losing the ball, each with a one-line note on the choice made.
+function styleSelects(tc, idp, data) {
+  return Object.entries(STYLE_OPTIONS).map(([k, o]) => {
+    const cur = tc[k] || o.def;
+    return `<div><label for="${idp}-${k}">${o.label}</label><select id="${idp}-${k}" ${data}="${k}" aria-describedby="${idp}-${k}-note">${Object.entries(o.values).map(([v, [name]]) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${name}</option>`).join('')}</select><p id="${idp}-${k}-note">${esc(o.values[cur][1])}</p></div>`;
+  }).join('');
+}
 // A list of the roles for a slot, each with how well this player suits it; the first is the staff's choice.
 function roleSelect(p, slot, id, data) {
   const best = bestRole(p, slot.role), cur = slot.pr && ROLES[slot.pr] && ROLES[slot.pr].pos.includes(slot.role) ? slot.pr : '';
@@ -204,7 +211,9 @@ function oppSection(m) {
   const xi = oppEleven(m);
   const n = Object.keys(ins).length;
   const st = c.sp || aiSetPieces(c);
+  const os = aiStyle(W(), c), ov = STYLE_OPTIONS;
   return `<h3>Opposition instructions</h3>
+  <p>${esc(c.name)} usually play ${os.style === 'balanced' ? 'a balanced game' : `with a ${ov.style.values[os.style][0].toLowerCase()} style`}, ${os.build === 'short' ? 'playing out from the back' : os.build === 'long' ? 'going long from the back' : 'mixing up their build-up'}, and ${os.lose === 'counterpress' ? 'counter-press when they lose the ball' : 'regroup when they lose the ball'}.</p>
   <p>${esc(c.name)} take ${ROUTINES[st.rt || 'mixed'].toLowerCase()} corners and defend them with ${MARKINGS[st.def || 'mixed'].toLowerCase()}. You can give instructions for up to ${OPP_MAX} of their players (${n} given).</p>
   <table><caption>Their likely eleven</caption><thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Rating there</th><th scope="col">Foot</th><th scope="col">Instruction</th></tr></thead>
   <tbody>${xi.map(s => { const p = P(s.pid); return `<tr><th scope="row">${esc(playerName(p))}</th><td>${posName(s.role)}</td><td>${ratingAt(p, s.role)}</td><td>${{ R: 'Right', L: 'Left', B: 'Both' }[p.foot]}</td>
@@ -281,6 +290,7 @@ export function matchdayView() {
   <h3>Formation and tactics</h3>
   <div class="grid">
     <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === u.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
+    ${styleSelects(tc, 'md-s', 'data-md-style')}
     ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="md-t-${k}">${o.label}</label><select id="md-t-${k}" data-md-tactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === tc[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
   <table><caption>Starting eleven, average rating in position ${avg}</caption>
@@ -471,6 +481,7 @@ function changesPanel(m, t) {
   <h4>Shape and tactics</h4>
   <div class="grid">
     <div><label for="live-formation">Formation</label><select id="live-formation" data-md-liveformation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === t.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
+    ${styleSelects(t.tactics, 'live-s', 'data-md-livestyle')}
     ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="live-t-${k}">${o.label}</label><select id="live-t-${k}" data-md-livetactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === t.tactics[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
   <h4>On the pitch</h4>
@@ -622,6 +633,7 @@ export function handleChange(el) {
   if (d.mdBench !== undefined) { assign(mi.tier, 'bench', +d.mdBench, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
   if (d.mdFormation !== undefined) { setUserFormation(mi.tier, el.value); X.go('matchday', null, false); refocus(el.id); return true; }
   if (d.mdTactic) { userTeam(mi.tier).tactics[d.mdTactic] = +el.value; return true; }
+  if (d.mdStyle) { userTeam(mi.tier).tactics[d.mdStyle] = el.value; X.go('matchday', null, false); refocus(el.id); X.announce(STYLE_OPTIONS[d.mdStyle].values[el.value][1]); return true; }
   if (d.mdSp) {
     const sp = ourSp();
     if (d.mdSp === 'rt' || d.mdSp === 'def') sp[d.mdSp] = el.value; else if (el.value) sp[d.mdSp] = +el.value; else delete sp[d.mdSp];
@@ -652,6 +664,7 @@ export function handleChange(el) {
   if (d.mdSubon !== undefined) { hint(); return true; }
   if (d.mdLiveformation !== undefined) { const t = live.m.teams[ourSide()]; X.withRng(() => setFormation(live.m, t, el.value)); world.user.formation = el.value; renderLive(); refocus(el.id); return true; }
   if (d.mdLivetactic) { const t = live.m.teams[ourSide()]; t.tactics[d.mdLivetactic] = +el.value; live.m.dirty = true; return true; }
+  if (d.mdLivestyle) { const t = live.m.teams[ourSide()]; t.tactics[d.mdLivestyle] = el.value; live.m.dirty = true; X.announce(`${STYLE_OPTIONS[d.mdLivestyle].values[el.value][0]}. ${STYLE_OPTIONS[d.mdLivestyle].values[el.value][1]}`); return true; }
   return false;
 }
 
