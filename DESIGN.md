@@ -471,7 +471,6 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 
 ### International football still to come
 - The North American Under-16 pathway into the new Under-17 qualifiers (its format is not published yet: the 16 teams go by strength).
-- Picking the younger youth sides (Under-19, Under-17) yourself.
 
 ### Accessibility and navigation
 - A "what changed since last time" news digest, quick search for any player, club or competition, and a full check with JAWS, VoiceOver and a braille display.
@@ -524,10 +523,12 @@ Played from strength like the finals; a finals tournament whose qualifying began
 - An Under-23 tournament with up to three over-age players in a squad of 18; nations whose players are in the game pick them, the rest are a little stronger for it.
 - Great Britain does not enter the men's tournament, so England, Scotland, Wales and Northern Ireland never take one of Europe's places: those go to the next-placed nations at the Under-21 finals.
 
-### The national manager's youth side
-- A national manager also runs his nation's Olympic age group: the Under-21s in Europe; the Under-23s in Asia, Africa and South America; the Under-20s in North and Central America and Oceania (whose Under-20 championships are their Olympic qualifiers, so these also play the Under-20 World Championship), plus the Olympic team.
+### The national manager's youth sides
+- A national manager always runs his nation's Olympic age group: the Under-21s in Europe; the Under-23s in Asia, Africa and South America; the Under-20s in North and Central America and Oceania (whose Under-20 championships are their Olympic qualifiers, so these also play the Under-20 World Championship), plus the Olympic team.
 - The job page lists their next matches and the youth squad: tick the players you want (the age limit, plus up to three older players for the Olympics); places left are filled with the best of the rest, always with at least two goalkeepers. Youth players stay with their clubs.
-- Their qualifiers and finals are played on the match day screen like senior matches (on a day with a senior match, the staff take the youth side and the result is simulated). The opponent is its own young players if they are in the game, otherwise a generated squad a few points below its senior standard. Players who play earn youth caps and goals; the record is kept on the job page.
+- He can also take charge of the younger sides with a switch on the job page (otherwise the staff run them): the Under-19s (Under-19 qualifying, finals and Under-20 World Championship) and Under-17s in Europe; the Under-20s and Under-17s in Asia, Africa and South America; the Under-17s in North and Central America; and in Oceania the Under-16s (the Under-16 Championship and its qualifying, then the Under-17 World Championship). Each side has its own squad picks and record.
+- When two of his teams play on the same day he takes the senior team first, then the oldest youth side; the staff take the rest.
+- Their qualifiers and finals are played on the match day screen like senior matches (a match the manager does not take is simulated). The opponent is its own young players if they are in the game, otherwise a generated squad a few points below its senior standard. Players who play earn youth caps and goals; the record is kept on the job page.
 
 ### Thin national pools
 - While managing a nation with fewer than 35 players within eight points of its standard, the clubs where its players would really be are brought into detail: its own country's lower divisions, and the second divisions of the leagues its players usually move to (by confederation and, in Africa, by language), each with a few of its players, at most 24 clubs; a few of its players also join top-division clubs abroad near its standard. They go back to results level when the job ends. In testing, New Zealand's best 23 rose from about 54 to 65 (standard 64) and Haiti's to 65 (standard 62).

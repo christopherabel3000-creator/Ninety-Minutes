@@ -1023,7 +1023,7 @@ function youthFinals(world, key, y) {
 }
 function playYouth(world, comp, m, day) {
   const job = world.mgr && world.mgr.nt;
-  const mine = job && ourYouthComp(world, comp) && (m.h === job.code || m.a === job.code);
+  const mine = job && (m.h === job.code || m.a === job.code) ? ourYouthComp(world, comp) : null;
   const st = c => { comp.data.str = comp.data.str || {}; if (comp.data.str[c] === undefined) comp.data.str[c] = comp.kind === 'yq' ? youthStrength(world, c, comp.data.fin) : eloStr(natElo(world, c)) - 2; return comp.data.str[c]; };
   // Our youth side's match, when it was played on the match day screen.
   const o = world.intl.ntOverride;
@@ -1035,8 +1035,8 @@ function playYouth(world, comp, m, day) {
   if (mine) {
     const us = m.h === job.code ? 0 : 1, gf = us ? res.ag : res.hg, ga = us ? res.hg : res.ag;
     const won = res.winner === us || (res.winner === undefined || res.winner === null ? gf > ga : false), lost = res.winner === 1 - us || (res.winner == null && gf < ga);
-    job.y = job.y || { w: 0, d: 0, l: 0 };
-    if (won) job.y.w++; else if (lost) job.y.l++; else job.y.d++;
+    const sid = mine.id, rec = sid === 'main' ? (job.y = job.y || { w: 0, d: 0, l: 0 }) : ((job.ys = job.ys || {})[sid] = job.ys[sid] || { w: 0, d: 0, l: 0 });
+    if (won) rec.w++; else if (lost) rec.l++; else rec.d++;
     world.news.unshift({ d: day, text: `${youthSideName(job.code, comp.key)}, ${natCompName(comp.key)}: ${nationName(m.h)} ${res.hg + (res.et ? res.et[0] : 0)}, ${nationName(m.a)} ${res.ag + (res.et ? res.et[1] : 0)}${res.pens ? ` (${nationName(res.winner === 0 ? m.h : m.a)} win on penalties)` : ''}.` });
   }
   for (const [code, side] of [[m.h, 0], [m.a, 1]]) {
@@ -1094,34 +1094,62 @@ export function youthHosts(world, key, y) {
 }
 function youthHost(world, key, y) { return youthHosts(world, key, y)[0] || null; }
 
-// ---------- The youth side we manage ----------
-// A national manager also runs his nation's Olympic age group: the Under-21s in Europe, the Under-23s in Asia, Africa
-// and South America, and the Under-20s in North and Central America and Oceania (whose Under-20 championships are
-// their Olympic qualifiers), together with the Olympic team itself. The younger sides are left to the staff.
-export const YOUTH_SIDE = {
-  UEFA: { age: 21, name: 'Under-21s', keys: ['u21q', 'u21', 'oly'] },
-  AFC: { age: 23, name: 'Under-23s', keys: ['as23q', 'as23', 'oly'] },
-  CAF: { age: 23, name: 'Under-23s', keys: ['af23q', 'af23', 'oly'] },
-  CONMEBOL: { age: 23, name: 'Under-23s', keys: ['sa23', 'oly'] },
-  CONCACAF: { age: 20, name: 'Under-20s', keys: ['na20q', 'na20', 'u20', 'oly'] },
-  OFC: { age: 19, name: 'Under-19s', keys: ['oc19q', 'oc19', 'u20', 'oly'] },
+// ---------- The youth sides we manage ----------
+// A national manager always runs his nation's Olympic age group: the Under-21s in Europe, the Under-23s in Asia,
+// Africa and South America, and the Under-20s in North and Central America and Oceania (whose Under-20 championships
+// are their Olympic qualifiers), together with the Olympic team itself. He can also take charge of the younger sides
+// (job.yrun); otherwise the staff run them. Each side has its own squad picks (world.intl.ypicks, by nation and side).
+export const YOUTH_SIDES = {
+  UEFA: [{ id: 'main', age: 21, name: 'Under-21s', keys: ['u21q', 'u21', 'oly'] }, { id: 'u19', age: 19, name: 'Under-19s', keys: ['eu19q', 'eu19', 'u20'] }, { id: 'u17', age: 17, name: 'Under-17s', keys: ['eu17q', 'eu17', 'u17'] }],
+  AFC: [{ id: 'main', age: 23, name: 'Under-23s', keys: ['as23q', 'as23', 'oly'] }, { id: 'u20', age: 20, name: 'Under-20s', keys: ['as20q', 'as20', 'u20'] }, { id: 'u17', age: 17, name: 'Under-17s', keys: ['as17q', 'as17', 'u17'] }],
+  CAF: [{ id: 'main', age: 23, name: 'Under-23s', keys: ['af23q', 'af23', 'oly'] }, { id: 'u20', age: 20, name: 'Under-20s', keys: ['af20q', 'af20', 'u20'] }, { id: 'u17', age: 17, name: 'Under-17s', keys: ['af17q', 'af17', 'u17'] }],
+  CONMEBOL: [{ id: 'main', age: 23, name: 'Under-23s', keys: ['sa23', 'oly'] }, { id: 'u20', age: 20, name: 'Under-20s', keys: ['sa20', 'u20'] }, { id: 'u17', age: 17, name: 'Under-17s', keys: ['sa17', 'u17'] }],
+  CONCACAF: [{ id: 'main', age: 20, name: 'Under-20s', keys: ['na20q', 'na20', 'u20', 'oly'] }, { id: 'u17', age: 17, name: 'Under-17s', keys: ['na17', 'u17'] }],
+  OFC: [{ id: 'main', age: 19, name: 'Under-19s', keys: ['oc19q', 'oc19', 'u20', 'oly'] }, { id: 'u17', age: 17, name: 'Under-16s and Under-17s', keys: ['oc16q', 'oc16', 'u17'] }],
 };
-export function youthSideOf(code) { return NATION[code] ? YOUTH_SIDE[NATION[code].conf] : null; }
+export const YOUTH_SIDE = Object.fromEntries(Object.entries(YOUTH_SIDES).map(([k, v]) => [k, v[0]]));
+export function youthSidesOf(code) { return NATION[code] ? YOUTH_SIDES[NATION[code].conf] : []; }
+export function youthSideOf(code) { return youthSidesOf(code)[0] || null; }
+// The side of our nation that plays a youth competition.
+export function sideForKey(code, key) { return youthSidesOf(code).find(s => s.keys.includes(key)) || null; }
 const finOf = key => (YOUTH[key] ? key : key.endsWith('q') ? key.slice(0, -1) : key);
-export function youthSideName(code, key) { return key === 'oly' ? 'Olympic team' : key === 'u20' ? 'Under-20s' : (youthSideOf(code) || {}).name || 'youth side'; }
-// Is this youth competition one our nation's managed side plays in?
+export function youthSideName(code, key) {
+  if (key === 'oly') return 'Olympic team';
+  if (key === 'oc16' || key === 'oc16q') return 'Under-16s';
+  if (key === 'u17' || key === 'u20') return key === 'u17' ? 'Under-17s' : 'Under-20s';
+  const s = sideForKey(code, key);
+  return s ? s.name : 'youth side';
+}
+// Do we run this side ourselves?
+export function runsSide(world, side) {
+  const j = world.mgr && world.mgr.nt;
+  return !!(j && side && (side.id === 'main' || (j.yrun && j.yrun[side.id])));
+}
+export function ntToggleYouthRun(world, sid) {
+  const j = world.mgr && world.mgr.nt;
+  if (!j || sid === 'main') return;
+  j.yrun = j.yrun || {};
+  if (j.yrun[sid]) delete j.yrun[sid]; else j.yrun[sid] = true;
+}
+// Is this youth competition one that a side we run plays in? Returns that side.
 export function ourYouthComp(world, comp) {
   const j = world.mgr && world.mgr.nt;
-  const side = j && youthSideOf(j.code);
-  return !!(side && comp.youth && side.keys.includes(comp.key));
+  if (!j || !comp.youth) return null;
+  const side = sideForKey(j.code, comp.key);
+  return runsSide(world, side) ? side : null;
 }
+// Which of two of our sides comes first on a day when both play (the older side; the senior team before both).
+export function sidePriority(code, key) { const i = youthSidesOf(code).findIndex(s => s.keys.includes(key)); return i < 0 ? 99 : i; }
 // The age limit and over-age allowance for a youth competition.
-export function youthLimit(key) { const Y = YOUTH[finOf(key)]; return { age: Y ? Y.age : 21, over: finOf(key) === 'oly' ? 3 : 0, size: finOf(key) === 'oly' ? 18 : 23 }; }
-// Our youth squad for a competition: the manager's picks that fit its age rules, filled with the best of the rest.
+export function youthLimit(key) { const Y = YOUTH[finOf(key)]; return { age: Y ? Y.age : 21, over: finOf(key) === 'oly' ? 3 : 0, size: finOf(key) === 'oly' ? 18 : finOf(key) === 'u17' || finOf(key) === 'u20' ? 21 : 23 }; }
+const pickKey = (code, sid) => (sid === 'main' ? code : `${code}:${sid}`);
+export function youthPicks(world, code, sid) { return (world.intl.ypicks && world.intl.ypicks[pickKey(code, sid)]) || null; }
+// Our youth squad for a competition: the manager's picks for that side that fit its age rules, filled with the
+// best of the rest.
 export function ourYouthSquad(world, code, key) {
-  const L = youthLimit(key);
+  const L = youthLimit(key), side = sideForKey(code, key);
   const fits = (p, over) => p && !p.inj && world.clubs[p.club] && eligibleFor(world, p, code) && (p.age <= L.age || over);
-  const picks = ((world.intl.ypicks && world.intl.ypicks[code]) || []).map(id => world.players[id]);
+  const picks = ((side && youthPicks(world, code, side.id)) || []).map(id => world.players[id]);
   const young = picks.filter(p => fits(p, false));
   const overs = L.over ? picks.filter(p => p && p.age > L.age && fits(p, true)).slice(0, L.over) : [];
   let ps = [...young, ...overs].slice(0, L.size);
@@ -1132,16 +1160,17 @@ export function ourYouthSquad(world, code, key) {
   if (ps.length < L.size) ps = [...ps, ...rest.filter(p => !ps.includes(p))].slice(0, L.size);
   return ps;
 }
-export function ntToggleYouthPick(world, pid) {
+export function ntToggleYouthPick(world, pid, sid = 'main') {
   const job = world.mgr && world.mgr.nt;
   if (!job) return;
   const I = world.intl;
   I.ypicks = I.ypicks || {};
-  let list = I.ypicks[job.code];
-  const side = youthSideOf(job.code);
-  if (!list) list = youthSquadFor(world, job.code, side.keys[1] || side.keys[0]).map(p => p.id);
+  const side = youthSidesOf(job.code).find(s => s.id === sid);
+  if (!side) return;
+  let list = youthPicks(world, job.code, sid);
+  if (!list) list = ourYouthSquad(world, job.code, side.keys.find(k => k !== 'oly') || side.keys[0]).map(p => p.id);
   list = list.includes(pid) ? list.filter(x => x !== pid) : [...list, pid].slice(0, 26);
-  I.ypicks[job.code] = list;
+  I.ypicks[pickKey(job.code, sid)] = list;
 }
 
 // A squad for a youth side: the best eligible players of the age; at the Olympics 18 with up to three over-age players.

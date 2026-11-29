@@ -7,7 +7,7 @@ import { randInt } from './rng.js';
 import { NATION } from './data/nations.js';
 import { compDays, matchesOn } from './comp.js';
 import { makePlayer, squadTemplate } from './players.js';
-import { natElo, eloOvr, nationName, natCompName, ensureSquad, fedStaff, ourYouthComp, ourYouthSquad, youthSquadFor, youthSideName, youthLimit, modelled } from './national.js';
+import { natElo, eloOvr, nationName, natCompName, ensureSquad, fedStaff, ourYouthComp, ourYouthSquad, youthSquadFor, youthSideName, youthLimit, modelled, sidePriority } from './national.js';
 
 export const ntClubId = code => `NT-${code}`;
 export const isNtId = id => typeof id === 'string' && id.startsWith('NT-');
@@ -29,11 +29,16 @@ export function ntUserMatch(world, day) {
   // A friendly already played (its day has been through the international engine) is not offered again.
   const f = world.intl.ntFriendly && world.intl.ntFriendly[day] && !(world.intl.friendly && world.intl.friendly[day]);
   if (f) { const fr = world.intl.ntFriendly[day]; return { day, nt: true, code, h: fr.h, a: fr.a, neutral: false, knockout: null, label: 'Friendly', tier: NT_TIER() }; }
-  // Our youth side (on a day without a senior match).
+  // Our youth sides (on a day without a senior match); if two play, the older side, and the staff take the other.
+  let best = null;
   for (const comp of world.intl.comps) {
     if (comp.done || !ourYouthComp(world, comp)) continue;
     const m = matchesOn(comp, day).find(x => x.h === code || x.a === code);
-    if (m) return { day, nt: true, youth: comp.key, code, h: m.h, a: m.a, neutral: !!m.neutral, knockout: m.ko ? { ...m.ko, agg: (m.ko.agg || [0, 0]).slice() } : null, label: `${natCompName(comp.key)}, ${youthSideName(code, comp.key)}`, tier: { ...NT_TIER(), bench: youthLimit(comp.key).size - 11 } };
+    if (m && (!best || sidePriority(code, comp.key) < best.pr)) best = { pr: sidePriority(code, comp.key), comp, m };
+  }
+  if (best) {
+    const { comp, m } = best;
+    return { day, nt: true, youth: comp.key, code, h: m.h, a: m.a, neutral: !!m.neutral, knockout: m.ko ? { ...m.ko, agg: (m.ko.agg || [0, 0]).slice() } : null, label: `${natCompName(comp.key)}, ${youthSideName(code, comp.key)}`, tier: { ...NT_TIER(), bench: youthLimit(comp.key).size - 11 } };
   }
   return null;
 }

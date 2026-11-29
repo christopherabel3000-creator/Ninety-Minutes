@@ -739,7 +739,7 @@ function confirmNew() {
 document.addEventListener('change', async (e) => {
   // Before any game is loaded only the save import applies.
   if (!world && e.target.id !== 'import-file') return;
-  if (e.target.dataset && (e.target.dataset.iv || e.target.dataset.ntpick || e.target.dataset.ntypick)) {
+  if (e.target.dataset && (e.target.dataset.iv || e.target.dataset.ntpick || e.target.dataset.ntypick || e.target.dataset.ntyrun)) {
     const r = intlChange(e.target, viewArg);
     if (r) { const id = e.target.id; view = r[0]; viewArg = r[1]; render(); const el = document.getElementById(id); if (el) el.focus(); return; }
   }
