@@ -1,6 +1,7 @@
 // Match engine: plays a match minute by minute from the players' attributes, positions,
 // fitness and tactics, and writes commentary for every event.
 import { uefaLeftOut } from './homegrown.js';
+import { notListed } from './registration.js';
 import { matchLimits, limitCounts } from './foreign.js';
 import { rand, normal, chance, pick } from './rng.js';
 import { POSITIONS, familiarity, roleScore, ratingAt } from './players.js';
@@ -67,6 +68,7 @@ export function createMatch(world, hId, aId, opts = {}) {
     const club = world.clubs[id];
     const out = unavailableSet(world, club);
     if (opts.uefa) for (const x of uefaLeftOut(world, club)) out.add(x);
+    if (opts.league) for (const x of notListed(world, club)) out.add(x);
     return autoPick(world, club, club.formation || '4-4-2', out, rules.bench);
   };
   const m = {

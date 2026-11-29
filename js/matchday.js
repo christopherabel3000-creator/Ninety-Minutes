@@ -397,7 +397,7 @@ export function startLive(instant) {
   const tactics = {}; tactics[side] = { ...u.tactics };
   const sp = {}; sp[side] = { ...ourSp() };
   const opp = {}; opp[side] = { ...oppInstr(mi) };
-  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics, sp, opp }));
+  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { league: leagueNow, tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics, sp, opp }));
   live = { m, mi, timer: null, paused: false, pending: [], instant };
   // The pre-match team talk.
   if (u.talk && u.talk !== 'none') giveTalk(u.talk, 0);

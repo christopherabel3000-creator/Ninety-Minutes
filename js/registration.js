@@ -1,4 +1,4 @@
-// Squad registration for our club: the league squad list and the deadlines for continental lists.
+// Squad registration (our club, and computer clubs over the limit): the league squad list and the deadlines for continental lists.
 //   - League: players aged 21 and over must be on the squad list to play league matches (25 in the top two
 //     divisions, fewer lower down). The list can be changed only while a transfer window is open; a free agent
 //     signed outside a window can be added if there is a place. Under-21s play without being listed.
@@ -6,16 +6,31 @@
 //     continental matches until the knockout stage, when up to three newcomers may be added (UEFA's rule).
 import { dayNumber } from './world.js';
 import { playerName } from './players.js';
+import { windowFor } from './transfers.js';
 
 const LIMITS = [25, 25, 22, 22, 26];
-export function listLimit(club) { return LIMITS[Math.min(club.abroad ? (club.lt ?? 0) : club.tier, LIMITS.length - 1)]; }
+// The same limits as the transfer rules (by the club's level in the English scale, for clubs abroad too).
+export function listLimit(club) { return LIMITS[Math.min(club.tier ?? 0, LIMITS.length - 1)]; }
 const senior = p => p && p.age >= 21;
+// The North American league has a 30-man roster instead (see mls.js).
+const noList = club => club.abroad === 'USA' && (club.lt ?? 0) === 0;
 
-// The followed club's list, created the first time it is needed with the best seniors.
+// A club's list. Ours is created the first time it is needed with the best seniors and then changed by hand.
+// A computer club needs one only when it has more seniors than places (a loan back, a player turning 21, a
+// signing outside a window): it registers its best, choosing again whenever a window is open.
 export function ensureList(world, club) {
-  if (!club || club.id !== world.followed) return null;
+  if (!club || !club.squad || noList(club)) return null;
   const seniors = club.squad.map(id => world.players[id]).filter(senior);
-  if (!club.reg) club.reg = seniors.sort((a, b) => b.ovr - a.ovr).slice(0, listLimit(club)).map(p => p.id);
+  const lim = listLimit(club);
+  if (club.id !== world.followed) {
+    if (seniors.length <= lim) { if (club.reg) delete club.reg; return null; }
+    const inSquad = new Set(club.squad);
+    if (!club.reg || windowFor(world)) club.reg = seniors.sort((a, b) => b.ovr - a.ovr).slice(0, lim).map(p => p.id);
+    club.reg = club.reg.filter(id => inSquad.has(id) && senior(world.players[id]));
+    for (const p of seniors) if (club.reg.length < lim && !club.reg.includes(p.id)) club.reg.push(p.id);
+    return club.reg;
+  }
+  if (!club.reg) club.reg = seniors.sort((a, b) => b.ovr - a.ovr).slice(0, lim).map(p => p.id);
   const inSquad = new Set(club.squad);
   club.reg = club.reg.filter(id => inSquad.has(id) && senior(world.players[id]));
   return club.reg;
@@ -41,7 +56,7 @@ export function placesLeft(world, club) { return listLimit(club) - (ensureList(w
 export function onJoin(world, club, p) {
   if (!club || club.id !== world.followed || !senior(p)) return '';
   const reg = ensureList(world, club);
-  if (reg.includes(p.id)) return '';
+  if (!reg || reg.includes(p.id)) return '';
   if (reg.length < listLimit(club)) { reg.push(p.id); return ''; }
   return `${playerName(p)} is not on the league squad list: all ${listLimit(club)} places are taken. Change the list while a window is open.`;
 }

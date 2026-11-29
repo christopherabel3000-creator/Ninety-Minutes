@@ -10,6 +10,7 @@ import { marketWage } from './money.js';
 const CODE = 'USA';
 export const ROUNDS = 3;
 const ROSTER = 30;
+const GEN_PICKS = 4;
 export const draftDay = world => dayNumber(world.season + 1, 1, 9);
 const publishDay = world => dayNumber(world.season, 12, 18);
 
@@ -79,6 +80,8 @@ export function runDraft(world, D) {
       if (club && club.fin) {
         const p = world.players[pid];
         p.club = cid; p.con = contractFor(world, p); p.jn = world.season; p.jd = world.date;
+        // The best few picks are Generation players: off the salary budget until this first contract ends.
+        if (D.picks.filter(x => x.pid !== null).length <= GEN_PICKS) p.ga = p.con.end;
         club.squad.push(pid);
       }
     });

@@ -15,7 +15,7 @@ const CUR = {
   EGP: ['E£', 64, 'Egyptian pounds'], RUB: ['₽', 105, 'roubles'], UAH: ['₴', 55, 'hryvnias'], COP: ['COL$', 5300, 'Colombian pesos'], CLP: ['CLP$', 1250, 'Chilean pesos'],
   INR: ['₹', 115, 'rupees'], ISK: ['ISK ', 165, 'krónur'], SRD: ['SRD ', 48, 'Suriname dollars'],
 };
-const CUR_OF = { ENG: 'GBP', SCO: 'GBP', WAL: 'GBP', NIR: 'GBP', USA: 'USD', USL: 'USD', ECU: 'USD', SLV: 'USD', PAN: 'USD', CAN: 'CAD', MEX: 'MXN', BRA: 'BRL', ARG: 'ARS',
+const CUR_OF = { ENG: 'GBP', SCO: 'GBP', WAL: 'GBP', NIR: 'GBP', USA: 'USD', USL: 'USD', MNP: 'USD', ECU: 'USD', SLV: 'USD', PAN: 'USD', CAN: 'CAD', MEX: 'MXN', BRA: 'BRL', ARG: 'ARS',
   JPN: 'JPY', KOR: 'KRW', CHN: 'CNY', AUS: 'AUD', SUI: 'CHF', SWE: 'SEK', NOR: 'NOK', DEN: 'DKK', FRO: 'DKK', POL: 'PLN', CZE: 'CZK', HUN: 'HUF', ROU: 'RON',
   TUR: 'TRY', KSA: 'SAR', UAE: 'AED', QAT: 'QAR', RSA: 'ZAR', EGY: 'EGP', RUS: 'RUB', UKR: 'UAH', COL: 'COP', CHI: 'CLP', IND: 'INR', ISL: 'ISK', SUR: 'SRD' };
 let cur = CUR.GBP;

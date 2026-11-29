@@ -157,6 +157,27 @@ const BATCH1 = [
     towns: T(`New York:40.71:-74.01:2;Los Angeles:34.05:-118.24:2;Chicago:41.88:-87.63;Houston:29.76:-95.37;Philadelphia:39.95:-75.17;Atlanta:33.75:-84.39;Miami:25.76:-80.19;Orlando:28.54:-81.38;Charlotte:35.23:-80.84;Washington:38.91:-77.04;Boston:42.36:-71.06;Columbus:39.96:-83.00;Cincinnati:39.10:-84.51;Nashville:36.16:-86.78;Toronto:43.65:-79.38;Montreal:45.50:-73.57;Seattle:47.61:-122.33;Portland:45.52:-122.68;Vancouver:49.28:-123.12;San Jose:37.34:-121.89;San Diego:32.72:-117.16;Salt Lake City:40.76:-111.89;Denver:39.74:-104.99;Dallas:32.78:-96.80;Austin:30.27:-97.74;Kansas City:39.10:-94.58;Minneapolis:44.98:-93.27;St. Louis:38.63:-90.20`),
   },
   {
+    // MLS Next Pro: the reserve league of the clubs above, a closed league (no promotion or relegation) on the same
+    // calendar. Most of its clubs are those clubs' second teams; a few are independent.
+    code: 'MNP', name: 'United States and Canada (Next Pro)', conf: 'North and Central America', noCont: true, tiebreak: 'wins',
+    start: [7, 25], end: [5, 8], breaks: [[12, 13, 2, 12]],
+    tiers: [
+      { name: 'Next Pro League', size: 16, closed: true, quality: 50, spread: 4, groups: [
+        { name: 'Eastern Conference', size: 17, towns: ['New York', 'Philadelphia', 'Atlanta', 'Miami', 'Orlando', 'Charlotte', 'Washington', 'Boston', 'Columbus', 'Cincinnati', 'Nashville', 'Toronto', 'Montreal', 'Chicago', 'Chattanooga', 'High Point'] },
+        { name: 'Western Conference', size: 15, towns: ['Los Angeles', 'Houston', 'Seattle', 'Portland', 'Vancouver', 'San Jose', 'San Diego', 'Salt Lake City', 'Denver', 'Dallas', 'Austin', 'Kansas City', 'Minneapolis', 'St. Louis'] },
+      ],
+        po: { template: 'conf8', seeds: [1, 2, 3, 4, 5, 6, 7, 8], legs: [1], champion: 'Champions (play-off winners)', label: 'play-offs', names: ['Conference quarter-finals', 'Conference semi-finals', 'Conference finals', 'Final'],
+          desc: 'there is no promotion or relegation; the top eight in each conference play one-off conference play-offs at the higher seed, and the two conference winners meet in the final' } },
+    ],
+    feeder: null,
+    cups: [],
+    // Second teams of the clubs in the league above (code USA), named "<club> II", in their home towns.
+    bteams: { parent: 'USA', top: 0, n: 28, name: '{P} II', sameTown: true },
+    suffix: ['{T} FC', '{T} SC', '{T} City', '{T} United', '{T} Athletic', '{T} Red Wolves', '{T} Core'],
+    blocked: 'Chattanooga FC|Carolina Core FC',
+    towns: T(`New York:40.71:-74.01:2;Los Angeles:34.05:-118.24:2;Chicago:41.88:-87.63;Houston:29.76:-95.37;Philadelphia:39.95:-75.17;Atlanta:33.75:-84.39;Miami:25.76:-80.19;Orlando:28.54:-81.38;Charlotte:35.23:-80.84;Washington:38.91:-77.04;Boston:42.36:-71.06;Columbus:39.96:-83.00;Cincinnati:39.10:-84.51;Nashville:36.16:-86.78;Toronto:43.65:-79.38;Montreal:45.50:-73.57;Seattle:47.61:-122.33;Portland:45.52:-122.68;Vancouver:49.28:-123.12;San Jose:37.34:-121.89;San Diego:32.72:-117.16;Salt Lake City:40.76:-111.89;Denver:39.74:-104.99;Dallas:32.78:-96.80;Austin:30.27:-97.74;Kansas City:39.10:-94.58;Minneapolis:44.98:-93.27;St. Louis:38.63:-90.20;Chattanooga:35.05:-85.31;High Point:35.96:-80.01`),
+  },
+  {
     // The USL's professional leagues, a separate closed pyramid below the league above (no promotion or relegation
     // with it, and none between these two levels until the planned three-division structure arrives). They play
     // the calendar year, March to November. Championship: two conferences (13 and 12), home and away within the

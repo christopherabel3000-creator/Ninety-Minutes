@@ -186,7 +186,7 @@ export function continentalDetail(world) {
 // the sides. When we leave, players we sent down come back and it returns to results level.
 export function bTeamDetail(world) {
   const c = world.followed && world.clubs[world.followed];
-  const lc = bTeamLite(world, c);
+  const bx = bTeamLite(world, c), lc = bx && bx.lc;
   for (const [lid, x] of Object.entries(world.partial || {})) {
     if (x.reason !== 'b' || (lc && +lid === lc.id)) continue;
     const b = world.clubs[lid], L = world.lite.c[x.code], blc = L && L.clubs[lid];
@@ -194,7 +194,7 @@ export function bTeamDetail(world) {
     if (parent) recallAll(world, parent, true);
     demoteClub(world, +lid);
   }
-  if (lc && !world.clubs[lc.id]) promoteClub(world, c.abroad, lc.id, 'b');
+  if (lc && !world.clubs[lc.id]) promoteClub(world, bx.code, lc.id, 'b');
 }
 
 // ---------- A national manager's players abroad ----------
@@ -206,7 +206,7 @@ export function bTeamDetail(world) {
 const DEST = {
   UEFA: ['GER', 'ITA', 'ESP', 'FRA', 'NED', 'TUR', 'BEL', 'POR', 'SUI', 'AUT'],
   CONMEBOL: ['ESP', 'POR', 'ITA', 'MEX', 'USA', 'BRA', 'ARG', 'CHI'],
-  CONCACAF: ['USA', 'USL', 'MEX', 'POR', 'BEL', 'SCO', 'CRC'],
+  CONCACAF: ['USA', 'USL', 'MNP', 'MEX', 'POR', 'BEL', 'SCO', 'CRC'],
   CAF: ['POR', 'BEL', 'TUR', 'SWE', 'NOR', 'RSA', 'EGY', 'KSA', 'FRA'],
   CAF_FR: ['FRA', 'BEL', 'SUI', 'TUR', 'POR', 'KSA', 'QAT', 'MAR'],
   AFC: ['JPN', 'KOR', 'KSA', 'QAT', 'UAE', 'POR', 'GER', 'BEL', 'AUS'],
@@ -389,7 +389,7 @@ function play(L, h, a, neutral, ko) {
   let res;
   const o = L.ovr;
   if (o && o.h === h && o.a === a) { res = o.result; L.ovr = null; }
-  else res = playFast(world, h, a, { tier: COUNTRY.tiers[ch.tier], neutral, knockout: ko || null });
+  else res = playFast(world, h, a, { tier: COUNTRY.tiers[ch.tier], neutral, knockout: ko || null, league: !ko });
   afterMatch(world, res, h, a, ch.tier, false);
   // Keep strengths current through the season.
   ch.str = clubStrength(world, ch); ca.str = clubStrength(world, ca);

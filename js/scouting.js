@@ -23,7 +23,7 @@ const SUB = {
   NEU: ['DEN', 'SWE', 'NOR', 'FIN', 'ISL', 'FRO', 'EST', 'LVA', 'LTU'],
 };
 const CONF_REGION = { UEFA: 'EEU', CONMEBOL: 'SAM', CONCACAF: 'NAM', CAF: 'AFR', AFC: 'ASI', OFC: 'OCE' };
-const SPECIAL = { USL: 'NAM', OPL: 'OCE' };
+const SPECIAL = { USL: 'NAM', MNP: 'NAM', OPL: 'OCE' };
 export function regionOf(code) {
   if (SPECIAL[code]) return SPECIAL[code];
   for (const [r, list] of Object.entries(SUB)) if (list.includes(code)) return r;

@@ -42,7 +42,7 @@ function foreignIn(world, club) {
 
 // Why the club cannot register this player, or null.
 export function foreignNote(world, club, p) {
-  const r = ruleFor(club);
+  let r = ruleFor(club);
   if (!r) return null;
   const code = countryOf(club), name = (NATION[code] && NATION[code].name) || code;
   if (r.permit && !homeNats(code).includes(p.nat) && !homeNats(code).includes(p.nat2)) {
@@ -53,6 +53,7 @@ export function foreignNote(world, club, p) {
   if (r.noGK && p.pos === 'GK') return `clubs in ${name} cannot register foreign goalkeepers`;
   const others = foreignIn(world, club).filter(x => x.id !== p.id);
   if (r.reg !== undefined) {
+    r = r.tradeSlots && club.islots !== undefined ? { ...r, reg: club.islots } : r;
     const lim = r.young ? r.young.maxAge : -1;
     const senior = others.filter(x => x.age > lim).length + (p.age > lim ? 1 : 0);
     const total = others.length + 1;

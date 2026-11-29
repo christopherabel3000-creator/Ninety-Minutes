@@ -11,16 +11,22 @@ import { dayNumber, dateOf } from './world.js';
 export const FREE_AGE = 23; // under this age, players move between the sides at any time
 const B_MAX = 30;
 
-export function bTeamOf(world, club) {
-  if (!club || !club.abroad) return null;
-  const L = world.lite && world.lite.c[club.abroad];
-  if (!L) return null;
-  const lc = Object.values(L.clubs).find(c => c.pa === club.id);
-  return lc ? (world.clubs[lc.id] || null) : null;
-}
+import { CFG } from './lite.js';
+
+// Our club's B team at results level: { lc, code }. It may play in another league (MLS Next Pro).
 export function bTeamLite(world, club) {
-  const L = club && club.abroad && world.lite && world.lite.c[club.abroad];
-  return L ? Object.values(L.clubs).find(c => c.pa === club.id) || null : null;
+  if (!club || !club.abroad || !world.lite) return null;
+  for (const [code, L] of Object.entries(world.lite.c)) {
+    const bt = CFG[code] && CFG[code].bteams;
+    if (!bt || (bt.parent ? bt.parent !== club.abroad : code !== club.abroad)) continue;
+    const lc = Object.values(L.clubs).find(c => c.pa === club.id);
+    if (lc) return { lc, code };
+  }
+  return null;
+}
+export function bTeamOf(world, club) {
+  const x = bTeamLite(world, club);
+  return x ? (world.clubs[x.lc.id] || null) : null;
 }
 
 const ours = world => world.followed && world.clubs[world.followed];

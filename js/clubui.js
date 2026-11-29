@@ -75,9 +75,9 @@ export function clubView(section) {
 }
 
 function bTeamSection(world, c) {
-  const lc = bTeamLite(world, c), b = bTeamOf(world, c);
-  if (!b) return `<p>${esc(lc.name)} will be ready to work with within a week.</p>`;
-  const L = world.lite.c[c.abroad];
+  const bx = bTeamLite(world, c), b = bTeamOf(world, c);
+  if (!b) return `<p>${esc(bx.lc.name)} will be ready to work with within a week.</p>`;
+  const L = world.lite.c[bx.code];
   const div = L.divs.find(d => liteTable(L, d).some(r => r.id === b.id));
   const pos = div ? liteTable(L, div).findIndex(r => r.id === b.id) + 1 : 0;
   const ps = b.squad.map(id => world.players[id]).filter(Boolean).sort((a, b2) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b2.pos) || b2.ovr - a.ovr);

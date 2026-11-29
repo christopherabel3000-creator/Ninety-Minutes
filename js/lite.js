@@ -89,18 +89,22 @@ function genCountry(world, C) {
 export function ensureBTeams(world, L, C) {
   const bt = C.bteams;
   if (!bt || L.bt) return;
+  // Parents in the same country, or (MLS Next Pro) in another league.
+  const PL = bt.parent ? world.lite && world.lite.c[bt.parent] : L;
+  if (!PL) return;
   const clubs = Object.values(L.clubs);
-  const parents = clubs.filter(c => c.t === 0).sort((a, b) => b.size - a.size).slice(0, bt.n);
+  const parents = Object.values(PL.clubs).filter(c => c.t === 0).sort((a, b) => b.size - a.size).slice(0, bt.n);
   const low = Math.max(bt.top, C.tiers.length - 1);
   const spare = clubs.filter(c => c.t === low && !c.pa && !(world.clubs && world.clubs[c.id])).sort((a, b) => a.size - b.size);
-  parents.forEach((pa, i) => {
-    const c = spare[i];
-    if (!c) return;
+  for (const pa of parents) {
+    const i = bt.sameTown ? spare.findIndex(c => c.town === pa.town) : 0;
+    const c = spare.splice(i >= 0 ? i : 0, 1)[0];
+    if (!c) break;
     c.name = bt.name.replace('{P}', pa.name);
     c.town = pa.town; c.lat = pa.lat; c.lon = pa.lon;
     c.size = Math.max(5, Math.round(pa.size * 0.35));
     c.pa = pa.id;
-  });
+  }
   L.bt = true;
 }
 export const isBTeam = c => !!(c && c.pa);

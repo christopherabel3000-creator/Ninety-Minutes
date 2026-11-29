@@ -13,7 +13,8 @@ import { solidarity, trainingComp, addAddon, addonsWeek, releaseClause, hasClaus
 import { onJoin } from './registration.js';
 import { draftWeek } from './draft.js';
 import { bTeamWeek } from './bteam.js';
-import { mlsWeek, onSaleAbroad, noFeeInLeague } from './mls.js';
+import { mlsWeek, onSaleAbroad, noFeeInLeague, isMLS, rosterOf, ROSTER, waive, waiversWeek } from './mls.js';
+import { draftOrder } from './draft.js';
 import { countryOf } from './foreign.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
@@ -60,6 +61,7 @@ export function permitNote(world, club, p) {
   return hgNote(world, club, p);
 }
 export function canRegister(world, club, p, isLoan) {
+  if (isMLS(club) && !club.squad.includes(p.id) && rosterOf(world, club).length >= ROSTER) return { ok: false, reason: `the roster is full (${ROSTER} players, counting any sent to the Next Pro side)` };
   const permit = permitNote(world, club, p);
   if (permit) return { ok: false, reason: permit };
   // Our club may hold more seniors than the league list allows; the ones left off cannot play league matches.
@@ -286,6 +288,12 @@ export function releasePlayer(world, p, payoff = true) {
     club.fin.bal -= cost;
   }
   removeFrom(club, p.id, world);
+  // In the North American league a player released under contract goes on waivers first.
+  if (isMLS(club) && p.con && !p.loan) {
+    waive(world, club, p, cost);
+    news(world, club.id, `${playerName(p)} has been placed on waivers${cost ? `; settling his contract cost ${money(cost)}, which we get back if another club claims him` : ''}.`);
+    return cost;
+  }
   makeFree(world, p);
   news(world, club.id, `${playerName(p)} has been released${cost ? `; settling his contract cost ${money(cost)}` : ''}.`);
   return cost;
@@ -413,7 +421,7 @@ function willMove(world, p, buyer) {
 function candidates(world, club, need, pool) {
   const out = [];
   for (const p of pool) {
-    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft || p.bt) continue;
+    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft || p.bt || p.waiv) continue;
     if (squadKey(p.pos) !== need.key) continue;
     if (noFeeInLeague(club, world.clubs[p.club])) continue; // clubs in that league trade instead
     if (p.ovr < need.q - 2 || p.ovr > need.q + 9 || p.age > 32 || (p.age < 18)) continue;
@@ -479,8 +487,9 @@ function aiTrim(world, club) {
     if (!p) break;
     releasePlayer(world, p, true);
   }
-  // Over the registration limit for senior players: release the weakest.
-  while (seniorCount(world, club) > squadLimit(club)) {
+  // Over the registration limit for senior players: outside a window the weakest are simply left off the league
+  // list (see registration.js); in a window the club releases them.
+  while (windowFor(world) && seniorCount(world, club) > squadLimit(club)) {
     const p = club.squad.map(id => world.players[id]).filter(x => x.age >= 21 && !x.loan && !x.bt).sort((a, b) => a.ovr - b.ovr)[0];
     if (!p) break;
     releasePlayer(world, p, true);
@@ -590,6 +599,7 @@ export function marketWeek(world) {
   draftWeek(world);
   bTeamWeek(world);
   mlsWeek(world);
+  if ((world.waivers || []).length) waiversWeek(world, draftOrder(world), makeFree);
   // Loans that have run their course.
   for (const p of Object.values(world.players)) if (p.loan && p.loan.until <= world.date) endLoan(world, p);
   // Offers expire.

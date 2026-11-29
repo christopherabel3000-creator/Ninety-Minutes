@@ -14,7 +14,7 @@ import { CFG } from './lite.js';
 import { scoutClub } from './abroad.js';
 import { releaseClause, hasClause, addonText, addonWorth, optionText, ADDON_KINDS, parseAddon } from './deals.js';
 import { draftSection, toggleDraft, moveUp } from './draft.js';
-import { isMLS, plan, budgetState, setDP, buyDown, proposeTrade, noFeeInLeague } from './mls.js';
+import { isMLS, plan, budgetState, setDP, buyDown, proposeTrade, noFeeInLeague, onWaivers, claim, ROSTER, islotsOf } from './mls.js';
 import { ensureList, listLimit, listText, setListed, isListed } from './registration.js';
 
 let X = null;
@@ -90,10 +90,11 @@ function rosterSection(c) {
   const theirs = other ? other.squad.map(id => world.players[id]).filter(p => p && !p.loan).sort((a, b) => b.ovr - a.ovr) : [];
   const opt = p => `<option value="${p.id}">${esc(playerName(p))}, ${POSITIONS[p.pos].short}, ${p.age}, ${p.ovr}, value ${money(playerValue(world, p))}</option>`;
   return `<h3>Salary budget and allocation money</h3>
-  <p>The 20 best-paid players count ${yr(st.total)} a year against a salary budget of ${yr(r.budget)} (${st.room >= 0 ? `${yr(st.room)} to spare` : `${yr(-st.room)} over`}). Maximum budget charge ${yr(r.maxCharge)}. Designated players ${st.dps} of ${r.dpMax}. Allocation money ${money(st.alloc)}.</p>
-  <p>A designated player counts the maximum charge whatever he earns. Anyone else paid more than the maximum must be bought down with allocation money. Buy-downs last until the new year, when the next grant arrives. When you sign a player or agree a contract, the game uses a free designated place or allocation money if it needs to.</p>
+  <p>The 20 best-paid players count ${yr(st.total)} a year against a salary budget of ${yr(r.budget)} (${st.room >= 0 ? `${yr(st.room)} to spare` : `${yr(-st.room)} over`}). Maximum budget charge ${yr(r.maxCharge)}. Designated players ${st.dps} of ${r.dpMax}. U22 Initiative players ${st.u22} of 3. Allocation money ${money(st.alloc)}.</p>
+  <p>Roster ${st.size} of ${ROSTER}, counting players sent to the Next Pro side. International slots: ${c.squad.filter(id => world.players[id] && counts(c, world.players[id])).length} used of ${st.islots}. Off the budget (supplemental): ${st.supp.length ? st.supp.map(p => `${esc(playerName(p))} (${p.ga && p.con && p.con.end <= p.ga ? 'Generation' : (p.tk && p.tk[c.id] >= 2) ? 'homegrown' : 'below the top 20'})`).join(', ') : 'nobody'}.</p>
+  <p>Homegrown players paid no more than the maximum charge, and Generation players (the best draft picks, on their first contract), take supplemental places that do not count. A U22 Initiative player (22 or under when he joins, at most three) counts $200,000 if 20 or under, otherwise the maximum charge, until the year he turns 25; the game uses a free U22 place for a young signing who would cost more than the maximum. A designated player counts the maximum charge whatever he earns. Anyone else paid more than the maximum must be bought down with allocation money. Buy-downs last until the new year, when the next grant arrives. When you sign a player or agree a contract, the game uses a free designated place or allocation money if it needs to.</p>
   <table><caption>Budget charges</caption><thead><tr><th scope="col">Player</th><th scope="col">Pay a year</th><th scope="col">Charge</th><th scope="col">Change</th></tr></thead>
-  <tbody>${st.list.map(x => `<tr><th scope="row">${esc(playerName(x.p))}${x.p.dp ? ', designated player' : ''}${x.over ? ', over the maximum' : ''}</th><td>${yr(x.pay)}</td><td>${yr(x.charge)}${x.p.bd ? `, ${yr(x.p.bd)} bought down` : ''}</td>
+  <tbody>${st.list.map(x => `<tr><th scope="row">${esc(playerName(x.p))}${x.p.dp ? ', designated player' : ''}${x.p.u22 && x.p.age < 25 ? ', U22 Initiative' : ''}${x.over ? ', over the maximum' : ''}</th><td>${yr(x.pay)}</td><td>${yr(x.charge)}${x.p.bd ? `, ${yr(x.p.bd)} bought down` : ''}</td>
   <td>${x.p.dp ? `<button type="button" data-mlsdp="${x.p.id}" data-on="0">Remove ${esc(x.p.l)}'s designated status</button>` : `<button type="button" data-mlsdp="${x.p.id}" data-on="1">Make ${esc(x.p.l)} a designated player</button> <button type="button" data-mlsbd="${x.p.id}">Buy ${esc(x.p.l)} down</button>`}</td></tr>`).join('')}</tbody></table>
   <div><label for="mls-bd">Amount to buy down, in ${currencyName()}</label><input id="mls-bd" type="number" min="0" step="10000" value="100000"></div>
   <h3>Trades</h3>
@@ -104,8 +105,17 @@ function rosterSection(c) {
     <div><label for="tr-get">We get</label><select id="tr-get"><option value="">No player</option>${theirs.map(opt).join('')}</select></div>
     <div><label for="tr-aout">Allocation money we send, in ${currencyName()}</label><input id="tr-aout" type="number" min="0" step="10000" value="0"></div>
     <div><label for="tr-ain">Allocation money we ask for, in ${currencyName()}</label><input id="tr-ain" type="number" min="0" step="10000" value="0"></div>
+    <div><label for="tr-sout">International slots we send</label><input id="tr-sout" type="number" min="0" max="${islotsOf(c)}" step="1" value="0"></div>
+    <div><label for="tr-sin">International slots we ask for</label><input id="tr-sin" type="number" min="0" step="1" value="0"></div>
     <div><button type="button" data-tr="trade">Propose the trade</button></div>` : ''}
-  </div>`;
+  </div>
+  ${waiversList(world, c)}`;
+}
+
+function waiversList(world, c) {
+  const ps = onWaivers(world);
+  return `<h3>Waivers</h3>${ps.length ? `<ul>${ps.map(p => `<li><button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button>, ${POSITIONS[p.pos].name.toLowerCase()}, ${p.age}, ${p.ovr}, waived by ${esc(world.clubs[p.waiv.from] ? world.clubs[p.waiv.from].name : 'a club')} (${weeklyM(p.con.wage)} until June ${p.con.end})${p.waiv.from !== c.id ? ` <button type="button" data-waive="${p.id}">${p.waiv.claims.includes(c.id) ? `Withdraw our claim for ${esc(p.l)}` : `Claim ${esc(p.l)}`}</button>` : ''}</li>`).join('')}</ul>` : '<p>Nobody is on waivers.</p>'}
+  <p>A player released while under contract goes on waivers for three days. Any club in the league can claim him and take over his contract; the club with the worst record wins. Unclaimed, he becomes a free agent.</p>`;
 }
 
 // The league squad list: tick a player to register him (only while a window is open).
@@ -168,7 +178,7 @@ function runSearch() {
   const world = W();
   const out = [];
   for (const p of Object.values(world.players)) {
-    if (p.club === world.followed || (p.draft && !p.club) || p.acad) continue;
+    if (p.club === world.followed || (p.draft && !p.club) || p.acad || p.waiv) continue;
     if (search.pos && p.pos !== search.pos && p.pos2 !== search.pos) continue;
     if (p.age > search.age) continue;
     const c = clubOf(p);
@@ -217,6 +227,11 @@ export function playerTransferBlock(p) {
   if (p.acad) return '<p>In the academy. Give him a professional contract from the Academy section of the Club page.</p>';
   // Our B team's players move by promotion, not transfer (see the B team buttons above).
   if (me && c && (p.bt === me.id || (c.pa === me.id))) return '';
+  if (p.waiv) {
+    const from = world.clubs[p.waiv.from];
+    const canClaim = me && isMLS(me) && p.waiv.from !== me.id;
+    return `<p>On waivers from ${esc(from ? from.name : 'his club')} until ${formatDate(p.waiv.until, false)}: a club in the league can claim him and take over his contract (${weeklyM(p.con.wage)} until June ${p.con.end}); the club with the worst record wins.${p.waiv.claims.includes(me && me.id) ? ' We have put in a claim.' : ''}</p>${canClaim ? `<div class="actions"><button type="button" data-waive="${p.id}">${p.waiv.claims.includes(me.id) ? `Withdraw our claim for ${esc(p.l)}` : `Claim ${esc(p.l)} off waivers`}</button></div>` : ''}`;
+  }
   if (p.draft && !p.club) return `<p>A college player in the SuperDraft, in the middle of January.${world.draft && world.draft.list.includes(p.id) ? ` Number ${world.draft.list.indexOf(p.id) + 1} on our draft list.` : ''}</p>${world.draft && !world.draft.done && world.draft.pool.includes(p.id) && world.clubs[world.followed] && world.clubs[world.followed].abroad === 'USA' ? `<div class="actions"><button type="button" data-draft="${p.id}">${world.draft.list.includes(p.id) ? 'Take him off our draft list' : 'Add him to our draft list'}</button></div>` : ''}`;
   if (p.club === world.followed && !p.loan) {
     return `<h3>Contract</h3>
@@ -351,10 +366,18 @@ export function handleClick(b) {
   const me = mine();
   if (d.mlsdp) { const p = world.players[+d.mlsdp]; const msg = setDP(world, me, p, d.on === '1'); X.go('transfers', null, false); const f = document.querySelector(`[data-mlsdp="${p.id}"]`); if (f) f.focus(); X.announce(msg); X.autosave(); return true; }
   if (d.mlsbd) { const p = world.players[+d.mlsbd]; const amt = fromLocal(+document.getElementById('mls-bd').value || 0); const msg = buyDown(world, me, p, amt); X.go('transfers', null, false); const f = document.querySelector(`[data-mlsbd="${p.id}"]`); if (f) f.focus(); X.announce(msg); X.autosave(); return true; }
+  if (d.waive) {
+    const p = world.players[+d.waive];
+    const msg = claim(world, me, p);
+    const onPage = X.view() === 'player';
+    X.go(onPage ? 'player' : 'transfers', onPage ? p.id : null, false);
+    const f = document.querySelector(`[data-waive="${p.id}"]`); if (f) f.focus();
+    X.announce(msg); X.autosave(); return true;
+  }
   if (d.tr === 'trade') {
     const other = world.clubs[tradeWith];
     const val = id => document.getElementById(id).value;
-    const r = proposeTrade(world, me, other, { give: +val('tr-give') || null, get: +val('tr-get') || null, allocOut: Math.round(fromLocal(+val('tr-aout') || 0)), allocIn: Math.round(fromLocal(+val('tr-ain') || 0)) });
+    const r = proposeTrade(world, me, other, { give: +val('tr-give') || null, get: +val('tr-get') || null, allocOut: Math.round(fromLocal(+val('tr-aout') || 0)), allocIn: Math.round(fromLocal(+val('tr-ain') || 0)), slotsOut: Math.max(0, +val('tr-sout') || 0), slotsIn: Math.max(0, +val('tr-sin') || 0) });
     if (r.ok) { X.autosave(); X.go('transfers', null, false); const f = document.getElementById('tr-with'); if (f) f.focus(); }
     X.announce(r.text);
     return true;

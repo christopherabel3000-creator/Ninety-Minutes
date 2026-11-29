@@ -221,7 +221,7 @@ export function tieMatch(po, t, leg) {
 function playTie(world, div, po, t, leg, override) {
   const tm = tieMatch(po, t, leg);
   const ov = override && override.h === tm.h && override.a === tm.a ? override.result : null;
-  const r = ov || playFast(world, tm.h, tm.a, { tier: COUNTRY.tiers[div.t], neutral: tm.neutral, knockout: tm.knockout });
+  const r = ov || playFast(world, tm.h, tm.a, { tier: COUNTRY.tiers[div.t], neutral: tm.neutral, knockout: tm.knockout, league: true });
   afterMatch(world, r, tm.h, tm.a, div.t, true);
   if (!tm.neutral) homeGate(world, tm.h, tm.a);
   if (t.legs === 2 && leg === 0) {
@@ -398,7 +398,7 @@ export function advanceDay(world, override = null) {
     for (const f of div.fx) {
       if (f[D] !== day || f[HG] >= 0) continue;
       const ov = override && (f[H] === override.h && f[A] === override.a) ? override.result : null;
-      const r = ov || playFast(world, f[H], f[A], { tier: COUNTRY.tiers[div.t] });
+      const r = ov || playFast(world, f[H], f[A], { tier: COUNTRY.tiers[div.t], league: true });
       const hg = r.hg, ag = r.ag;
       afterMatch(world, r, f[H], f[A], div.t, false);
       homeGate(world, f[H], f[A]);

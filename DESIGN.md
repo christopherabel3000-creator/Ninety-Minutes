@@ -461,7 +461,7 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 
 ### Rules still missing
 - Foreign-player rules for about 30 leagues that could not be confirmed (listed in data/rules.js), and parts of known rules: Serbia's 15 Serbians on the list from 2026-27, the Asian places in Iran and Uzbekistan, Germany's locally trained players, incentive payments for local players (Azerbaijan, Kazakhstan).
-- Built in section 27: league squad lists and the continental deadline, release clauses, add-ons, loan options and obligations, solidarity and training compensation, B teams and the SuperDraft. B team moves, promotion and caps add-ons, and the North American salary budget, allocation money and trades are built (section 29). Still to come: waivers and the other North American roster mechanisms (international slots, homegrown and Generation adidas places), and squad lists for computer clubs (they still never go over the limit).
+- Built in section 27: league squad lists and the continental deadline, release clauses, add-ons, loan options and obligations, solidarity and training compensation, B teams and the SuperDraft. B team moves, promotion and caps add-ons, and the North American salary budget, allocation money and trades are built (section 29). Waivers, traded international slots, supplemental places, the U22 Initiative, MLS Next Pro and squad lists for computer clubs are built (section 30). Still to come: re-entry drafts and contract buyouts in North America, and roster rules for Next Pro itself.
 - Disciplinary appeals; VAR is not modelled.
 
 ### Club and squad depth still to come
@@ -655,4 +655,22 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 - Signing a player or agreeing a new contract: the game uses a free designated place, then allocation money, to fit him in; if neither is enough, the league will not register him and says why. Computer clubs keep themselves within the rules each January.
 - Clubs in the league do not sell to each other for fees (for us or computer clubs). Trades instead: on the Transfers page, choose a club, then a player to give and/or get and any allocation money each way. The other club accepts if it comes out ahead on value (a margin of 8% of what it gives up, at least £25k), and our side must stay within the rules with the incoming player.
 - The Transfers page shows the budget, room, designated places, allocation money, and a table of the 20 budget charges with buttons to designate a player, remove the status (only if the rules still hold), or buy him down by an amount you choose.
+
+## 30. The rest of the roster rules, MLS Next Pro, and computer clubs' squad lists
+
+### North American league (clubs in full detail)
+- Roster: at most 30 players, counting players sent to the club's Next Pro side (they stay on the roster and on the salary budget). A full roster cannot sign anyone, for us or computer clubs.
+- Supplemental places: up to 10 players who do not count against the budget: homegrown players (two seasons or more in the club's 15-to-21 training years) paid no more than the maximum charge, and Generation players (the first four picks of each SuperDraft, until that first contract ends). Everyone else counts if he is among the 20 best-paid of the rest.
+- U22 Initiative: up to three players aged 22 or under when they join count a reduced charge ($200,000 if 20 or under, otherwise the maximum charge) until the year they turn 25. When a young signing would cost more than the maximum, the game uses a free U22 place before a designated place or allocation money.
+- International slots: eight each to start, and they can be traded (with or without players or allocation money). A trade is refused if either club would have more international players than slots. Clubs count a slot as worth about £150k when weighing a trade.
+- Waivers: a player released while under contract (by us or a computer club) goes on waivers for three days. Clubs in the league can claim him; the club with the worst record wins and takes over his contract, and his old club gets back what it paid to release him. Computer clubs claim a player who would be in their best 18 and fits their budget. Unclaimed, he becomes a free agent. On the Transfers page (Waivers) and on his player page, with a button to claim or withdraw a claim.
+
+### MLS Next Pro
+- A new league in the world: 32 clubs in Eastern and Western Conferences on the same calendar as the league above, closed (no promotion or relegation), with eight-team conference play-offs and a final. 28 are second teams of the league's clubs ("<club> II", in the same town); four are independent. Older saves get it when loaded.
+- Its second teams use the B team rules (section 29): while we manage a club with one, it is in full detail and appears on the Club page's B team tab. Players we send there stay on our roster and budget.
+- No international limit is modelled for Next Pro itself.
+
+### Computer clubs' squad lists
+- A computer club with more seniors than league places (after a loan comes back, a player turns 21, or a signing outside a window) no longer releases the weakest straight away. Outside windows it keeps them off its league list (its best players are registered) and they cannot play league matches; in a window it chooses its list again and releases any still over the limit.
+- The North American league has no 25-man list: its 30-man roster takes its place.
 
