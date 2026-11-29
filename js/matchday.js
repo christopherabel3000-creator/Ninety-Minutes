@@ -6,7 +6,9 @@ import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
 import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel, STYLE_OPTIONS, aiStyle } from './tactics.js';
+import { chance } from './rng.js';
 import { ROLES, rolesFor, slotRole, roleEdge, fitWord, bestRole } from './roles.js';
+import { famValue, famWord } from './familiar.js';
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, aiSetPieces } from './match.js';
 import * as sound from './sound.js';
 import { available, availableFor, availabilityText, moraleWord, unavailableSet } from './squad.js';
@@ -151,6 +153,38 @@ function assign(tier, kind, index, pid) {
 // ---------- Views ----------
 
 function posName(role) { return POSITIONS[role].name; }
+// How well the team knows the chosen shape and style.
+function famLine(formation, style) {
+  const world = W(), c = ourClub();
+  if (!c || c.nt || c.id !== world.followed) return '';
+  const v = famValue(world, c, formation, style || 'balanced');
+  return `<p>Your players know ${formationLabel(formation)} ${famWord(v.f)} (${Math.round(v.f)}) and the ${STYLE_OPTIONS.style.values[style || 'balanced'][0].toLowerCase()} style ${famWord(v.s)} (${Math.round(v.s)}). The Tactics training focus teaches them faster.</p>`;
+}
+
+// ---------- Saved tactics ----------
+export function saveTactic(u, i) {
+  u.saved = u.saved || [null, null, null];
+  u.saved[i] = { name: (u.saved[i] && u.saved[i].name) || `Tactic ${i + 1}`, formation: u.formation, roles: u.slots.map(s => s.pr || null), tactics: { ...u.tactics } };
+}
+function applySaved(u, tier, sv) {
+  setUserFormation(tier, sv.formation);
+  u.tactics = { ...defaultTactics(), ...sv.tactics };
+  u.slots.forEach((s, i) => { s.pr = sv.roles ? sv.roles[i] || null : null; });
+}
+const tacDesc = sv => `${formationLabel(sv.formation)}, ${STYLE_OPTIONS.style.values[sv.tactics.style || 'balanced'][0].toLowerCase()}`;
+function savedSection(u) {
+  const saved = u.saved || [null, null, null];
+  return `<h4>Saved tactics</h4><ul>${[0, 1, 2].map(i => {
+    const sv = saved[i];
+    return `<li>${sv ? `${esc(sv.name)}: ${esc(tacDesc(sv))}. <button type="button" data-md-loadtac="${i}">Use ${esc(sv.name)}</button> ` : `Slot ${i + 1} is empty. `}<button type="button" data-md-savetac="${i}">Save the current set-up in slot ${i + 1}</button>${sv ? ` <label for="tac-name-${i}">Name</label> <input id="tac-name-${i}" data-md-tacname="${i}" value="${esc(sv.name)}" maxlength="30">` : ''}</li>`;
+  }).join('')}</ul>`;
+}
+function liveSavedSelect(u) {
+  const saved = (u.saved || []).map((sv, i) => [sv, i]).filter(([sv]) => sv);
+  if (!saved.length) return '';
+  return `<div><label for="live-tac">Switch to a saved tactic</label><select id="live-tac" data-md-livetac><option value="">Choose one</option>${saved.map(([sv, i]) => `<option value="${i}">${esc(sv.name)}: ${esc(tacDesc(sv))}</option>`).join('')}</select></div>`;
+}
+
 // Team style, build-up and what to do on losing the ball, each with a one-line note on the choice made.
 function styleSelects(tc, idp, data) {
   return Object.entries(STYLE_OPTIONS).map(([k, o]) => {
@@ -288,6 +322,8 @@ export function matchdayView() {
     <button type="button" data-md="best">Pick my best team</button>
   </div>
   <h3>Formation and tactics</h3>
+  ${famLine(u.formation, tc.style)}
+  ${savedSection(u)}
   <div class="grid">
     <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === u.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
     ${styleSelects(tc, 'md-s', 'data-md-style')}
@@ -368,7 +404,12 @@ function tick() {
   const evs = X.withRng(() => step(m));
   publish(evs);
   if (m.over) { sound.stopCrowd(); live.paused = true; renderLive(); X.announceAppend('Full time report is ready.'); return; }
-  if (m.phase === 'halftime' || m.phase === 'et-break') { pause(true); return; }
+  if (m.phase === 'halftime' || m.phase === 'et-break') { live.waitStop = false; pause(true); return; }
+  // Changes are only made when the ball is out of play: wait for the next stoppage.
+  if (live.waitStop) {
+    const why = stoppageIn(evs) || (X.withRng(() => chance(0.45)) ? 'The ball goes out for a throw-in' : null);
+    if (why) { live.waitStop = false; live.stoppage = why; pause(false); X.announceAppend(`${why}. Make your changes; play restarts when you resume.`); return; }
+  }
   if (m.attention) {
     const a = m.attention; m.attention = null;
     pause(false);
@@ -378,6 +419,10 @@ function tick() {
   updateScoreboard();
   schedule();
 }
+
+// The first stoppage in a minute's events, as words.
+const STOPS = { goal: 'A goal: play stops', fk: 'A free kick', foul: 'A free kick', yellow: 'A booking stops play', red: 'A sending-off stops play', corner: 'A corner', offside: 'Offside: a free kick', injury: 'Play stops for an injury', sub: 'A substitution stops play', penwon: 'A penalty', clear: 'The ball is cleared out of play', save: 'The keeper saves and play stops' };
+function stoppageIn(evs) { for (const e of evs) if (STOPS[e.type]) return STOPS[e.type]; return null; }
 
 function publish(evs) {
   if (!evs.length) return;
@@ -423,6 +468,7 @@ function pause(isBreak) {
 
 function resume() {
   const m = live.m, t = m.teams[ourSide()];
+  live.stoppage = null;
   if (live.pending.length) {
     try { X.withRng(() => publish(applySubs(m, t, live.pending))); } catch (e) { X.announceAppend(e.message); return; }
     live.pending = [];
@@ -443,7 +489,7 @@ export function liveView() {
   let controls;
   if (m.over) controls = `<button type="button" data-md="report">Full-time report</button>`;
   else if (live.paused) controls = `<button type="button" data-md="resume">${atBreak ? (m.period === 1 ? 'Start the second half' : 'Start the next period') : 'Resume the match'}</button>`;
-  else controls = `<button type="button" data-md="pause">Pause and make changes</button>`;
+  else controls = live.waitStop ? `<button type="button" data-md="cancelstop">Carry on without changes</button>` : `<button type="button" data-md="pause">Make changes at the next stoppage</button>`;
   return `<h2>${esc(m.teams[0].name)} against ${esc(m.teams[1].name)}</h2>
   <p id="scoreboard"></p>
   <div class="actions">${controls}
@@ -469,6 +515,7 @@ function changesPanel(m, t) {
   const benchOpts = bench.map(id => `<option value="${id}">${esc(playerName(P(id)))}: ${posName(P(id).pos).toLowerCase()}, ${P(id).ovr}</option>`).join('');
   const roleOpts = POS_ORDER.map(r => `<option value="${r}">${posName(r)}</option>`).join('');
   return `<h3>Changes</h3>
+  ${live.stoppage && !atBreak ? `<p>${esc(live.stoppage)}.</p>` : ''}
   <p>${t.subsLeft} ${t.subsLeft === 1 ? 'substitution' : 'substitutions'} and ${t.windowsLeft} ${t.windowsLeft === 1 ? 'window' : 'windows'} left${atBreak ? '. Changes at a break do not use a window' : '. Changes made now use one window'}.</p>
   ${live.pending.length ? `<ul>${live.pending.map((p, i) => `<li>${esc(playerName(P(p.on)))} on for ${esc(playerName(P(p.off)))}, ${posName(p.role).toLowerCase()} <button type="button" data-md-unsub="${i}">Remove</button></li>`).join('')}</ul>` : ''}
   ${can ? `<div class="grid">
@@ -481,6 +528,7 @@ function changesPanel(m, t) {
   <h4>Shape and tactics</h4>
   <div class="grid">
     <div><label for="live-formation">Formation</label><select id="live-formation" data-md-liveformation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === t.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
+    ${liveSavedSelect(W().user)}
     ${styleSelects(t.tactics, 'live-s', 'data-md-livestyle')}
     ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="live-t-${k}">${o.label}</label><select id="live-t-${k}" data-md-livetactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === t.tactics[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
@@ -565,6 +613,8 @@ function commitResult() {
 export function handleClick(b) {
   const d = b.dataset;
   const world = W();
+  if (d.mdSavetac !== undefined) { const mi2 = userMatchOn(X.nextDay()); const u = userTeam(mi2.tier); saveTactic(u, +d.mdSavetac); X.autosave(); X.go('matchday', null, false); X.announce(`Saved as ${u.saved[+d.mdSavetac].name}.`); return true; }
+  if (d.mdLoadtac !== undefined) { const mi2 = userMatchOn(X.nextDay()); const u = userTeam(mi2.tier); const sv = u.saved[+d.mdLoadtac]; applySaved(u, mi2.tier, sv); X.autosave(); X.go('matchday', null, false); X.announce(`Using ${sv.name}: ${tacDesc(sv)}.`); return true; }
   if (d.mdUnsub !== undefined) { live.pending.splice(+d.mdUnsub, 1); renderLive(); return true; }
   if (!d.md) return false;
   const mi = live ? live.mi : userMatchOn(X.nextDay());
@@ -577,7 +627,8 @@ export function handleClick(b) {
     }
     case 'player-info': X.go('skills'); return true;
     case 'back-selection': X.go('matchday'); return true;
-    case 'pause': pause(false); X.announceAppend('Paused.'); return true;
+    case 'pause': live.waitStop = true; renderLive(); X.announceAppend('Changes will be made at the next stoppage.'); return true;
+    case 'cancelstop': live.waitStop = false; renderLive(); X.announceAppend('Play on.'); return true;
     case 'resume': resume(); return true;
     case 'score': X.announceAppend(`${document.getElementById('scoreboard').textContent}`); return true;
     case 'skip': {
@@ -664,6 +715,17 @@ export function handleChange(el) {
   if (d.mdSubon !== undefined) { hint(); return true; }
   if (d.mdLiveformation !== undefined) { const t = live.m.teams[ourSide()]; X.withRng(() => setFormation(live.m, t, el.value)); world.user.formation = el.value; renderLive(); refocus(el.id); return true; }
   if (d.mdLivetactic) { const t = live.m.teams[ourSide()]; t.tactics[d.mdLivetactic] = +el.value; live.m.dirty = true; return true; }
+  if (d.mdTacname !== undefined) { const u = W().user; if (u.saved && u.saved[+d.mdTacname]) u.saved[+d.mdTacname].name = el.value.trim().slice(0, 30) || `Tactic ${+d.mdTacname + 1}`; X.announce('Renamed.'); return true; }
+  if (d.mdLivetac !== undefined && live && el.value !== '') {
+    const m = live.m, t = m.teams[ourSide()], sv = W().user.saved[+el.value];
+    X.withRng(() => setFormation(m, t, sv.formation));
+    t.tactics = { ...defaultTactics(), ...sv.tactics };
+    t.on.forEach((s, i) => { if (s.pid) s.pr = sv.roles ? sv.roles[i] || null : null; });
+    m.dirty = true;
+    renderLive();
+    X.announce(`Switched to ${sv.name}: ${tacDesc(sv)}.`);
+    return true;
+  }
   if (d.mdLivestyle) { const t = live.m.teams[ourSide()]; t.tactics[d.mdLivestyle] = el.value; live.m.dirty = true; X.announce(`${STYLE_OPTIONS[d.mdLivestyle].values[el.value][0]}. ${STYLE_OPTIONS[d.mdLivestyle].values[el.value][1]}`); return true; }
   return false;
 }

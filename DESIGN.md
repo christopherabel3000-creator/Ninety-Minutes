@@ -181,6 +181,7 @@ To keep a 210-country world fast (as built; section 20 has the detail):
 7. **The world (built):** every country's real structure researched and added in ten batches (every league with continental places), cups, simulation levels.
 8. **Continental and international (built):** coefficients, continental competitions, national teams, international breaks, national team jobs.
 8a. **Managing abroad and national teams in depth (built, stages 1-5):** careers in any country, jobs abroad, transfers between countries, foreign-player and homegrown rules, national teams abroad, federations, full-time national jobs, dual nationality, youth tournaments (sections 20-21).
+8d. **Tactics depth (built):** player roles, more formations, team styles, familiarity and Tactics training, saved tactics, changes only at stoppages (section 25).
 8c. **International youth and national pools (built):** youth qualifying in every confederation, Oceania's youth championships, the Olympic rules, a national manager's youth side, and thin national pools filled (section 24).
 8b. **Club depth (built):** personalities and the dressing room, set pieces and opposition instructions, a scouting network with regional knowledge (section 23).
 9. **Balance and polish (next):** long-run world testing (50+ seasons), realism checks, performance. See section 22.
@@ -536,4 +537,34 @@ Played from strength like the finals; a finals tournament whose qualifying began
 ### Fixes
 - Importing a save file from the title screen works again (the screens' change handlers no longer run before a game is loaded).
 - A friendly the national team had already played was offered again and stopped time moving.
+
+## 25. Tactics depth
+
+His decisions (29 November 2026): formations and styles take time to learn, with a way to train them during the week; add the other common formations; roles only, no individual instructions (they would repeat the roles); three saved tactics; any change can be made at any stoppage but none while the ball is in play; no unhappiness about roles (a player who is playing is happy).
+
+### Formations
+15 in all: 4-4-2, 4-3-3, 4-2-3-1, 4-1-4-1, 4-4-1-1, 4-3-1-2 (diamond), 3-5-2, 3-4-3, 5-3-2, 5-4-1, and new: 4-5-1, 4-2-2-2 (box midfield), 4-3-2-1 (Christmas tree), 3-4-2-1, 3-4-1-2.
+
+### Player roles
+Two to four for each position, 27 in all. Goalkeeper: goalkeeper, sweeper keeper. Centre-back: centre-back, ball-playing defender, stopper. Full-back: full-back, attacking full-back, inverted full-back. Wing-back: wing-back, defensive wing-back. Defensive midfield: holding midfielder, deep-lying playmaker, ball-winner. Central midfield: central midfielder, box-to-box, playmaker, ball-winner. Attacking midfield: attacking midfielder, playmaker, shadow striker. Wide midfield and wingers: wide midfielder or wide forward, winger, inside forward (best from the opposite flank to his stronger foot), wide playmaker. Striker: striker, poacher, target man, deep-lying forward, pressing forward.
+- A role moves the player's weight between defence, midfield, attack and finishing (it moves strength rather than adding it), changes how the team attacks (more crosses from wingers and attacking full-backs, more through balls from playmakers, long balls aimed at a target man) and who makes and takes chances, and some have their own effects: target men win long balls and knock them down; sweeper keepers clean up through balls but are caught out by some long shots; stoppers win headers but can be turned by runners; ball-winners, box-to-box midfielders and pressing forwards tire faster, and ball-winners are booked more.
+- Each role shows the player's fit (excellent, good, fair, poor) from his attributes; the staff choose the one that suits him best unless the manager picks another, and a role he does not suit costs him up to 4%. Roles are picked in the line-up and during matches; a substitute starts in the staff's role.
+- Tested over 2,500 matches for each: goals about 2.55 a game; no role is better than the others whoever plays it.
+
+### Team style
+- Style: balanced; possession (rewards good passers, better chances, tires pressing sides); counter-attack (strong against sides who push up and against possession, needs pace); direct (long balls knocked down by a target man or over the top for quick forwards; skips the press, strong against pressing and possession sides); high press (punishes poor passers, tiring, leaves gaps for through balls); park the bus (very hard to break down, little threat).
+- Build-up: play out from the back (better with good passers at the back, ball-playing defenders and sweeper keepers; punished by a press if they are poor), mixed, go long (skips the press at the cost of possession). On losing the ball: regroup (a little more solid) or counter-press (stops counter-attacks, tiring).
+- Each choice has a one-line note on match day. Computer clubs pick a style from their squad (good passers keep the ball, quick forwards counter, a big striker goes direct, hard workers press; about half stay balanced), shown on match day.
+- Tested over 21,600 matches (each style against each, sides swapped): every style averages within about 0.1 goals a game of the others; real match-ups (direct beats the press and possession by about 0.1 to 0.2, the press loses to direct by about 0.25, the bus gives about 2.0 goals a game at both ends); overall 2.59 goals a game.
+
+### Familiarity and Tactics training
+- The team knows each formation and style from 0 to 100 (the current set-up starts at about 80, balanced at 70, new ones at 30 for a formation and 40 for a style). A shape the team knows plays to its level; one it is learning costs up to about 4% (computer clubs know their own at 85).
+- Each match adds 4 to the formation and style the team finishes with; everything fades by 0.5 a week. The new Tactics team focus (less attribute development) adds 7 a week to a chosen set-up (the current one or a saved tactic) and 2 to the other saved tactics; the Training page shows how well the team knows each formation and style. A new formation can be learned fully in about two months of Tactics training.
+- A new signing takes about four weeks to settle into the team's way of playing (up to 1.5% below his level at first).
+
+### Saved tactics
+Three slots, each holding a formation, the roles, the style choices and the sliders; save, name and use them on match day, or switch to one during a match.
+
+### Changes during a match
+Changes are made only when the ball is out of play: "Make changes at the next stoppage" lets play run on until a goal, a free kick, a corner, an offside, a booking, an injury, a substitution or a throw-in, then stops for changes (formation, roles, style, sliders, saved tactics, substitutions). Half-time and breaks work as before; touchline shouts can still be given at any time.
 

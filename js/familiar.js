@@ -1,0 +1,45 @@
+// How well our team knows each formation and team style (0 to 100). A shape the players know plays to their level;
+// one they are still learning costs them a little. It grows with matches and with the Tactics training focus, and
+// fades slowly when unused. Computer-run clubs know their own shape well (85).
+export const AI_FAM = 85;
+const FLOOR = 20;
+
+export function tfOf(world, club) {
+  if (!club.tf) {
+    const u = world.user || {};
+    club.tf = { f: { [u.formation || club.formation || '4-4-2']: 80 }, s: { balanced: 70 } };
+    if (u.tactics && u.tactics.style && u.tactics.style !== 'balanced') club.tf.s[u.tactics.style] = 60;
+  }
+  return club.tf;
+}
+export function famValue(world, club, formation, style) {
+  if (!club || club.nt || club.id !== world.followed) return { f: AI_FAM, s: AI_FAM };
+  const tf = tfOf(world, club);
+  return { f: tf.f[formation] ?? 30, s: tf.s[style || 'balanced'] ?? 40 };
+}
+// The effect on the pitch: up to about 4% below a side that knows its shape perfectly.
+export function famFactor(world, club, formation, style) {
+  const v = famValue(world, club, formation, style);
+  return 0.96 + 0.04 * ((v.f + v.s) / 2) / 100;
+}
+export function famWord(v) { return v >= 85 ? 'very well' : v >= 65 ? 'well' : v >= 45 ? 'fairly well' : v >= 30 ? 'a little' : 'hardly at all'; }
+
+// After a match: the shape and style the team finished with.
+export function noteMatchFam(world, club, formation, style) {
+  if (!club || club.nt || club.id !== world.followed) return;
+  const tf = tfOf(world, club);
+  tf.f[formation] = Math.min(100, (tf.f[formation] ?? 30) + 4);
+  tf.s[style] = Math.min(100, (tf.s[style] ?? 40) + 4);
+}
+
+// Once a week: everything fades a little; the Tactics focus works on the chosen shape and style, and a little on the
+// other saved tactics.
+export function famWeek(world, club, tactics) {
+  if (!club || club.id !== world.followed) return;
+  const tf = tfOf(world, club);
+  for (const o of [tf.f, tf.s]) for (const k of Object.keys(o)) o[k] = Math.max(FLOOR, o[k] - 0.5);
+  if (!tactics) return;
+  const add = (f, s, n) => { if (f) tf.f[f] = Math.min(100, (tf.f[f] ?? 30) + n); if (s) tf.s[s] = Math.min(100, (tf.s[s] ?? 40) + n); };
+  add(tactics.main.formation, tactics.main.style, 7);
+  for (const o of tactics.others) add(o.formation, o.style, 2);
+}

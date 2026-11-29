@@ -3,6 +3,8 @@ import { nationalityText } from './dual.js';
 import { NATION } from './data/nations.js';
 import { POSITIONS, POS_ORDER, ATTRS, OUTFIELD, GK_ATTRS, ratingAt, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
+import { tfOf, famWord } from './familiar.js';
+import { formationLabel, STYLE_OPTIONS } from './tactics.js';
 import { availabilityText, moraleWord, TEAM_FOCUS, INTENSITY, INDIVIDUAL, clubTraining, seasonAverage, injuryText } from './squad.js';
 
 let X = null;
@@ -65,6 +67,17 @@ export function playerView(id) {
   ${train}`;
 }
 
+// What the Tactics focus works on, and how well the team knows each formation and style.
+function tacticsTraining(world, c, tr) {
+  const u = world.user || {}, saved = (u.saved || []).map((sv, i) => [sv, i]).filter(([sv]) => sv);
+  const tf = tfOf(world, c);
+  const rows = (o, name) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><th scope="row">${esc(name(k))}</th><td>${famWord(v)} (${Math.round(v)})</td></tr>`).join('');
+  return `<div><label for="t-tt">Tactics to work on</label><select id="t-tt" data-ttarget><option value="current" ${!tr.tt || tr.tt === 'current' ? 'selected' : ''}>The current set-up: ${esc(formationLabel(u.formation || '4-4-2'))}, ${esc(STYLE_OPTIONS.style.values[(u.tactics && u.tactics.style) || 'balanced'][0].toLowerCase())}</option>${saved.map(([sv, i]) => `<option value="${i}" ${String(tr.tt) === String(i) ? 'selected' : ''}>${esc(sv.name)}: ${esc(formationLabel(sv.formation))}, ${esc(STYLE_OPTIONS.style.values[sv.tactics.style || 'balanced'][0].toLowerCase())}</option>`).join('')}</select></div>
+  <p>${tr.focus === 'tactics' ? 'The team is working on its tactics this week.' : 'Choose the Tactics team focus to work on these; matches also teach the team the shape and style it plays.'}</p>
+  <table><caption>How well the team knows each formation</caption><thead><tr><th scope="col">Formation</th><th scope="col">Knows it</th></tr></thead><tbody>${rows(tf.f, formationLabel)}</tbody></table>
+  <table><caption>How well the team knows each style</caption><thead><tr><th scope="col">Style</th><th scope="col">Knows it</th></tr></thead><tbody>${rows(tf.s, k => STYLE_OPTIONS.style.values[k] ? STYLE_OPTIONS.style.values[k][0] : k)}</tbody></table>`;
+}
+
 export function trainingView() {
   const world = W(), c = world.clubs[world.followed], tr = clubTraining(c);
   const ps = c.squad.map(id => world.players[id]).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
@@ -75,6 +88,7 @@ export function trainingView() {
     <div><label for="t-int">Intensity</label><select id="t-int" data-tint>${Object.entries(INTENSITY).map(([k, v]) => `<option value="${k}" ${tr.intensity === k ? 'selected' : ''}>${v.name}</option>`).join('')}</select></div>
   </div>
   <p id="t-note">${esc(TEAM_FOCUS[tr.focus].note)} ${intensityNote(tr.intensity)}</p>
+  ${tacticsTraining(world, c, tr)}
   <table><caption>Individual training</caption>
   <thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Focus</th><th scope="col">Learning</th></tr></thead>
   <tbody>${ps.map(p => `<tr><th scope="row">${playerButton(p)}</th><td>${POSITIONS[p.pos].short}</td><td>${p.age}</td>
@@ -112,7 +126,8 @@ export function handleChange(el) {
     X.announce(el.value ? `${p.l} will learn to play ${POSITIONS[el.value].name.toLowerCase()}.` : 'No longer learning a position.');
     return true;
   }
-  if (d.tfocus !== undefined) { clubTraining(world.clubs[world.followed]).focus = el.value; document.getElementById('t-note').textContent = `${TEAM_FOCUS[el.value].note} ${intensityNote(clubTraining(world.clubs[world.followed]).intensity)}`; return true; }
+  if (d.ttarget !== undefined) { clubTraining(world.clubs[world.followed]).tt = el.value; X.announce('Done.'); return true; }
+  if (d.tfocus !== undefined) { clubTraining(world.clubs[world.followed]).focus = el.value; X.go('training', null, false); const f = document.getElementById('t-focus'); if (f) f.focus(); X.announce(`${TEAM_FOCUS[el.value].note} ${intensityNote(clubTraining(world.clubs[world.followed]).intensity)}`); return true; }
   if (d.tint !== undefined) { clubTraining(world.clubs[world.followed]).intensity = el.value; document.getElementById('t-note').textContent = `${TEAM_FOCUS[clubTraining(world.clubs[world.followed]).focus].note} ${intensityNote(el.value)}`; return true; }
   return false;
 }

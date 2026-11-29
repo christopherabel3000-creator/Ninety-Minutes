@@ -147,7 +147,7 @@ function removeFrom(club, id, world) {
   club.squad = club.squad.filter(x => x !== id);
 }
 // A player arriving at a club starts afresh there.
-function arrive(world, p) { resetHappiness(p); p.jn = world.season; }
+function arrive(world, p) { resetHappiness(p); p.jn = world.season; p.jd = world.date; }
 
 function news(world, clubId, text) {
   if (clubId && clubId === world.followed) world.news.unshift({ d: world.date, text });

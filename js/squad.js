@@ -5,6 +5,7 @@ import { COUNTRY } from './world.js';
 import { POSITIONS, OUTFIELD, GK_ATTRS, yearlyTrend, recomputeOvr, newStats, playerName, ratingAt } from './players.js';
 import { trainingFactor, recoveryFactor, physioFactor, injuryRiskFactor } from './club.js';
 import { proFactor, moraleSwing, notePlayingTime, happinessNewSeason } from './dressing.js';
+import { famWeek } from './familiar.js';
 
 // ---------- Injuries ----------
 // [name, shortest days, longest days, how common]
@@ -60,6 +61,7 @@ export const TEAM_FOCUS = {
   passing: { name: 'Passing and movement', attrs: ['pas', 'vis', 'wor'], note: 'Passing, vision and work rate.' },
   matchprep: { name: 'Match preparation', attrs: [], growth: 0.7, matchBonus: 1.015, note: 'Less development, but sharper for the next match.' },
   recovery: { name: 'Recovery', attrs: [], growth: 0.5, recovery: 1.3, note: 'Players recover faster; little development.' },
+  tactics: { name: 'Tactics', attrs: ['pos', 'vis', 'wor'], growth: 0.75, tactics: true, note: 'The team learns the formation and style you choose below (and a little of your other saved tactics); less development.' },
 };
 export const INTENSITY = {
   light: { name: 'Light', growth: 0.8, recovery: 1.15, injury: 0.6, sharp: 50 },
@@ -248,7 +250,17 @@ export function newSeasonState(world) {
 // Partly-detailed clubs (top divisions abroad, scouted clubs) take their week every other week, doubled.
 export function slowWeek(world, club) { return !!club.partial && club.id !== world.followed; }
 export function onSlowTurn(world, club) { return (Math.floor((world.nextWeek || world.date) / 7) + (+club.id || 0)) % 2 === 0; }
+// What the Tactics focus works on: the chosen saved tactic (or the current set-up), and the other saved tactics.
+function tacticsTarget(world, club) {
+  const u = world.user || {}, saved = (u.saved || []).filter(Boolean);
+  const tt = clubTraining(club).tt;
+  const pickT = tt !== undefined && tt !== 'current' && saved[+tt] ? saved[+tt] : null;
+  const main = pickT ? { formation: pickT.formation, style: pickT.tactics.style } : { formation: u.formation, style: u.tactics && u.tactics.style };
+  return { main, others: saved.filter(x => x !== pickT).map(x => ({ formation: x.formation, style: x.tactics.style })) };
+}
 export function weekTick(world) {
+  const mine = world.followed && world.clubs[world.followed];
+  if (mine && !mine.nt) famWeek(world, mine, clubTraining(mine).focus === 'tactics' ? tacticsTarget(world, mine) : null);
   for (const club of Object.values(world.clubs)) {
     if (slowWeek(world, club)) { if (!onSlowTurn(world, club)) continue; for (const id of club.squad) trainWeek(world, world.players[id], club, 2); continue; }
     for (const id of club.squad) trainWeek(world, world.players[id], club);

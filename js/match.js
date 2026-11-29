@@ -9,6 +9,7 @@ import { commentary as C } from './commentary.js';
 import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 import { injuryRiskFactor } from './club.js';
 import { ROLES, slotRole, roleFactor } from './roles.js';
+import { famFactor, noteMatchFam } from './familiar.js';
 import { cardFactor, bigGameFactor, harmonyFactor, captainOf, captainFactor } from './dressing.js';
 
 // How much each position contributes to defending, midfield control, chance creation and finishing.
@@ -128,7 +129,9 @@ function computeUnits(m, t) {
     const p = P(m, s.pid);
     s.rk = slotRole(p, s);
     const R = ROLES[s.rk] || {};
-    const f = familiarity(p, s.role) * cond(t, s.pid) * roleFactor(p, s.role, s.rk);
+    // A new signing takes about four weeks to settle into the team's way of playing.
+    const settle = p.jd !== undefined && m.world.date - p.jd < 28 ? 0.985 + 0.015 * (m.world.date - p.jd) / 28 : 1;
+    const f = familiarity(p, s.role) * cond(t, s.pid) * roleFactor(p, s.role, s.rk) * settle;
     if (R.cross) rx.cross += R.cross;
     if (R.through) rx.through += R.through;
     if (R.long) rx.long += R.long;
@@ -176,7 +179,9 @@ function computeUnits(m, t) {
   const sh = t.shout && t.shout.until > clockMinute(m) ? t.shout.kind : null;
   const sm = sh === 'encourage' ? 1.02 : sh === 'demand' ? 1.035 : sh === 'calm' ? 0.99 : 1;
   const capt = t.capt && t.on.some(s => s.pid === t.capt) ? captainFactor(m.world, t.capt) : 1;
-  const k = home * sm * t.prep * t.harm * capt;
+  // How well the team knows this formation and style.
+  const fam = famFactor(m.world, m.world.clubs[t.club], t.formation, tc.style);
+  const k = home * sm * t.prep * t.harm * capt * fam;
   t.units = { def: u[0] * k, mid: u[1] * k, att: u[2] * k, fin: u[3] * k, gk: gk * home };
 }
 
@@ -338,8 +343,11 @@ function level(m) {
   return m.score[0] + agg[0] === m.score[1] + agg[1];
 }
 
+function learnFromMatch(m) { for (const t of m.teams) noteMatchFam(m.world, m.world.clubs[t.club], t.formation, t.tactics.style || 'balanced'); }
+
 function finish(m) {
   m.over = true;
+  learnFromMatch(m);
   m.phase = 'full';
   if (!m.score90) m.score90 = m.score.slice();
   const [A, B] = m.teams;
@@ -723,6 +731,7 @@ function penaltyKick(m) {
     ps.done = true;
     ps.winner = s0 > s1 ? 0 : 1;
     m.over = true; m.phase = 'full';
+    learnFromMatch(m);
     const tot = m.teams[0].st.poss + m.teams[1].st.poss;
     m.teams[0].st.possPct = Math.round(100 * m.teams[0].st.poss / tot); m.teams[1].st.possPct = 100 - m.teams[0].st.possPct;
     ev(m, 'ft', null, C.shootoutWon(m, m.teams[ps.winner], ps.score), true, { sound: 'whistle3' });
