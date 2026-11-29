@@ -15,7 +15,7 @@
 import { rand, normal, chance, shuffle } from './rng.js';
 import { dayNumber } from './world.js';
 import { NATIONS, NATION, BANNED_NATIONS } from './data/nations.js';
-import { onDay, simStr, rrStage, koRound, koStage, seededPairs, stageTable, rankRows, compDays, matchesOn, settle, tieSummary } from './comp.js';
+import { onDay, simStr, rrStage, koRound, koStage, seededPairs, drawPairs, stageTable, rankRows, compDays, matchesOn, settle, tieSummary } from './comp.js';
 import { makeInjury } from './squad.js';
 import { makeStaff } from './club.js';
 import { homeNats } from './foreign.js';
@@ -31,7 +31,12 @@ export const NAT_COMP_DEFAULTS = {
   as23: 'Asian Under-23 Cup', as20: 'Asian Under-20 Cup', as17: 'Asian Under-17 Cup',
   af23: 'African Under-23 Nations Cup', af20: 'African Under-20 Nations Cup', af17: 'African Under-17 Nations Cup',
   sa23: 'South American Olympic qualifying', sa20: 'South American Under-20 Championship', sa17: 'South American Under-17 Championship',
-  na20: 'North American Under-20 Championship', na17: 'North American Under-17 Championship', oly: 'Olympic football tournament',
+  na20: 'North American Under-20 Championship', na17: 'North American Under-17 qualifiers', oly: 'Olympic football tournament',
+  oc16: 'Oceania Under-16 Championship', oc19: 'Oceania Under-19 Championship',
+  u21q: 'European Under-21 Championship qualifying', eu19q: 'European Under-19 Championship qualifying', eu17q: 'European Under-17 Championship qualifying',
+  as23q: 'Asian Under-23 Cup qualifying', as20q: 'Asian Under-20 Cup qualifying', as17q: 'Asian Under-17 Cup qualifying',
+  af23q: 'African Under-23 Nations Cup qualifying', af20q: 'African Under-20 Nations Cup zonal qualifying', af17q: 'African Under-17 Nations Cup zonal qualifying',
+  na20q: 'North American Under-20 qualifiers', oc16q: 'Oceania Under-16 Championship qualifying', oc19q: 'Oceania Under-19 Championship qualifying',
 };
 export const NAT_COMP_NAMES = { ...NAT_COMP_DEFAULTS };
 export function natCompName(key) { return NAT_COMP_NAMES[key] || NAT_COMP_DEFAULTS[key] || key; }
@@ -170,6 +175,7 @@ function finalsNext(world, comp) {
   if (st.type === 'rr') {
     const tables = st.groups.map((_, gi) => stageTable(st, gi));
     tables.forEach((rows, gi) => comp.log.push(`${st.names[gi]}: ${rows.map(r => `${nm(r.key)} ${r.pts}`).join(', ')}`));
+    if (!comp.data.ko.length) return groupsOnlyDone(world, comp, st, tables);
     const w = rankRows(tables.map(t => t[0])).map(r => r.key), r2 = rankRows(tables.map(t => t[1])).map(r => r.key);
     const t3 = rankRows(tables.map(t => t[2]).filter(Boolean)).slice(0, comp.data.thirds).map(r => r.key);
     const seeds = [...w, ...r2, ...t3];
@@ -188,6 +194,15 @@ function finalsNext(world, comp) {
   const pairs = [];
   for (let i = 0; i + 1 < winners.length; i += 2) pairs.push([winners[i], winners[i + 1]]);
   st.rounds.push(koRound(next[0], pairs, [next[1]], { neutral: true }));
+}
+// A tournament that is only a group stage (the North American Under-17 qualifiers).
+function groupsOnlyDone(world, comp, st, tables) {
+  st.done = true; comp.done = true;
+  comp.winner = tables[0][0].key; comp.runnerUp = null;
+  ntVerdict(world, comp);
+  if (comp.youth) youthDone(world, comp);
+  world.intl.hist.push({ d: world.date, id: comp.id, key: comp.key, label: comp.label, qualified: tables.flatMap(t => t.slice(0, 2).map(r => r.key)), teams: st.groups.flat() });
+  releaseSquads(world, comp);
 }
 function finishComp(world, comp, t) {
   comp.done = true; comp.winner = t.winner; comp.runnerUp = t.loser;
@@ -242,9 +257,10 @@ function schedule(y) {
   if (y + 1 === 2028) at([8, 15], `afconq-2028`, w => afconQual(w, 2028));
   if (isAfcon(y)) at([4, 1], `afcon-${y}`, w => afconFinals(w, y));
   if (isAsian(y + 1)) at([12, 1], `asian-${y + 1}`, w => asianFinals(w, y + 1));
-  // Youth tournaments (qualifying is not played: places go by youth strength within each confederation).
+  // Youth tournaments and their qualifying rounds.
   // Each is set up ten days before it starts; the world championships take their teams from the continental ones.
   for (const [key, Y] of Object.entries(YOUTH)) if (Y.when(y)) out.push({ day: D(y, Y.start) - 10, id: `${key}-${y}`, fn: w => youthFinals(w, key, y) });
+  for (const q of youthQualSchedule(y)) out.push(q);
   return out;
 }
 
@@ -650,14 +666,16 @@ function done(world, comp) {
   const teams = [...new Set(comp.stages.flatMap(s => s.groups ? s.groups.flat() : s.rounds.flatMap(R => R.ties.flatMap(t => [t.h, t.a]))))];
   world.intl.hist.push({ d: world.date, id: comp.id, key: comp.key, label: comp.label, qualified: q, teams });
   const fin = comp.key === 'wcq' ? 'wc' : comp.key === 'euroq' ? 'euro' : comp.key === 'afconq' ? 'afcon' : null;
+  const finName = natCompName(comp.youth ? comp.data.fin : fin || 'afcon');
   if (fin) for (const c of q) fedPrize(world, c, { wc: 8e6, euro: 7e6, afcon: 3e6 }[fin], `qualifying for the ${natCompName(fin)}`);
   for (const c of followedNations(world)) {
     if (!comp.stages.some(s => s.groups ? s.groups.some(g => g.includes(c)) : s.rounds.some(R => R.ties.some(t => t.h === c || t.a === c)))) continue;
-    world.news.unshift({ d: world.date, text: q.includes(c) ? `${nationName(c)} qualify for the ${natCompName(comp.key === 'wcq' ? 'wc' : comp.key === 'euroq' ? 'euro' : 'afcon')}.` : `${nationName(c)} miss out on the ${natCompName(comp.key === 'wcq' ? 'wc' : comp.key === 'euroq' ? 'euro' : 'afcon')}.` });
+    world.news.unshift({ d: world.date, text: q.includes(c) ? `${nationName(c)} qualify for the ${finName}.` : `${nationName(c)} miss out on the ${finName}.` });
   }
 }
 
 function nextFor(world, comp) {
+  if (comp.kind === 'yq') return yqNext(world, comp);
   if (comp.kind === 'finals') return finalsNext(world, comp);
   if (comp.key === 'nl') return nlNext(world, comp);
   if (comp.key === 'cnl') return cnlNext(world, comp);
@@ -886,7 +904,8 @@ const YOUTH = {
   eu17: { age: 17, gap: 16, conf: { UEFA: 8 }, groups: 2, thirds: 0, start: [5, 19], ko: ko2([5, 28], [5, 31]), when: every },
   // Asia: Under-23 (every four years from 2028, the Olympic qualifier), Under-20 (March-April of odd years),
   // Under-17 (every year); 16 teams each.
-  as23: { age: 23, gap: 6, conf: { AFC: 16 }, groups: 4, thirds: 0, start: [1, 7], ko: ko3([1, 17], [1, 20], [1, 24]), when: olympic },
+  // (The Under-23 Cup is every two years; the game starts with the 2028 edition, the Olympic qualifier.)
+  as23: { age: 23, gap: 6, conf: { AFC: 16 }, groups: 4, thirds: 0, start: [1, 7], ko: ko3([1, 17], [1, 20], [1, 24]), when: y => even(y) && y >= 2028 },
   as20: { age: 20, gap: 10, conf: { AFC: 16 }, groups: 4, thirds: 0, start: [3, 24], ko: ko3([4, 3], [4, 7], [4, 10]), when: odd },
   as17: { age: 17, gap: 16, conf: { AFC: 16 }, groups: 4, thirds: 0, start: [5, 4], ko: ko3([5, 14], [5, 17], [5, 20]), when: every },
   // Africa: Under-23 (8 teams, November of the year before the Olympics), Under-20 (12, February-March of odd
@@ -901,29 +920,43 @@ const YOUTH = {
   sa17: { age: 17, gap: 16, conf: { CONMEBOL: 10 }, groups: 2, sizes: [5, 5], thirds: 0, start: [4, 3], ko: ko2([4, 17], [4, 19]), when: every },
   // North and Central America: Under-20 (12 teams, July-August of even years), Under-17 (16, every February).
   na20: { age: 20, gap: 10, conf: { CONCACAF: 12 }, groups: 3, thirds: 2, start: [7, 24], ko: ko3([8, 4], [8, 7], [8, 9]), when: even },
-  na17: { age: 17, gap: 16, conf: { CONCACAF: 16 }, groups: 4, thirds: 0, start: [2, 9], ko: ko3([2, 19], [2, 22], [2, 25]), when: every },
+  // From 2027 the Under-17 qualifiers are 16 teams in four groups (February), the top two of each going to the World
+  // Championship, with no knockout rounds.
+  na17: { age: 17, gap: 16, conf: { CONCACAF: 16 }, groups: 4, thirds: 0, start: [2, 8], ko: [], when: every },
+  // Oceania: Under-16 (every July, eight teams after a qualifying round, the top three to the Under-17 World
+  // Championship) and Under-19 (even years, late August to September, the two finalists to the Under-20 World
+  // Championship). There is no third-place match here: the better semi-final loser in the group stage is third.
+  oc16: { age: 16, gap: 18, conf: { OFC: 8 }, groups: 2, thirds: 0, start: [7, 12], ko: ko2([7, 22], [7, 25]), when: every },
+  oc19: { age: 19, gap: 12, conf: { OFC: 8 }, groups: 2, thirds: 0, start: [8, 30], ko: ko2([9, 9], [9, 12]), when: even },
   // World championships: Under-20 (24 teams, September-October of odd years; 2027 in Uzbekistan and Azerbaijan,
   // Uzbekistan given the host's place), Under-17 (48, every November), and
-  // the Olympic tournament (12 teams from 2028, July; the host plays, over-age players are not modelled).
+  // the Olympic tournament (12 teams from 2028, July; the host plays). It is an Under-23 tournament with up to three
+  // over-age players in a squad of 18. Great Britain does not enter, so England, Scotland, Wales and Northern Ireland
+  // never take Europe's places: those go to the next-placed nations.
   u20: { age: 20, gap: 10, world: true, host: { 2027: 'UZB' }, conf: { UEFA: 5, CONMEBOL: 4, CONCACAF: 4, AFC: 4, CAF: 4, OFC: 2 }, groups: 6, thirds: 4, start: [9, 20], ko: [['Round of 16', [10, 2]], ['Quarter-finals', [10, 6]], ['Semi-finals', [10, 9]], ['Final', [10, 12]]], when: odd,
-    from: { UEFA: ['eu19', -1], CONMEBOL: ['sa20', 0], CONCACAF: ['na20', -1], AFC: ['as20', 0], CAF: ['af20', 0] } },
-  u17: { age: 17, gap: 16, world: true, conf: { UEFA: 11, CAF: 10, AFC: 9, CONCACAF: 8, CONMEBOL: 7, OFC: 3 }, groups: 12, thirds: 8, start: [11, 3], ko: [['Round of 32', [11, 15]], ['Round of 16', [11, 19]], ['Quarter-finals', [11, 23]], ['Semi-finals', [11, 26]], ['Final', [11, 29]]], when: every,
-    from: { UEFA: ['eu17', 0], CAF: ['af17', 0], AFC: ['as17', 0], CONCACAF: ['na17', 0], CONMEBOL: ['sa17', 0] } },
+    from: { UEFA: ['eu19', -1], CONMEBOL: ['sa20', 0], CONCACAF: ['na20', -1], AFC: ['as20', 0], CAF: ['af20', 0], OFC: ['oc19', -1] } },
+  // Under-17: every year in Qatar from 2025 to 2029, 19 November to 13 December.
+  u17: { age: 17, gap: 16, world: true, host: { 2026: 'QAT', 2027: 'QAT', 2028: 'QAT', 2029: 'QAT' }, conf: { UEFA: 11, CAF: 10, AFC: 9, CONCACAF: 8, CONMEBOL: 7, OFC: 3 }, groups: 12, thirds: 8, start: [11, 19], ko: [['Round of 32', [12, 1]], ['Round of 16', [12, 4]], ['Quarter-finals', [12, 7]], ['Semi-finals', [12, 10]], ['Final', [12, 13]]], when: every,
+    from: { UEFA: ['eu17q', 0], CAF: ['af17', 0], AFC: ['as17', 0], CONCACAF: ['na17', 0], CONMEBOL: ['sa17', 0], OFC: ['oc16', 0] } },
   oly: { age: 23, gap: 6, world: true, host: { 2028: 'USA' }, conf: { UEFA: 3, CONMEBOL: 2, AFC: 2, CAF: 2, CONCACAF: 1, OFC: 1 }, groups: 3, thirds: 2, start: [7, 10], ko: ko3([7, 20], [7, 24], [7, 29]), when: y => olympic(y) && y >= 2028,
     from: { UEFA: ['u21', -1], CONMEBOL: ['sa23', 0], AFC: ['as23', 0], CAF: ['af23', -1], CONCACAF: ['na20', -2] } },
 };
-export const YOUTH_KEYS = new Set(Object.keys(YOUTH));
+export const YOUTH_KEYS = new Set([...Object.keys(YOUTH), 'u21q', 'eu19q', 'eu17q', 'as23q', 'as20q', 'as17q', 'af23q', 'af20q', 'af17q', 'na20q', 'oc16q', 'oc19q']);
 // The final order of a finished youth tournament: winner, runner-up, then the losers of each earlier round, then
 // the group stage by position. Kept (world.intl.yq) so a later world tournament can take its qualifiers.
 function youthDone(world, comp, t) {
   const order = [];
   const add = c => { if (c && !order.includes(c)) order.push(c); };
   const ko = comp.stages.find(st => st.rounds);
+  const gs = comp.stages.find(st => st.type === 'rr');
+  // Losers of the same round are ranked by their group-stage record (there is no third-place match).
+  const grp = {};
+  if (gs) gs.groups.forEach((_, gi) => stageTable(gs, gi).forEach(r => { grp[r.key] = r; }));
+  const byGroup = list => list.slice().sort((x, y) => { const a = grp[x], b = grp[y]; return !a || !b ? 0 : b.pts - a.pts || b.gd - a.gd || b.f - a.f; });
   if (ko) for (const R of ko.rounds.slice().reverse()) {
     for (const x of R.ties) add(x.winner);
-    for (const x of R.ties) add(x.winner === x.h ? x.a : x.h);
+    for (const c of byGroup(R.ties.map(x => (x.winner === x.h ? x.a : x.h)))) add(c);
   }
-  const gs = comp.stages.find(st => st.type === 'rr');
   if (gs) {
     const tables = gs.groups.map((_, gi) => stageTable(gs, gi));
     const most = Math.max(...tables.map(tb => tb.length));
@@ -939,12 +972,14 @@ function youthStrength(world, code, key) {
   const fed = world.intl.fed && world.intl.fed[code];
   if (fed) s += (fed.youth - 5) * 0.3;
   if (modelled(world).includes(code)) {
-    const young = eligible(world, code).filter(p => p.age <= Y.age).slice(0, 11);
+    let young = eligible(world, code).filter(p => p.age <= Y.age).slice(0, 11);
+    // At the Olympics up to three over-age players strengthen the side.
+    if (key === 'oly') young = [...young, ...eligible(world, code).filter(p => p.age > Y.age).slice(0, 3)].sort((a, b) => b.ovr - a.ovr).slice(0, 11);
     if (young.length >= 11) {
       const avg = young.reduce((t, p) => t + p.ovr, 0) / 11;
       s += Math.max(-2.5, Math.min(2.5, (avg - (eloOvr(natElo(world, code)) - Y.gap)) * 0.25));
     }
-  }
+  } else if (key === 'oly') s += 0.8;
   return s;
 }
 function youthFinals(world, key, y) {
@@ -952,14 +987,16 @@ function youthFinals(world, key, y) {
   if (D(y, Y.start) < world.date) return; // an old save that reaches a tournament's date late: skip that edition
   const str = {};
   const teams = [];
-  const host = Y.host && Y.host[y];
+  const host = (Y.host && Y.host[y]) || youthHost(world, key, y);
   if (host) { str[host] = youthStrength(world, host, key); teams.push(host); }
   const spare = [];
   const yq = world.intl.yq || {};
+  // Teams that came through the real qualifying rounds, where they were played.
+  const direct = world.intl.yqual && world.intl.yqual[`${key}-${y}`];
   for (const [conf, n] of Object.entries(Y.conf)) {
-    const cands = confNations(conf).filter(c => c !== host).map(c => { str[c] = youthStrength(world, c, key); return c; }).sort((a, b) => str[b] - str[a]);
+    const cands = confNations(conf).filter(c => c !== host && !(key === 'oly' && NO_OLYMPICS.includes(c))).map(c => { str[c] = youthStrength(world, c, key); return c; }).sort((a, b) => str[b] - str[a]);
     const src = Y.from && Y.from[conf];
-    const qual = src ? (yq[`${src[0]}-${y + src[1]}`] || []).filter(c => cands.includes(c)) : [];
+    const qual = direct ? direct.filter(c => cands.includes(c)) : src ? (yq[`${src[0]}-${y + src[1]}`] || []).filter(c => cands.includes(c)) : [];
     const pick = qual.slice(0, n);
     for (const c of cands) { if (pick.length >= n) break; if (!pick.includes(c)) pick.push(c); }
     teams.push(...pick);
@@ -976,7 +1013,7 @@ function youthFinals(world, key, y) {
   // Squads for the nations whose players are in the game.
   comp.data.ysq = {};
   for (const c of teams) if (modelled(world).includes(c)) {
-    const ps = eligible(world, c).filter(p => p.age <= Y.age && !p.inj).slice(0, 21);
+    const ps = youthSquadFor(world, c, key);
     if (ps.length >= 11) comp.data.ysq[c] = ps.map(p => p.id);
   }
   const ours = world.mgr && world.mgr.nt && comp.data.ysq[world.mgr.nt.code];
@@ -985,19 +1022,306 @@ function youthFinals(world, key, y) {
   if (mine.length) world.news.unshift({ d: world.date, text: `${mine.map(p => `${p.f} ${p.l}`).join(', ')} ${mine.length === 1 ? 'is' : 'are'} in the squad for the ${natCompName(key)}.` });
 }
 function playYouth(world, comp, m, day) {
-  const st = c => (comp.data.str && comp.data.str[c] !== undefined ? comp.data.str[c] : eloStr(natElo(world, c)) - 2);
+  const st = c => { comp.data.str = comp.data.str || {}; if (comp.data.str[c] === undefined) comp.data.str[c] = comp.kind === 'yq' ? youthStrength(world, c, comp.data.fin) : eloStr(natElo(world, c)) - 2; return comp.data.str[c]; };
   const res = simStr(st(m.h), st(m.a), true, m.ko);
   m.apply(res);
   record(world, comp.key, m.h, m.a, res, day);
   for (const [code, side] of [[m.h, 0], [m.a, 1]]) {
-    const ids = comp.data.ysq && comp.data.ysq[code];
-    if (!ids) continue;
+    comp.data.ysq = comp.data.ysq || {};
+    if (comp.kind === 'yq' && !comp.data.ysq[code] && modelled(world).includes(code)) {
+      const ps = youthSquadFor(world, code, comp.data.fin);
+      comp.data.ysq[code] = ps.length >= 11 ? ps.map(p => p.id) : [];
+    }
+    const ids = comp.data.ysq[code];
+    if (!ids || !ids.length) continue;
     const ps = ids.map(id => world.players[id]).filter(p => p && !p.inj).slice(0, 14);
     for (const p of ps) p.ycaps = (p.ycaps || 0) + 1;
     const goals = side === 0 ? res.hg + (res.et ? res.et[0] : 0) : res.ag + (res.et ? res.et[1] : 0);
     const att = ps.filter(p => ['ST', 'RW', 'LW', 'AM'].includes(p.pos));
     for (let g = 0; g < goals; g++) { const p = (att.length && chance(0.7) ? att : ps)[Math.floor(rand() * (att.length && chance(0.7) ? att.length : ps.length))]; if (p) p.ygoals = (p.ygoals || 0) + 1; }
   }
+}
+
+// ---------- Youth qualifying ----------
+// The real qualifying formats (checked against the confederations' own pages, late 2026), played from strength like
+// the finals. Each decides the teams for its finals (world.intl.yqual); a finals tournament whose qualifying started
+// before the game began takes its teams by strength instead.
+export const NO_OLYMPICS = ['ENG', 'SCO', 'WAL', 'NIR']; // Great Britain does not enter the men's Olympic tournament
+// The African confederation's six zones, for its Under-20 and Under-17 qualifiers.
+const CAF_ZONES = {
+  UNAF: ['ALG', 'EGY', 'LBY', 'MAR', 'TUN'],
+  WAFUA: ['SEN', 'MLI', 'GUI', 'GNB', 'GAM', 'MTN', 'SLE', 'LBR', 'CPV'],
+  WAFUB: ['NGA', 'GHA', 'CIV', 'BFA', 'TOG', 'BEN', 'NIG'],
+  UNIFFAC: ['CMR', 'CGO', 'COD', 'GAB', 'EQG', 'CTA', 'CHA', 'STP'],
+  CECAFA: ['ETH', 'KEN', 'UGA', 'TAN', 'RWA', 'BDI', 'SDN', 'SSD', 'SOM', 'DJI', 'ERI'],
+  COSAFA: ['RSA', 'ZAM', 'ZIM', 'ANG', 'MOZ', 'MWI', 'BOT', 'NAM', 'LES', 'SWZ', 'MAD', 'MRI', 'COM', 'SEY'],
+};
+const ZONE_NAMES = { UNAF: 'North zone', WAFUA: 'West A zone', WAFUB: 'West B zone', UNIFFAC: 'Central zone', CECAFA: 'Central-East zone', COSAFA: 'South zone' };
+const ZONE_SPOTS = { af17: { UNAF: 3, WAFUA: 2, WAFUB: 2, UNIFFAC: 2, CECAFA: 3, COSAFA: 3 }, af20: { UNAF: 2, WAFUA: 2, WAFUB: 2, UNIFFAC: 2, CECAFA: 2, COSAFA: 2 } };
+// Hosts already chosen; later editions are drawn when first needed (kept in world.intl.yhost).
+const KNOWN_HOSTS = { 'u21-2027': ['ALB', 'SRB'], 'eu19-2027': ['CZE'], 'eu17-2027': ['LVA'], 'as20-2027': ['CHN'], 'as17-2027': ['UZB'], 'af23-2027': ['EGY'], 'oc16-2026': ['PNG'], 'oc19-2026': ['SAM'] };
+const HOSTED = { u21: 2, eu19: 1, eu17: 1, as23: 1, as20: 1, as17: 1, af23: 1, af20: 1, af17: 1, oc16: 1, oc19: 1 };
+const HOST_CONF = { u21: 'UEFA', eu19: 'UEFA', eu17: 'UEFA', as23: 'AFC', as20: 'AFC', as17: 'AFC', af23: 'CAF', af20: 'CAF', af17: 'CAF', oc16: 'OFC', oc19: 'OFC' };
+export function youthHosts(world, key, y) {
+  const id = `${key}-${y}`;
+  if (KNOWN_HOSTS[id]) return KNOWN_HOSTS[id];
+  if (!HOSTED[key]) return [];
+  world.intl.yhost = world.intl.yhost || {};
+  if (!world.intl.yhost[id]) {
+    // A nation from the top half of the confederation, not the same as the last edition's hosts.
+    const prev = Object.entries(world.intl.yhost).filter(([k]) => k.startsWith(`${key}-`)).flatMap(([, v]) => v);
+    const list = byElo(world, confNations(HOST_CONF[key])).filter(c => !prev.includes(c));
+    const top = list.slice(0, Math.max(4, Math.floor(list.length / 2)));
+    world.intl.yhost[id] = shuffle(top.slice()).slice(0, HOSTED[key]);
+  }
+  return world.intl.yhost[id];
+}
+function youthHost(world, key, y) { return youthHosts(world, key, y)[0] || null; }
+
+// A squad for a youth side: the best eligible players of the age; at the Olympics 18 with up to three over-age players.
+export function youthSquadFor(world, code, key) {
+  const Y = YOUTH[key], lim = Y ? Y.age : 21;
+  const young = eligible(world, code).filter(p => p.age <= lim && !p.inj);
+  if (key === 'oly') return [...young.slice(0, 15), ...eligible(world, code).filter(p => p.age > lim && !p.inj).slice(0, 3)].sort((a, b) => b.ovr - a.ovr).slice(0, 18);
+  return young.slice(0, 21);
+}
+
+function yqComp(world, key, fin, F, extra = {}) {
+  const comp = newComp(world, key, String(F), F, { youth: true, ...extra });
+  comp.kind = 'yq'; comp.data.fin = fin; comp.data.F = F; comp.data.round = 1;
+  return comp;
+}
+// A centralised mini-tournament: one round every three days (every two for groups of five or more).
+const mini = (d0, rounds) => Array.from({ length: rounds }, (_, i) => d0 + (rounds >= 5 ? 2 : 3) * i);
+const roundsFor = sizes => Math.max(...sizes.map(z => (z % 2 ? z : z - 1)));
+function groupsStage(world, comp, name, lists, d0, opts = {}) {
+  const groups = [], names = [];
+  for (const [label, teams, n] of lists) {
+    const gs = potGroups(world, teams, sizesFor(teams.length, n));
+    gs.forEach((g, i) => { groups.push(g); names.push(n > 1 || lists.length > 1 ? `${label}${label ? ', ' : ''}Group ${i + 1}` : label || 'Group'); });
+  }
+  const dates = opts.dates || mini(d0, roundsFor(groups.map(g => g.length)));
+  comp.stages.push(rrStage(name, groups, dates, !!opts.double, { names, neutral: !opts.double }));
+  return comp.stages[comp.stages.length - 1];
+}
+function logTables(comp, st) { tablesOf(st).forEach((rows, gi) => comp.log.push(`${st.names[gi]}: ${rows.map(r => `${nationName(r.key)} ${r.pts}`).join(', ')}`)); }
+// The groups of a stage whose names start with a prefix (for the leagues of the European rounds).
+function tablesWith(st, prefix) { return st.groups.map((_, gi) => gi).filter(gi => st.names[gi].startsWith(prefix)).map(gi => stageTable(st, gi)); }
+function setQual(world, comp, fin, list, order) {
+  world.intl.yqual = world.intl.yqual || {};
+  world.intl.yqual[`${fin}-${comp.data.F}`] = list;
+  world.intl.yq = world.intl.yq || {};
+  world.intl.yq[`${comp.key}-${comp.data.F}`] = order || list;
+  for (const k of Object.keys(world.intl.yqual)) if (+k.split('-')[1] < comp.data.F - 3) delete world.intl.yqual[k];
+  comp.data.qualified = list;
+  done(world, comp);
+}
+const winnersOf = tables => tables.map(t => t[0].key);
+const bestOf = (tables, pos, n) => rankRows(tables.map(t => t[pos]).filter(Boolean)).slice(0, n).map(r => r.key);
+
+export function youthQualSchedule(y) {
+  const out = [];
+  const at = (md, id, fn) => out.push({ day: D(y, md), id, fn });
+  if (odd(y)) at([2, 6], `u21q-${y + 2}`, w => u21Qual(w, y + 2));
+  at([9, 1], `eu17q-${y + 1}`, w => eu17Qual(w, y + 1));
+  at([3, 1], `eu19q-${y + 1}`, w => eu19Qual(w, y + 1));
+  if (even(y + 1) && y + 1 >= 2028) at([5, 29], `as23q-${y + 1}`, w => as23Qual(w, y + 1));
+  if (odd(y + 1)) at([5, 28], `as20q-${y + 1}`, w => as20Qual(w, y + 1));
+  at([8, 27], `as17q-${y + 1}`, w => as17Qual(w, y + 1));
+  if ((y + 2) % 4 === 0) at([8, 25], `af23q-${y + 1}`, w => af23Qual(w, y + 1));
+  if (odd(y + 1)) at([8, 20], `af20q-${y + 1}`, w => zonalQual(w, 'af20', y + 1));
+  at([8, 20], `af17q-${y + 1}`, w => zonalQual(w, 'af17', y + 1));
+  if (even(y)) at([1, 15], `na20q-${y}`, w => na20Qual(w, y));
+  at([2, 20], `oc16q-${y}`, w => ocQual(w, 'oc16', y));
+  if (even(y)) at([5, 1], `oc19q-${y}`, w => ocQual(w, 'oc19', y));
+  return out;
+}
+
+// Europe, Under-21: groups of five and six over two seasons; the winners and the best runner-up qualify, the
+// other eight runners-up play two-legged play-offs in November; the two hosts go straight in.
+function u21Qual(world, F) {
+  const hosts = youthHosts(world, 'u21', F);
+  const comp = yqComp(world, 'u21q', 'u21', F);
+  const teams = confNations('UEFA').filter(c => !hosts.includes(c));
+  const days = [...wdays(F - 2, 'jun'), ...wdays(F - 2, 'sep').slice(0, 2), ...wdays(F - 2, 'nov'), ...wdays(F - 1, 'mar'), ...wdays(F - 1, 'sep').slice(0, 2)];
+  groupsStage(world, comp, 'Group stage', [['', teams, 9]], 0, { dates: days, double: true });
+}
+// Europe, Under-17: round 1 in the autumn sorts everyone into two leagues; in round 2 the next spring the League A
+// group winners go to the finals with the hosts (seven winners and four best runners-up to the World Championship),
+// and the results set the leagues for the same players' Under-19 qualifying two years later.
+function eu17Qual(world, F) {
+  const comp = yqComp(world, 'eu17q', 'eu17', F);
+  groupsStage(world, comp, 'Round 1', [['', confNations('UEFA'), 14]], D(F - 1, [11, 11]));
+}
+// Europe, Under-19: three rounds; leagues A and B with promotion and relegation in rounds 1 and 2, then League A
+// alone in round 3, whose group winners join the hosts in the finals. The hosts play rounds 1 and 2 only.
+function eu19Qual(world, F) {
+  const comp = yqComp(world, 'eu19q', 'eu19', F);
+  const lg = world.intl.ylg && world.intl.ylg[`u19-${F}`];
+  const all = byElo(world, confNations('UEFA'));
+  const A = lg ? lg.A.filter(c => all.includes(c)) : all.slice(0, 28), B = all.filter(c => !A.includes(c));
+  comp.data.A = A; comp.data.B = B;
+  groupsStage(world, comp, 'Round 1', [['League A', A, 7], ['League B', B, 7]], D(F - 1, [3, 24]));
+}
+// Promotion and relegation between the European youth leagues after a round.
+function uefaLeagues(st) {
+  const tA = tablesWith(st, 'League A'), tB = tablesWith(st, 'League B');
+  const down = tA.map(t => t[3]).filter(Boolean).map(r => r.key), up = winnersOf(tB);
+  const A = [...tA.flatMap(t => t.filter(r => !down.includes(r.key)).map(r => r.key)), ...up];
+  const B = [...tB.flatMap(t => t.map(r => r.key)).filter(c => !up.includes(c)), ...down];
+  return { A, B };
+}
+// Asia, Under-23: groups of four at one venue each in September; winners and the four best runners-up join the hosts.
+function as23Qual(world, F) {
+  const host = youthHost(world, 'as23', F);
+  const comp = yqComp(world, 'as23q', 'as23', F);
+  groupsStage(world, comp, 'Group stage', [['', byElo(world, confNations('AFC').filter(c => c !== host)).slice(0, 44), 11]], D(F - 1, [9, 1]));
+}
+// Asia, Under-20: a qualification phase (eight groups: winners and the seven best runners-up go through) and a
+// development phase for the lowest-ranked nations, with promotion and relegation between them for the next edition.
+function as20Qual(world, F) {
+  const host = youthHost(world, 'as20', F);
+  const comp = yqComp(world, 'as20q', 'as20', F);
+  world.intl.ylg = world.intl.ylg || {};
+  const all = byElo(world, confNations('AFC'));
+  let L = world.intl.ylg.as20;
+  if (!L) L = { Q: all.slice(0, 32), D: all.slice(32) };
+  const Q = L.Q.filter(c => c !== host && all.includes(c)), Dv = all.filter(c => !Q.includes(c) && c !== host);
+  comp.data.Q = Q; comp.data.Dv = Dv;
+  groupsStage(world, comp, 'Qualifiers', [['Qualification phase', Q, 8], ['Development phase', Dv, 3]], D(F - 1, [8, 31]));
+}
+// Asia, Under-17: the nine Asian teams at the last Under-17 World Championship go straight in; everyone else plays
+// seven groups of five in November, and the winners join them.
+function as17Qual(world, F) {
+  const host = youthHost(world, 'as17', F);
+  const prev = (world.intl.yq && world.intl.yq[`as17-${F - 1}`]) || [];
+  let auto = prev.slice(0, 9);
+  if (auto.length < 9) auto = [...auto, ...byElo(world, confNations('AFC')).filter(c => !auto.includes(c))].slice(0, 9);
+  if (host && !auto.includes(host)) auto = [host, ...auto.slice(0, 8)];
+  const comp = yqComp(world, 'as17q', 'as17', F);
+  comp.data.auto = auto;
+  groupsStage(world, comp, 'Group stage', [['', byElo(world, confNations('AFC').filter(c => !auto.includes(c))).slice(0, 35), 7]], D(F - 1, [11, 1]));
+}
+// Africa, Under-23: up to three two-legged rounds (the 14 best-ranked nations start in the second).
+function af23Qual(world, F) {
+  const host = youthHost(world, 'af23', F);
+  const comp = yqComp(world, 'af23q', 'af23', F);
+  const teams = byElo(world, confNations('CAF').filter(c => c !== host)).slice(0, 42);
+  comp.data.byes = teams.slice(0, 14);
+  comp.stages.push(koStage('First round', koRound('First round', seededPairs(teams.slice(14)), [D(F - 1, [9, 20]), D(F - 1, [10, 6])])));
+}
+// Africa, Under-20 and Under-17: each zone's own qualifying tournament (played here at the same time, in the
+// autumn), with places by zone; the hosts go straight in.
+function zonalQual(world, fin, F) {
+  const host = youthHost(world, fin, F);
+  const comp = yqComp(world, `${fin}q`, fin, F);
+  comp.data.host = host;
+  const lists = Object.entries(CAF_ZONES).map(([z, list]) => [ZONE_NAMES[z], list.filter(c => c !== host && NATION[c]), list.length > 7 ? 2 : 1]);
+  groupsStage(world, comp, 'Zonal tournaments', lists, D(F - 1, [10, 10]));
+}
+// North and Central America, Under-20: the six best-ranked nations go straight to the Championship; the rest
+// play six groups in February and March, and the group winners join them.
+function na20Qual(world, F) {
+  const comp = yqComp(world, 'na20q', 'na20', F);
+  const all = confNations('CONCACAF').map(c => [c, youthStrength(world, c, 'na20')]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  comp.data.seeded = all.slice(0, 6);
+  groupsStage(world, comp, 'Qualifiers', [['', all.slice(6), 6]], D(F, [2, 23]));
+}
+// Oceania: the four lowest-ranked nations play a qualifying round; the winner joins the other seven in the finals.
+function ocQual(world, fin, F) {
+  const host = youthHost(world, fin, F);
+  const all = byElo(world, confNations('OFC'));
+  const low = all.filter(c => c !== host).slice(-4);
+  const comp = yqComp(world, `${fin}q`, fin, F);
+  comp.data.rest = all.filter(c => !low.includes(c));
+  groupsStage(world, comp, 'Qualifying round', [['', low, 1]], fin === 'oc16' ? D(F, [3, 25]) : D(F, [6, 6]));
+}
+
+// After each stage of a youth qualifying competition.
+function yqNext(world, comp) {
+  const st = comp.stages[comp.stages.length - 1], F = comp.data.F, key = comp.key;
+  if (st.type === 'rr') logTables(comp, st);
+  else { const R = st.rounds[st.rounds.length - 1]; R.ties.forEach(t => comp.log.push(`${R.name}: ${tieSummary(nationName, t)}`)); }
+  const tables = st.type === 'rr' ? tablesOf(st) : null;
+  if (key === 'u21q') {
+    if (comp.data.round === 1) {
+      const w = winnersOf(tables), best = bestOf(tables, 1, 1);
+      comp.data.direct = [...w, ...best];
+      const rest = tables.map(t => t[1].key).filter(c => !best.includes(c));
+      comp.data.round = 2;
+      comp.stages.push(koStage('Play-offs', koRound('Play-offs', seededPairs(byElo(world, rest)), wdays(F - 1, 'nov'))));
+      return;
+    }
+    const list = [...youthHosts(world, 'u21', F), ...comp.data.direct, ...st.rounds[0].ties.map(t => t.winner)];
+    return setQual(world, comp, 'u21', list);
+  }
+  if (key === 'eu17q') {
+    if (comp.data.round === 1) {
+      const A = tables.flatMap(t => t.slice(0, 2).map(r => r.key)), B = tables.flatMap(t => t.slice(2).map(r => r.key));
+      comp.data.round = 2;
+      groupsStage(world, comp, 'Round 2', [['League A', A, 7], ['League B', B, 7]], D(F, [3, 22]));
+      return;
+    }
+    const host = youthHost(world, 'eu17', F);
+    const tA = tablesWith(st, 'League A');
+    const w = winnersOf(tA), r2 = bestOf(tA, 1, 7);
+    const euro = [host, ...w.filter(c => c !== host)];
+    if (euro.length < 8) euro.push(...r2.filter(c => !euro.includes(c)).slice(0, 8 - euro.length));
+    world.intl.ylg = world.intl.ylg || {};
+    world.intl.ylg[`u19-${F + 2}`] = uefaLeagues(st);
+    return setQual(world, comp, 'eu17', euro, [...w, ...r2]);
+  }
+  if (key === 'eu19q') {
+    const host = youthHost(world, 'eu19', F);
+    if (comp.data.round < 3) {
+      const L = uefaLeagues(st);
+      comp.data.round++;
+      if (comp.data.round === 2) groupsStage(world, comp, 'Round 2', [['League A', L.A, 7], ['League B', L.B, 7]], D(F - 1, [11, 11]));
+      else groupsStage(world, comp, 'Round 3', [['League A', L.A.filter(c => c !== host), 7]], D(F, [3, 24]));
+      return;
+    }
+    return setQual(world, comp, 'eu19', [host, ...winnersOf(tables)]);
+  }
+  if (key === 'as23q') return setQual(world, comp, 'as23', [youthHost(world, 'as23', F), ...winnersOf(tables), ...bestOf(tables, 1, 4)]);
+  if (key === 'as20q') {
+    const tQ = tablesWith(st, 'Qualification phase'), tD = tablesWith(st, 'Development phase');
+    const list = [youthHost(world, 'as20', F), ...winnersOf(tQ), ...bestOf(tQ, 1, 7)];
+    const down = rankRows(tQ.map(t => t[3]).filter(Boolean)).slice(-6).map(r => r.key), up = tD.flatMap(t => t.slice(0, 2).map(r => r.key));
+    world.intl.ylg = world.intl.ylg || {};
+    world.intl.ylg.as20 = { Q: [...comp.data.Q.filter(c => !down.includes(c)), ...up], D: [...comp.data.Dv.filter(c => !up.includes(c)), ...down] };
+    return setQual(world, comp, 'as20', list);
+  }
+  if (key === 'as17q') return setQual(world, comp, 'as17', [...comp.data.auto, ...winnersOf(tables)]);
+  if (key === 'af23q') {
+    const R = st.rounds[st.rounds.length - 1], w = R.ties.map(t => t.winner);
+    if (comp.data.round === 1) {
+      comp.data.round = 2;
+      const byes = comp.data.byes, opp = shuffle(w.slice());
+      comp.stages.push(koStage('Second round', koRound('Second round', byes.map((b, i) => [b, opp[i]]).filter(p => p[1]), [D(F - 1, [11, 9]), D(F - 1, [11, 17])])));
+      return;
+    }
+    if (comp.data.round === 2) {
+      comp.data.round = 3;
+      comp.stages.push(koStage('Third round', koRound('Third round', drawPairs(w), [D(F, [3, 22]), D(F, [3, 30])])));
+      return;
+    }
+    return setQual(world, comp, 'af23', [youthHost(world, 'af23', F), ...w]);
+  }
+  if (key === 'af20q' || key === 'af17q') {
+    const fin = comp.data.fin, host = comp.data.host, size = Object.values(YOUTH[fin].conf)[0];
+    const spots = { ...ZONE_SPOTS[fin] };
+    const hz = Object.keys(CAF_ZONES).find(z => CAF_ZONES[z].includes(host));
+    if (hz && Object.values(spots).reduce((a, b) => a + b, 0) + 1 > size) spots[hz]--;
+    const list = [host];
+    for (const [z] of Object.entries(CAF_ZONES)) {
+      const tz = tablesWith(st, ZONE_NAMES[z]);
+      const order = [...winnersOf(tz), ...bestOf(tz, 1, 9), ...bestOf(tz, 2, 9), ...bestOf(tz, 3, 9)];
+      list.push(...order.slice(0, spots[z]));
+    }
+    return setQual(world, comp, fin, list.filter(Boolean));
+  }
+  if (key === 'na20q') return setQual(world, comp, 'na20', [...comp.data.seeded, ...winnersOf(tables)]);
+  if (key === 'oc16q' || key === 'oc19q') return setQual(world, comp, comp.data.fin, [...comp.data.rest, tables[0][0].key]);
 }
 
 // ---------- Federations ----------
@@ -1124,7 +1448,7 @@ function startDue(world, day) {
 
 function playDayIntl(world, day) {
   const busy = new Set();
-  for (const comp of world.intl.comps) for (const m of matchesOn(comp, day)) { busy.add(m.h); busy.add(m.a); }
+  for (const comp of world.intl.comps) if (!comp.youth) for (const m of matchesOn(comp, day)) { busy.add(m.h); busy.add(m.a); }
   for (const comp of world.intl.comps) {
     if (comp.done) continue;
     const ms = matchesOn(comp, day);
