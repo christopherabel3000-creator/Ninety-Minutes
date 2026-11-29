@@ -34,6 +34,8 @@ See [DESIGN.md](DESIGN.md) for the full design.
 
 - Club depth: personalities for every player, a Dressing room page (captain, leaders, friendship groups, atmosphere, unhappy players, talks, promises and transfer requests), set-piece takers, corner routines and marking, opposition instructions on match day, and a Scouting page with a network of scouts, regional knowledge, assignments and reports.
 - Finding your way: the home page groups everything that happened since you last played (needs your attention, your club, competitions, international, around the game), the News page marks new items, and Search finds any player, club or competition by name.
+- Transfer and squad rules: a league squad list for players over 21, the continental registration deadline, release clauses in Spain, add-ons, loans with an option or obligation to buy, solidarity payments and training compensation, B teams in Spain, Germany, Portugal and the Netherlands, and the SuperDraft in North America.
+- More club depth: team talks before kick-off and at half-time, squad meetings, press questions about unhappy players, unsettled players and transfer requests at other clubs, opposition instructions at stoppages, and free-kick routines.
 
 - Names (Milestone 7): rename any league, group, cup, club or continental and international competition, and share or load a names list. A real-names list for your own use, with every country's leagues, cups and clubs, is in `names/real-names.txt`; load it from the Names screen.
 

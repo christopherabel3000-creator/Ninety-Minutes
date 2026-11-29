@@ -8,6 +8,7 @@
 //     club-trained and four association-trained players that stay empty if the club does not have them;
 //     players aged 21 or under go on list B freely. Those left out cannot play in the club's UEFA matches.
 import { countryOf, homeNats } from './foreign.js';
+import { lateForContinent } from './registration.js';
 import { playerName } from './players.js';
 import { NATION } from './data/nations.js';
 
@@ -89,7 +90,10 @@ export function uefaLeftOut(world, club) {
   const list = new Set([...non.slice(0, 17), ...ct.slice(0, 4), ...at.slice(0, 4)]);
   // Spare places among the 25 go to the best remaining homegrown players.
   for (const p of [...ct.slice(4), ...at.slice(4)]) { if (list.size >= 25) break; list.add(p); }
-  return new Set(seniors.filter(p => !list.has(p)).map(p => p.id));
+  const out = new Set(seniors.filter(p => !list.has(p)).map(p => p.id));
+  // Players who joined after the list closed (until the knockout stage, when three may be added).
+  for (const id of lateForContinent(world, club)) out.add(id);
+  return out;
 }
 
 // Text for a club's screens.

@@ -48,6 +48,9 @@ const BATCH1 = [
       { name: 'Segunda División', size: 22, up: 2, down: 4, po: { seeds: [3, 4, 5, 6], template: 'sf4', legs: [2, 2] }, quality: 66, spread: 3.5 },
       { name: 'Tercera División', size: 20, groups: [{ name: 'Group 1', lat: 42.3, lon: -5.0 }, { name: 'Group 2', lat: 38.8, lon: -1.0 }], up: 1, down: 5, po: { seeds: [2, 3, 4, 5], template: 'cross8', legs: [2, 2], etThenSeed: true }, quality: 57, spread: 3 },
     ],
+    // Reserve sides in the league pyramid: they must play below their first team, never above level top + 1,
+    // and do not enter the cup.
+    bteams: { top: 1, n: 5, name: '{P} B' },
     feeder: { size: 30, quality: 50 },
     cups: [{ name: 'Spanish Cup', twoLegSemis: true, lowerHosts: true, final: [4, 24] }],
     suffix: ['CD {T}', 'UD {T}', 'CF {T}', '{T} CF', 'Deportivo {T}', 'Atlético {T}', 'Sporting {T}', 'Unión {T}', 'SD {T}', 'Racing {T}', 'Club {T}', 'Balompié {T}', 'Arenas {T}', 'Olímpico {T}'],
@@ -61,6 +64,9 @@ const BATCH1 = [
       { name: 'Zweite Liga', size: 18, up: 2, down: 2, relWith: { upperPos: 16, source: 'pos3', legs: 2 }, quality: 67, spread: 3.5 },
       { name: 'Dritte Liga', size: 20, up: 2, down: 4, relWith: { upperPos: 16, source: 'pos3', legs: 2 }, quality: 60, spread: 3 },
     ],
+    // Reserve sides in the league pyramid: they must play below their first team, never above level top + 1,
+    // and do not enter the cup.
+    bteams: { top: 2, n: 4, name: '{P} II' },
     feeder: { size: 20, quality: 53 },
     cups: [{ name: 'German Cup', lowerHosts: true, final: [5, 29] }],
     suffix: ['{T} SV', 'SV {T}', 'SC {T}', 'FC {T}', '{T} FC', 'VfB {T}', 'VfL {T}', 'TSV {T}', 'Union {T}', 'SpVgg {T}', 'Eintracht {T}', 'Fortuna {T}', 'Rot-Weiss {T}', 'Borussia {T}', 'Kickers {T}', 'Viktoria {T}', 'Germania {T}', 'Sportfreunde {T}'],
@@ -99,6 +105,9 @@ const BATCH1 = [
       { name: 'Primeira Divisão', size: 18, down: 2, quality: 70, spread: 6.5 },
       { name: 'Segunda Divisão', size: 18, up: 2, down: 2, relWith: { upperPos: 16, source: 'pos3', legs: 2 }, quality: 58, spread: 3 },
     ],
+    // Reserve sides in the league pyramid: they must play below their first team, never above level top + 1,
+    // and do not enter the cup.
+    bteams: { top: 1, n: 3, name: '{P} B' },
     feeder: { size: 12, quality: 51 },
     cups: [{ name: 'Portuguese Cup', twoLegSemis: true, final: [5, 30] }],
     suffix: ['{T} FC', 'FC {T}', 'SC {T}', 'CD {T}', 'Académico {T}', 'Sporting {T}', 'União {T}', 'Desportivo {T}', 'Atlético {T}', 'GD {T}', 'CF {T}', 'Clube {T}', 'Lusitano {T}'],

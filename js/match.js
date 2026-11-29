@@ -181,7 +181,7 @@ function computeUnits(m, t) {
   const capt = t.capt && t.on.some(s => s.pid === t.capt) ? captainFactor(m.world, t.capt) : 1;
   // How well the team knows this formation and style.
   const fam = famFactor(m.world, m.world.clubs[t.club], t.formation, tc.style);
-  const k = home * sm * t.prep * t.harm * capt * fam;
+  const k = home * sm * t.prep * t.harm * capt * fam * (t.talkF || 1);
   t.units = { def: u[0] * k, mid: u[1] * k, att: u[2] * k, fin: u[3] * k, gk: gk * home };
 }
 
@@ -531,6 +531,16 @@ const ROUTINE = {
   near: { win: 0.345, air: a => a.hea * 0.35 + a.pac * 0.35 + a.pos * 0.3, w: { ST: 2, AM: 1.2, RW: 1.2, LW: 1.2, CB: 0.9 }, other: 0.6, xg: 1.04 },
   far: { win: 0.3, air: a => a.hea * 0.7 + a.str * 0.3, w: { CB: 2.4, ST: 1.6 }, other: 0.4, xg: 0.98 },
 };
+// Free-kick routines. shoot: the share of free kicks in range that are struck at goal; short: the share of the
+// rest that are worked short (like a short corner); xg: shots from a free kick picked only when it suits the taker
+// are a little better, forcing them a little worse.
+const FK_ROUTINE = {
+  mixed: { shoot: 0.3, short: 0, xg: 1 },
+  shoot: { shoot: 0.55, short: 0, xg: 0.9 },
+  cross: { shoot: 0.1, short: 0, xg: 1.1 },
+  short: { shoot: 0.2, short: 0.6, xg: 1 },
+};
+export const FK_ROUTINES = { mixed: 'Mixed', shoot: 'Shoot when in range', cross: 'Cross into the box', short: 'Work it short' };
 const MARKING = {
   mixed: { air: a => a.hea * 0.6 + a.str * 0.4, vs: {} },
   // vs: how well each marking system copes with each routine (above 1 is better).
@@ -542,18 +552,21 @@ function setPiece(m, A, D, kind) {
   if (kind === 'corner') A.st.corners++;
   const out = onPitch(A).filter(s => s.role !== 'GK');
   if (!out.length) return;
-  if (kind === 'freekick' && chance(0.3)) {
+  // Free kicks in range: shoot, cross, or work it short (the routine, or a mix by default).
+  const fr = kind === 'freekick' ? (A.sp.fr || 'mixed') : null;
+  const FR = FK_ROUTINE[fr] || FK_ROUTINE.mixed;
+  if (kind === 'freekick' && chance(FR.shoot)) {
     const taker = spTaker(m, A, 'fk', a => a.fin + a.cro);
     if (m.detail) ev(m, 'fk', A.side, C.freekickLineUp(m, A, taker.pid), false);
-    return shot(m, A, D, taker, null, 'freekick', null);
+    return shot(m, A, D, taker, null, 'freekick', null, FR.xg);
   }
   const taker = spTaker(m, A, 'cr', a => a.cro);
-  const rt = kind === 'corner' ? (A.sp.rt || 'mixed') : 'mixed';
+  const rt = kind === 'corner' ? (A.sp.rt || 'mixed') : chance(FR.short) ? 'short' : 'mixed';
   const mk = MARKING[D.sp.def] || MARKING.mixed;
   const vs = mk.vs[rt] || 1;
   const others = out.filter(s => s.pid !== taker.pid);
   if (rt === 'short' || rt === 'edge') {
-    if (m.detail) ev(m, 'corner', A.side, rt === 'short' ? C.cornerShort(m, A, taker.pid) : C.cornerEdge(m, A, taker.pid), false);
+    if (m.detail) ev(m, kind === 'corner' ? 'corner' : 'fk', A.side, kind !== 'corner' ? C.freekickShort(m, A, taker.pid) : rt === 'short' ? C.cornerShort(m, A, taker.pid) : C.cornerEdge(m, A, taker.pid), false);
     const tq = P(m, taker.pid).a[rt === 'short' ? 'pas' : 'cro'];
     if (!chance((rt === 'short' ? 0.3 : 0.37) * (0.75 + 0.5 * tq / 100) / vs) || !others.length) {
       if (m.detail && chance(0.6)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
@@ -585,7 +598,7 @@ export const ROUTINES = { mixed: 'Mixed', near: 'Near post', far: 'Far post', sh
 export const MARKINGS = { mixed: 'Mixed', zonal: 'Zonal', man: 'Man-marking' };
 export function aiSetPieces(club) {
   const n = Math.abs(+club.id || String(club.id).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7));
-  return { rt: ['mixed', 'mixed', 'near', 'far', 'mixed', 'short', 'far', 'edge'][n % 8], def: ['mixed', 'zonal', 'man', 'zonal', 'mixed'][Math.floor(n / 8) % 5] };
+  return { rt: ['mixed', 'mixed', 'near', 'far', 'mixed', 'short', 'far', 'edge'][n % 8], def: ['mixed', 'zonal', 'man', 'zonal', 'mixed'][Math.floor(n / 8) % 5], fr: ['mixed', 'mixed', 'shoot', 'cross', 'mixed', 'short', 'cross'][Math.floor(n / 40) % 7] };
 }
 
 // Opposition instructions: how much a marked player is kept out of the game.

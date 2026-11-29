@@ -461,14 +461,11 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 
 ### Rules still missing
 - Foreign-player rules for about 30 leagues that could not be confirmed (listed in data/rules.js), and parts of known rules: Serbia's 15 Serbians on the list from 2026-27, the Asian places in Iran and Uzbekistan, Germany's locally trained players, incentive payments for local players (Azerbaijan, Kazakhstan).
-- Registration deadlines and squad lists for league and continental competitions, loan limits, under-21 rules.
-- Release clauses (Spain), loan buy options and obligations, add-ons, training compensation and solidarity payments.
-- B teams in lower divisions (Spain, Germany and others) and the North American draft.
+- Built in section 27: league squad lists and the continental deadline, release clauses, add-ons, loan options and obligations, solidarity and training compensation, B teams and the SuperDraft. Still to come: moving players between a club and its B team, conditional add-ons (promotion, caps), the North American roster mechanisms (allocation money, trades, waivers), and squad lists for computer clubs (they still never go over the limit).
 - Disciplinary appeals; VAR is not modelled.
 
 ### Club and squad depth still to come
-- Squad meetings and team talks, a press question about an unhappy player, computer clubs' own unhappy players and transfer requests.
-- Opposition instructions during the match, and set-piece routines for free kicks as well as corners.
+- Built in section 28: team talks, squad meetings, the press question about an unhappy player, computer clubs' unhappy players and transfer requests, opposition instructions during the match and free-kick routines. Still to come: talks to single players at half-time, and computer clubs giving team talks of their own.
 
 ### International football still to come
 - The North American Under-16 pathway into the new Under-17 qualifiers (its format is not published yet: the 16 teams go by strength).
@@ -580,4 +577,63 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 - A Search page in the main menu (also before taking a job). One labelled search box in a search landmark; Enter or the Search button runs it and moves focus to the results heading, which says what was found ("Results for united: 3 players, 91 clubs").
 - It looks through every player in the detailed world, every club (full-detail and results-level, in every country) and every competition (league divisions and cups in every country, and the latest continental and international editions). Accents and punctuation are ignored. A whole-name match comes first, then names that start with the search, then names with a word starting with each word searched, then (for four letters or more) names that contain it. Our own club and players come first among equals.
 - Results under level-4 headings (Players, Clubs, Competitions), at most 25, 15 and 15, each a link to the player, club, table, cup or competition page, with position, age and club, or country.
+
+## 27. Transfer and squad rules
+
+### League squad list and continental deadlines (our club)
+- Players aged 21 and over must be on the league squad list to play league matches: 25 places in the top two divisions, 22 at levels 3 and 4, 26 below (the same limits as before). Under-21s play without being listed. Our club may now sign beyond the limit; the game warns that the new man cannot play league matches until a place is freed.
+- The list is on the Transfers page as a group of checkboxes, one per senior player. It can be changed only while a window is open. A new signing goes on it automatically if there is a place (a free agent can take an empty place at any time). Cup matches are not affected.
+- Continental competitions: the list closes when the summer window shuts (2 September). Players who join after that cannot play continental matches until the knockout stage (2 February), when the first three newcomers can be added (UEFA's rule). This sits on top of the existing 25-man list A with homegrown places.
+- On match day, players barred from that competition are no longer offered in the selects; they are listed under Unavailable with the reason.
+
+### Release clauses (Spain)
+- Every contract at a Spanish club has a clause: 5 times his value for a key player, 4 for a first-team regular, 3 for a rotation player, 2.5 otherwise (half as much again for a young player with room to grow), at least £250k. It is shown on the player's page. A new contract sets a new clause.
+- A bid at or above the clause cannot be refused: we go straight to personal terms. A rich, bigger club can pay the clause of one of our best players in a window (about a 1% chance a week for each eligible player), and if he wants to go we cannot stop it.
+
+### Add-ons
+- A bid can include an add-on paid after 10, 25 or 50 appearances for the buying club. Selling clubs count it at 70%, 50% or 35% of its face value when weighing the offer. Computer clubs' bids for our players sometimes include one (4 in 10 bids over £200k). It is paid once he reaches the number for that club; it lapses if he leaves first.
+
+### Loans with an option or obligation to buy
+- When asking to borrow a player we can add an option (the fee must be at least his asking price) or an obligation (at least 85% of it, within our budget). An option lets the owner loan a player a little higher in their plans; an obligation lets them loan almost anyone, and covers higher divisions too.
+- An option is taken up from the player's page at any time during the loan; the move goes through when the loan ends. We are reminded four weeks before. An obligation goes through automatically. Computer clubs' loan bids for our players carry an option (about 3 in 10) or an obligation (about 1 in 7); computer clubs take up an option when he would be in their best 14 and the price is fair.
+
+### Solidarity and training compensation
+- FIFA solidarity: when a player moves between countries for a fee (or within a country, for training clubs abroad), 0.5% of the fee for each season he spent at a club between 15 and 21 goes to that club, up to 5%, out of the selling club's fee. The selling club keeps its own share.
+- Training compensation: a player under 23 who moves abroad at the end of his contract earns each foreign club that trained him a sum for each season there, at the rate for the buying club's category (about £77k, £51k, £26k or £9k a season, from a top division in England, Spain, Germany, Italy or France down to the lower levels).
+- Only clubs in full detail are paid. English tribunal compensation for under-24s stays as it was.
+
+### B teams
+- Reserve sides play in the pyramid in Spain (five, "B"), Germany (four, "II"), Portugal (three, "B") and the Netherlands (four, "Jong"). They must play below their first team and no higher than level 2 (level 3 in Germany). A B team that finishes in a promotion place stays down and the next club goes up; if its first team is relegated to its level, it goes down. B teams do not enter the national cup.
+- New worlds create them from the smallest clubs at the lowest level; older saves get them at the next season's end. Moving players between a club and its B team is not built yet.
+
+### The SuperDraft (North America)
+- Played when the North American league is in full detail (a career there, or its clubs brought in for scouting or national teams). In mid-December about 100 college players (aged 20 to 22, rated about 50 to 62, mostly American and Canadian) are listed; in mid-January three rounds are drafted in reverse order of the last season's record.
+- On the Transfers page of a club in that league: our draft order, our draft list (add and take off from the list or the player's page, Move up to reorder), and the eligible players. We take the highest player left on our list, then the staff's choice; clubs with full rosters (30) pass. Picks sign one- or two-year deals; undrafted players leave the game.
+- Draft players cannot be signed as free agents or bought by computer clubs before the draft.
+
+### Fixed along the way
+- Computer clubs could buy a player still in another club's academy, leaving him in two squads (and later crashing the game when he retired). They no longer can, and a signing now always takes him out of the academy.
+
+## 28. More club depth
+
+### Team talks
+- Before kick-off (on the match-day page) and at half-time or an extra-time break (in the changes panel): no talk, keep calm, encourage, demand more, or praise. The effect lasts until the next talk and moves the whole side by up to about 1.6% either way (the strength multiplier behind every unit).
+- None is right every time. Before kick-off: encouragement suits underdogs, demanding more suits favourites with professional players, calm suits big ties and nervous squads, praise only a happy squad. At a break: praise when winning and it backfires when losing; demanding more works when losing if the squad is professional or has a strong leader, and annoys a winning side; encouragement is the safe middle; calm helps a lead. An unhappy squad (atmosphere under 40) takes anything but encouragement badly. Hot-headed squads react more either way, and there is always some luck.
+- The reaction is announced and added to the commentary ("The players respond well", "take it on board", "little effect", "falls flat").
+
+### Squad meetings
+- On the Dressing room page, once every four weeks: raise standards, back the players, or clear the air. Raising standards works when morale is slipping and the captain or leaders are professional, and annoys a squad that thinks it is doing well. Backing the players lifts morale unless the atmosphere is very low. Clearing the air can ease each unhappy player's mood by a step (more likely if he trusts you and has no promise pending), and wastes everyone's time if nobody is unhappy. The result goes in the news.
+
+### Press questions about unhappy players
+- When one of our players is unhappy or has asked to leave, the press may ask about his future (4 in 10 press conferences): backing him buys four weeks before he gets any worse; "nobody is bigger than this club" pleases the squad a little but makes him unhappier and may bring a transfer request; refusing to discuss it buys two weeks.
+
+### Computer clubs' unhappy players
+- Each week a player at a computer-run club who has outgrown it (ambitious, not very loyal, about 10 above the club's strength) or a regular left out of their best 16 may become unsettled (at most two at a club). After four weeks he may hand in a transfer request, and his club may list him; his asking price is already 15% lower with a request in. After about seven months it may blow over.
+- Shown on his page ("Reported to be unsettled", "He has handed in a transfer request") and in transfer search results. Taking over a club brings its unsettled players with it.
+
+### Opposition instructions during the match
+- At any stoppage (and at breaks) the changes panel lists the opposition's players on the pitch with the same instructions as before kick-off, still at most three at a time. Changes apply when play restarts.
+
+### Free-kick routines
+- A new set-piece choice for free kicks in range: mixed (shoot about 3 in 10, as before), shoot when in range (more than half, slightly worse chances on average), cross into the box (rarely shoot, slightly better shots when they do), or work it short (most worked short like a short corner). Computer clubs have a style of their own. Over 3,000 test matches each, none changes our goals by more than the margin of error.
 

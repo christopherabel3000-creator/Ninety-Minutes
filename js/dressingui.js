@@ -2,7 +2,7 @@
 import { playerName, POSITIONS } from './players.js';
 import {
   personalityText, captainOf, viceOf, leadersOf, setCaptain, friendGroups, harmony, harmonyWord, unhappyPlayers,
-  happinessText, promiseText, canTalk, talkOptions, talkAnswer, friendsOf, WHY,
+  happinessText, promiseText, canTalk, talkOptions, talkAnswer, friendsOf, WHY, MEETINGS, MEETING_GAP, canMeet, squadMeeting, aiUnrestText,
 } from './dressing.js';
 
 let X = null;
@@ -33,6 +33,7 @@ export function dressingView() {
   <h3>Unhappy players</h3>
   ${unhappy.length ? `<ul>${unhappy.map(p => `<li>${pbtn(p)}: ${esc(happinessText(world, p))}${p.prm ? ` ${esc(promiseText(world, p))}` : ''}${p.unh.ask ? ' He wants to talk to you.' : ''} ${canTalk(world, p) ? `<button type="button" data-drtalk="${p.id}">Talk to ${esc(p.l)}</button>` : '<span>You have spoken to him in the last two weeks.</span>'}</li>`).join('')}</ul>` : '<p>Nobody is unhappy.</p>'}
   ${promised(world, c)}
+  ${meetingSection(world, c)}
   <h3>Friendship groups</h3>
   ${groups.length ? `<ul>${groups.map(g => `<li>${g.map(id => esc(playerName(world.players[id]))).join(', ')}</li>`).join('')}</ul>` : '<p>No close groups have formed.</p>'}
   <details><summary>About the dressing room</summary>
@@ -40,6 +41,16 @@ export function dressingView() {
   <p>Players become unhappy when they play less than their contract role leads them to expect, when they are paid well below their worth, when an ambitious player outgrows the club, or when you turn down a bigger club's offer for him. Unhappy players ask to talk. You can make promises, but a broken promise hurts him, his friends and, if he is a leader, the whole squad, and makes your word count for less. Players who stay unhappy hand in transfer requests.</p>
   <p>The atmosphere comes from the squad's morale, with the captain and leaders counting most and unhappy players dragging it down. It has a small effect on how the team plays.</p>
   </details>`;
+}
+
+let lastMeeting = null;
+function meetingSection(world, c) {
+  const ok = canMeet(world, c);
+  const wait = c.meet ? MEETING_GAP - (world.date - c.meet) : 0;
+  return `<h3>Squad meeting</h3>
+  ${lastMeeting && lastMeeting.d === world.date ? `<p>${esc(lastMeeting.text)}</p>` : ''}
+  ${ok ? `<p>Call the whole squad together (once every four weeks). What is the message?</p>
+  <div class="actions">${Object.entries(MEETINGS).map(([k, t]) => `<button type="button" data-drmeet="${k}">${esc(t)}</button>`).join(' ')}</div>` : `<p>You can hold the next squad meeting in ${wait} ${wait === 1 ? 'day' : 'days'}.</p>`}`;
 }
 
 function promised(world, c) {
@@ -66,7 +77,7 @@ export function playerDressing(p) {
   const world = W(), c = world.clubs[p.club];
   const mine = c && c.id === world.followed;
   let h = `<h3>Personality</h3><p>${esc(personalityText(p))}.${c && captainOf(world, c) === p.id ? ` ${mine ? 'Our' : 'Club'} captain.` : ''}</p>`;
-  if (!mine) return h;
+  if (!mine) { const u = aiUnrestText(p); return u ? h + `<p>${esc(u)}</p>` : h; }
   const fr = friendsOf(world, c, p).map(id => world.players[id]);
   h += `<p>${esc(happinessText(world, p))}${p.prm ? ` ${esc(promiseText(world, p))}` : ''}</p>`;
   if (fr.length) h += `<p>Close to: ${fr.map(q => esc(playerName(q))).join(', ')}.</p>`;
@@ -86,6 +97,17 @@ export function dressingHomeLine() {
 export function handleClick(b) {
   const world = W(), d = b.dataset;
   if (d.drtalk) { lastReply = null; X.go('ptalk', +d.drtalk); return true; }
+  if (d.drmeet) {
+    const c = world.clubs[world.followed];
+    const text = X.withRng(() => squadMeeting(world, c, d.drmeet));
+    lastMeeting = { text, d: world.date };
+    X.autosave();
+    X.go('dressing', null, false);
+    const h = [...document.querySelectorAll('#main h3')].find(x => x.textContent === 'Squad meeting');
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus(); }
+    X.announce(text);
+    return true;
+  }
   if (d.drsay) {
     const p = world.players[+d.pid], c = world.clubs[world.followed];
     const text = X.withRng(() => talkAnswer(world, c, p, d.drsay));

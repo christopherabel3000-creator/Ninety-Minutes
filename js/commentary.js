@@ -71,6 +71,7 @@ export const commentary = {
   cornerEdge: (m, A, k) => pick([`${N(m, k)} pulls the corner back to the edge of the area.`, `Corner to ${A.name}, played to the edge of the box.`]),
   freekickCross: (m, A, k) => `${N(m, k)} whips the free kick into the box.`,
   freekickLineUp: (m, A, k) => `${N(m, k)} lines up the free kick.`,
+  freekickShort: (m, A, k) => pick([`${A.name} play the free kick short. ${N(m, k)} looks for an opening.`, `A short free kick from ${N(m, k)}.`]),
   cleared: (m, D, id) => pick([`${N(m, id)} heads it clear.`, `${D.name} clear their lines.`, `Cleared by ${N(m, id)}.`]),
 
   blocked: (m, c) => c.big

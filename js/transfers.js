@@ -9,6 +9,10 @@ import { makePlayer, squadKey, squadTemplate, playerName, POSITIONS, ratingAt } 
 import { academyIntake, academySummer, scoutDays, scoutWidth } from './club.js';
 import { onDeparture, resetHappiness, personality, offerTurnedDown } from './dressing.js';
 import { knowledge, playerRegion } from './scouting.js';
+import { solidarity, trainingComp, addAddon, addonsWeek, releaseClause, hasClause, addonText, optionText, CLAUSE_COUNTRIES } from './deals.js';
+import { onJoin } from './registration.js';
+import { draftWeek } from './draft.js';
+import { countryOf } from './foreign.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
 // ---------- Windows (real 2026-27 pattern: 15 June – 1 September, 1 January – 1 February) ----------
@@ -56,7 +60,11 @@ export function permitNote(world, club, p) {
 export function canRegister(world, club, p, isLoan) {
   const permit = permitNote(world, club, p);
   if (permit) return { ok: false, reason: permit };
-  if (p.age >= 21 && seniorCount(world, club) >= squadLimit(club)) return { ok: false, reason: `the squad already has ${squadLimit(club)} registered players aged 21 or over` };
+  // Our club may hold more seniors than the league list allows; the ones left off cannot play league matches.
+  if (p.age >= 21 && seniorCount(world, club) >= squadLimit(club)) {
+    if (club.id !== world.followed) return { ok: false, reason: `the squad already has ${squadLimit(club)} registered players aged 21 or over` };
+    if (!isLoan) return { ok: true, warn: `all ${squadLimit(club)} places on the league squad list are taken, so he could not play league matches until a place is freed in a window` };
+  }
   if (isLoan) {
     const lim = LOAN_LIMIT[Math.min(club.tier, LOAN_LIMIT.length - 1)];
     if (loansIn(world, club) >= lim) return { ok: false, reason: `the club already has ${lim} players on loan` };
@@ -159,7 +167,12 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   noteArrival(world, buyer, p);
   const seller = p.club ? world.clubs[p.club] : null;
   if (seller) {
+    // Solidarity payments come out of the fee before the player leaves (they depend on where he trained).
+    solidarity(world, p, seller, buyer, fee);
     removeFrom(seller, p.id, world);
+    // An academy player signed by another club leaves the academy too (otherwise he could be in two squads).
+    if (seller.academy) seller.academy = seller.academy.filter(x => x !== p.id);
+    p.acad = false;
     seller.fin.bal += fee; seller.fin.got += fee;
     if (seller.fin.led) seller.fin.led.sales += fee;
     seller.fin.tBudget += Math.round(fee * 0.5);
@@ -180,6 +193,11 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
     news(world, p.comp.club, `A tribunal awarded us ${money(comp)} in compensation for ${playerName(p)}, who joined ${buyer.name}.`);
   }
   p.comp = null;
+  // A young player moving abroad at the end of his contract: training compensation to the clubs that trained him.
+  const last = !seller && p.lc && world.clubs[p.lc];
+  if (last && countryOf(last) !== countryOf(buyer)) trainingComp(world, p, buyer);
+  p.lc = null;
+  if (opts.addon && seller) addAddon(world, p, seller, buyer, opts.addon.fee, opts.addon.apps);
   buyer.fin.bal -= fee; buyer.fin.spent += fee;
   if (buyer.fin.led) buyer.fin.led.fees += fee;
   buyer.fin.tBudget = Math.max(0, buyer.fin.tBudget - fee);
@@ -192,7 +210,9 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   const how = seller ? `from ${seller.name} for ${fee ? money(fee) : 'nothing'}` : 'on a free transfer';
   world.transfers.unshift({ d: world.date, pid: p.id, name: playerName(p), from: seller ? seller.name : 'Free agent', to: buyer.name, fee, loan: false });
   if (world.transfers.length > 300) world.transfers.length = 300;
-  news(world, buyer.id, `${playerName(p)} has signed for us ${how}${comp ? `, plus ${money(comp)} compensation` : ''}.`);
+  news(world, buyer.id, `${playerName(p)} has signed for us ${how}${comp ? `, plus ${money(comp)} compensation` : ''}${opts.addon ? `, plus ${addonText(opts.addon)}` : ''}${opts.clause ? ', paying his release clause' : ''}.`);
+  const regNote = onJoin(world, buyer, p);
+  if (regNote) news(world, buyer.id, regNote);
   if (seller) news(world, seller.id, `${playerName(p)} has joined ${buyer.name} for ${money(fee)}.`);
 }
 
@@ -202,7 +222,7 @@ export function contractEnd(world, years) {
   return world.season + years;
 }
 
-export function completeLoan(world, p, buyer, share, untilDay) {
+export function completeLoan(world, p, buyer, share, untilDay, opt = null) {
   noteArrival(world, buyer, p);
   const owner = world.clubs[p.club];
   removeFrom(owner, p.id, world);
@@ -211,16 +231,38 @@ export function completeLoan(world, p, buyer, share, untilDay) {
   buyer.squad.push(p.id);
   buyer.loansThisSeason = (buyer.loansThisSeason || 0) + 1;
   arrive(world, p);
-  p.loan = { from: owner.id, until: untilDay, share };
+  p.loan = { from: owner.id, until: untilDay, share, ...(opt ? { opt } : {}) };
   p.club = buyer.id;
   p.loanListed = false;
   world.transfers.unshift({ d: world.date, pid: p.id, name: playerName(p), from: owner.name, to: buyer.name, fee: 0, loan: true });
-  news(world, buyer.id, `${playerName(p)} has joined us on loan from ${owner.name} until ${formatDate(untilDay, false)}; we pay ${share}% of his wages.`);
+  news(world, buyer.id, `${playerName(p)} has joined us on loan from ${owner.name} until ${formatDate(untilDay, false)}; we pay ${share}% of his wages${opt ? `, with ${optionText(opt)}` : ''}.`);
+  const regNote = onJoin(world, buyer, p);
+  if (regNote) news(world, buyer.id, regNote);
   news(world, owner.id, `${playerName(p)} has gone on loan to ${buyer.name} until ${formatDate(untilDay, false)}.`);
+}
+
+// The loan club's decision on an option to buy (ours is made on the player's page).
+function takesOption(world, club, p) {
+  if (!club || !club.fin) return false;
+  if (club.id === world.followed) return !!p.loan.opt.take;
+  if (p.loan.opt.fee > club.fin.bal + club.fin.tBudget) return false;
+  const better = club.squad.map(id => world.players[id]).filter(x => x && x.id !== p.id && x.ovr > p.ovr).length;
+  return better <= 13 && p.loan.opt.fee <= playerValue(world, p) * 1.3;
 }
 
 export function endLoan(world, p) {
   const owner = world.clubs[p.loan.from], cur = world.clubs[p.club];
+  // An obligation to buy, or an option the loan club takes up: he stays, for the agreed fee.
+  const opt = p.loan.opt;
+  if (opt && cur && owner && (opt.must || takesOption(world, cur, p))) {
+    const d = playerDemand(world, p, cur);
+    owner.loanedOut = (owner.loanedOut || []).filter(x => x !== p.id);
+    cur.squad = cur.squad.filter(x => x !== p.id);
+    p.club = owner.id; p.loan = null; owner.squad.push(p.id);
+    completeTransfer(world, p, cur, opt.fee, { wage: Math.max(d.wage, p.con ? p.con.wage : 0), years: d.years, status: d.status });
+    news(world, owner.id, `${cur.name} have ${opt.must ? 'completed their obligation' : 'taken up their option'} to buy ${playerName(p)} for ${money(opt.fee)}.`);
+    return;
+  }
   if (cur) removeFrom(cur, p.id, world);
   owner.loanedOut = (owner.loanedOut || []).filter(x => x !== p.id);
   owner.squad.push(p.id);
@@ -247,6 +289,7 @@ export function releasePlayer(world, p, payoff = true) {
 }
 
 function makeFree(world, p, compClub = null) {
+  if (p.club) p.lc = p.club;
   p.club = 0; p.con = null; p.loan = null; p.listed = false; p.loanListed = false;
   p.freeSince = world.date;
   p.comp = compClub ? { club: compClub, until: world.date + 365 } : null;
@@ -367,7 +410,7 @@ function willMove(world, p, buyer) {
 function candidates(world, club, need, pool) {
   const out = [];
   for (const p of pool) {
-    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre) continue;
+    if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft) continue;
     if (squadKey(p.pos) !== need.key) continue;
     if (p.ovr < need.q - 2 || p.ovr > need.q + 9 || p.age > 32 || (p.age < 18)) continue;
     if (p.inj && p.inj.days > 21) continue;
@@ -530,11 +573,47 @@ export function marketWeek(world) {
       if (p.loanListed && chance(0.4)) offerFor(world, p, 'loan');
     }
   }
+  // A big club pays the release clause of one of our players (Spain): we cannot stop it if he wants to go.
+  if (w && world.followed) clauseRaid(world, world.clubs[world.followed]);
+  // Reminders about our options to buy before loans end.
+  for (const p of Object.values(world.players)) {
+    if (p.loan && p.loan.opt && p.club === world.followed && !p.loan.opt.must && !p.loan.opt.told && p.loan.until - world.date <= 28) {
+      p.loan.opt.told = true;
+      news(world, p.club, `Our option to buy ${playerName(p)} for ${money(p.loan.opt.fee)} runs out when his loan ends on ${formatDate(p.loan.until, false)}. Take it up from his page.`);
+    }
+  }
+  addonsWeek(world);
+  draftWeek(world);
   // Loans that have run their course.
   for (const p of Object.values(world.players)) if (p.loan && p.loan.until <= world.date) endLoan(world, p);
   // Offers expire.
   for (const o of world.offers) if (o.status === 'open' && o.expires < world.date) { o.status = 'expired'; turnedDown(world, o); }
   world.offers = world.offers.filter(o => o.status === 'open' || world.date - o.expires < 30);
+}
+
+function clauseRaid(world, mine) {
+  if (!mine || !CLAUSE_COUNTRIES.has(countryOf(mine))) return;
+  for (const id of mine.squad) {
+    const p = world.players[id];
+    if (!hasClause(world, p) || p.ovr < (mine.str || 50) + 6 || !chance(0.01)) continue;
+    const rc = releaseClause(world, p);
+    const buyers = Object.values(world.clubs).filter(c => c.id !== mine.id && c.fin && (c.rep || 0) >= (mine.rep || 0) + 5 && c.fin.tBudget >= rc && p.ovr >= (c.rep || 0) - 2 && canRegister(world, c, p, false).ok);
+    const c = pick(buyers);
+    if (!c) continue;
+    const d = playerDemand(world, p, c);
+    if (!d.willing) continue;
+    completeTransfer(world, p, c, rc, { wage: d.wage, years: d.years, status: d.status }, { clause: true });
+    news(world, mine.id, `${c.name} have paid the ${money(rc)} release clause of ${playerName(p)}, and he has agreed to join them. We could not stop it.`);
+    return;
+  }
+}
+
+// Add-ons and loan options in computer clubs' offers.
+function aiAddon(fee) { return fee >= 200000 && chance(0.4) ? { fee: roundFee(fee * (0.15 + rand() * 0.25)), apps: pick([10, 25, 25, 50]) } : null; }
+function aiLoanOpt(world, p) {
+  const r = rand();
+  if (r > 0.45) return null;
+  return { fee: roundFee(askingPrice(world, p) * (0.85 + rand() * 0.3)), must: r < 0.15 };
 }
 
 function offerFor(world, p, type) {
@@ -544,7 +623,8 @@ function offerFor(world, p, type) {
   if (!c) return;
   const fee = type === 'buy' ? roundFee(askingPrice(world, p) * (0.6 + rand() * 0.45)) : 0;
   if (type === 'buy' && fee > c.fin.tBudget) return;
-  world.offers.push({ id: world.nextOfferId++, pid: p.id, from: c.id, fee, type, share: type === 'loan' ? pick([50, 75, 100]) : 0, status: 'open', expires: world.date + 7 });
+  world.offers.push({ id: world.nextOfferId++, pid: p.id, from: c.id, fee, type, share: type === 'loan' ? pick([50, 75, 100]) : 0, status: 'open', expires: world.date + 7,
+    ...(type === 'buy' ? { addon: aiAddon(fee) } : { opt: aiLoanOpt(world, p) }) });
 }
 
 // A bigger club's bid for one of our players.
@@ -555,7 +635,7 @@ function bigOffer(world, mine, p) {
   if (!c) return;
   const fee = roundFee(askingPrice(world, p) * (0.7 + rand() * 0.45));
   if (fee > c.fin.tBudget) return;
-  world.offers.push({ id: world.nextOfferId++, pid: p.id, from: c.id, fee, type: 'buy', share: 0, status: 'open', expires: world.date + 7, big: true });
+  world.offers.push({ id: world.nextOfferId++, pid: p.id, from: c.id, fee, type: 'buy', share: 0, status: 'open', expires: world.date + 7, big: true, addon: aiAddon(fee) });
   news(world, mine.id, `${c.name} have made an offer of ${money(fee)} for ${playerName(p)}.`);
 }
 
@@ -571,14 +651,14 @@ export function acceptOffer(world, o) {
   if (!p || !buyer || p.club !== world.followed) { o.status = 'void'; return { ok: false, text: 'That offer is no longer possible.' }; }
   if (o.type === 'loan') {
     if (!canRegister(world, buyer, p, true).ok) { o.status = 'void'; return { ok: false, text: `${buyer.name} can no longer register him.` }; }
-    completeLoan(world, p, buyer, o.share, loanEndDay(world, windowFor(world)?.kind === 'summer' && chance(0.3)));
+    completeLoan(world, p, buyer, o.share, loanEndDay(world, windowFor(world)?.kind === 'summer' && chance(0.3)), o.opt || null);
     o.status = 'done';
     return { ok: true, text: `${playerName(p)} has joined ${buyer.name} on loan.` };
   }
   const d = playerDemand(world, p, buyer);
   if (!d.willing) { o.status = 'void'; return { ok: false, text: `${playerName(p)} ${d.reason}, so the deal is off.` }; }
   if (!windowFor(world)) { o.status = 'void'; return { ok: false, text: 'The transfer window is closed.' }; }
-  completeTransfer(world, p, buyer, o.fee, { wage: d.wage, years: d.years, status: d.status });
+  completeTransfer(world, p, buyer, o.fee, { wage: d.wage, years: d.years, status: d.status }, { addon: o.addon || null });
   o.status = 'done';
   return { ok: true, text: `${playerName(p)} has joined ${buyer.name} for ${money(o.fee)}.` };
 }

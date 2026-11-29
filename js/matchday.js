@@ -1,4 +1,5 @@
 // Match day: team selection, the live match, and the full-time report.
+import { notListed } from './registration.js';
 import { matchLimits, limitCounts, lineupProblem } from './foreign.js';
 import { uefaLeftOut } from './homegrown.js';
 import { liteUserMatch } from './abroad.js';
@@ -9,7 +10,8 @@ import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, 
 import { chance } from './rng.js';
 import { ROLES, rolesFor, slotRole, roleEdge, fitWord, bestRole } from './roles.js';
 import { famValue, famWord } from './familiar.js';
-import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, aiSetPieces } from './match.js';
+import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, FK_ROUTINES, aiSetPieces } from './match.js';
+import { TALKS, teamTalk, harmony } from './dressing.js';
 import * as sound from './sound.js';
 import { available, availableFor, availabilityText, moraleWord, unavailableSet } from './squad.js';
 import { ntUserMatch, ensureNtSides, ntClubId, setNtResult } from './ntplay.js';
@@ -31,6 +33,7 @@ const SHOUTS = [['encourage', 'Encourage'], ['demand', 'Demand more'], ['push', 
 // Our side: the club we manage, or the national team (a temporary side for its matches; see ntplay.js).
 // Whether the match being prepared is in a UEFA competition (then only the UEFA list can play).
 let uefaNow = false;
+let leagueNow = false; // a league match: players left off the league squad list cannot play
 function ourId() { const w = W(); return w.followed || (w.mgr && w.mgr.nt ? ntClubId(w.mgr.nt.code) : null); }
 function ourClub() { return W().clubs[ourId()]; }
 
@@ -43,13 +46,15 @@ export function userMatchOn(day) {
     return { ...mi, hc: mi.h, ac: mi.a, h: ntClubId(mi.h), a: ntClubId(mi.a) };
   }
   if (!id) return null;
+  leagueNow = false;
   const cm = userCupMatch(world, day, id);
   if (cm) return cm;
   const xm = userContMatch(world, day, id);
   uefaNow = !!(xm && xm.uefa);
   if (xm) return xm;
   const am = liteUserMatch(world, day);
-  if (am) return am;
+  if (am) { leagueNow = !am.cup; return am; }
+  leagueNow = true;
   const div = divisionOf(world, id);
   if (!div) return null;
   const tier = COUNTRY.tiers[div.t];
@@ -82,6 +87,7 @@ export function userTeam(tier) {
   if (!u) u = world.user = { formation: club.formation || '4-4-2', tactics: defaultTactics(), settings: { speed: 'normal', announce: 'all', sound: true } };
   const out = unavailableSet(world, club);
   const leftOut = uefaNow ? uefaLeftOut(world, club) : new Set();
+  if (leagueNow) for (const x of notListed(world, club)) leftOut.add(x);
   for (const x of leftOut) out.add(x);
   u.changes = u.changes || [];
   if (!valid) {
@@ -95,7 +101,7 @@ export function userTeam(tier) {
       const cand = club.squad.filter(id => !out.has(id) && !u.slots.some(x => x.pid === id))
         .sort((a, b) => ratingAt(P(b), s.role) - ratingAt(P(a), s.role))[0];
       if (cand) {
-        u.changes.push(`${playerName(P(s.pid))} is ${P(s.pid).inj ? 'injured' : leftOut.has(s.pid) ? 'not on the UEFA list' : 'suspended'}; ${playerName(P(cand))} comes in.`);
+        u.changes.push(`${playerName(P(s.pid))} is ${P(s.pid).inj ? 'injured' : leftOut.has(s.pid) ? (uefaNow ? 'not on the UEFA list' : 'not on the league squad list') : 'suspended'}; ${playerName(P(cand))} comes in.`);
         u.bench = u.bench.filter(x => x !== cand);
         s.pid = cand;
       }
@@ -126,6 +132,7 @@ function pickBest(tier) {
   const club = ourClub();
   const out = unavailableSet(world, club);
   if (uefaNow) for (const x of uefaLeftOut(world, club)) out.add(x);
+  if (leagueNow) for (const x of notListed(world, club)) out.add(x);
   const p = autoPick(world, club, u.formation, out, benchRules(tier).bench);
   u.slots = p.slots; u.bench = p.bench;
 }
@@ -232,12 +239,21 @@ function setPieceSection(squad) {
     ${sel('fk', 'Shots from free kicks', a => a.fin + a.cro, a => `finishing ${Math.round(a.fin)}, crossing ${Math.round(a.cro)}`)}
     ${sel('pen', 'Penalties', a => a.fin + a.cmp, a => `finishing ${Math.round(a.fin)}, composure ${Math.round(a.cmp)}`)}
     <div><label for="sp-rt">Corner routine</label><select id="sp-rt" data-md-sp="rt">${Object.entries(ROUTINES).map(([k, v]) => `<option value="${k}" ${(sp.rt || 'mixed') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><label for="sp-fr">Free kicks in range</label><select id="sp-fr" data-md-sp="fr">${Object.entries(FK_ROUTINES).map(([k, v]) => `<option value="${k}" ${(sp.fr || 'mixed') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <div><label for="sp-def">Defending corners</label><select id="sp-def" data-md-sp="def">${Object.entries(MARKINGS).map(([k, v]) => `<option value="${k}" ${(sp.def || 'mixed') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
   </div>
   <details><summary>About set pieces</summary>
   <p>Near post suits quick, sharp attackers; far post suits big, strong headers; short corners need a good passer and finishers; edge of the box needs a good shot from outside the area. Mixed is a bit of everything.</p>
+  <p>Free kicks: shooting when in range suits a taker with a good shot; crossing suits big headers; working it short needs good passers. Mixed decides each time.</p>
   <p>Zonal marking is strong against far-post balls but leaves room at the near post and on the edge of the box; man-marking follows runners and short routines but loses some battles with big headers. Mixed sits between.</p>
   </details>`;
+}
+
+function talkSection() {
+  const u = W().user, k = u.talk || 'none';
+  return `<h3>Team talk</h3>
+  <div><label for="md-talk">Before kick-off</label><select id="md-talk" data-md-talk>${Object.entries(TALKS).map(([v, t]) => `<option value="${v}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+  <p>How the players take it depends on the occasion, the mood in the squad and their personalities. You can speak to them again at half-time.</p>`;
 }
 
 function oppSection(m) {
@@ -294,8 +310,12 @@ export function matchdayView() {
   const opp = home ? m.a : m.h;
   const tc = u.tactics;
   const allSquad = ourClub().squad.map(P);
-  const squad = allSquad.filter(p => availableFor(ourClub(), p));
-  const missing = allSquad.filter(p => !availableFor(ourClub(), p));
+  // Players barred from this competition: off the UEFA list, or off the league squad list.
+  const barred = new Map();
+  if (uefaNow) for (const id of uefaLeftOut(world, ourClub())) barred.set(id, 'not on the UEFA list');
+  if (leagueNow) for (const id of notListed(world, ourClub())) barred.set(id, 'not on the league squad list');
+  const squad = allSquad.filter(p => availableFor(ourClub(), p) && !barred.has(p.id));
+  const missing = allSquad.filter(p => !availableFor(ourClub(), p) || barred.has(p.id));
   const changes = u.changes || [];
   u.changes = [];
   const rows = u.slots.map((s, i) => {
@@ -313,7 +333,7 @@ export function matchdayView() {
   <p>${formatDate(m.day)}, ${esc(m.label)}, ${venue} against ${esc(X.cname(opp))}.</p>
   ${firstLeg}
   ${changes.length ? `<p>${changes.map(esc).join(' ')}</p>` : ''}
-  ${missing.length ? `<p>Unavailable: ${missing.map(p => `${esc(playerName(p))} (${esc(availabilityText(p).toLowerCase())})`).join('; ')}.</p>` : ''}
+  ${missing.length ? `<p>Unavailable: ${missing.map(p => `${esc(playerName(p))} (${esc(availableFor(ourClub(), p) ? barred.get(p.id) : availabilityText(p).toLowerCase())})`).join('; ')}.</p>` : ''}
   ${opponentNote(m)}
   ${foreignLine(u)}
   <div class="actions">
@@ -335,6 +355,7 @@ export function matchdayView() {
   <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Rating</th></tr></thead><tbody>${benchRows}</tbody></table>
   ${setPieceSection(squad)}
   ${oppSection(m)}
+  ${talkSection()}
   <h3>Match settings</h3>
   <div class="grid">
     <div><label for="md-speed">Commentary speed</label><select id="md-speed" data-md-setting="speed">${Object.entries(SPEEDS).map(([k, v]) => `<option value="${k}" ${st.speed === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
@@ -378,6 +399,9 @@ export function startLive(instant) {
   const opp = {}; opp[side] = { ...oppInstr(mi) };
   const m = X.withRng(() => createMatch(world, mi.h, mi.a, { tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics, sp, opp }));
   live = { m, mi, timer: null, paused: false, pending: [], instant };
+  // The pre-match team talk.
+  if (u.talk && u.talk !== 'none') giveTalk(u.talk, 0);
+  u.talk = 'none';
   if (instant) {
     X.withRng(() => { let g = 0; while (!m.over && g++ < 500) { step(m); m.attention = null; } });
     finishLive();
@@ -504,6 +528,36 @@ export function liveView() {
   ${statsTable(m)}`;
 }
 
+// A team talk: before kick-off (when 0) or at a break.
+function giveTalk(kind, when) {
+  const m = live.m, side = ourSide(), t = m.teams[side], world = W();
+  const club = world.clubs[t.club];
+  const diff = m.score[side] - m.score[1 - side];
+  const h = club && !club.nt ? harmony(world, club) : 60;
+  const avg = tm => { const ps = tm.on.filter(s => s.pid).map(s => P(s.pid).ovr); return ps.reduce((a, b) => a + b, 0) / Math.max(1, ps.length); };
+  const gap = avg(t) - avg(m.teams[1 - side]);
+  const fav = gap > 3 ? 1 : gap < -3 ? -1 : 0;
+  const r = X.withRng(() => teamTalk(world, t.on.filter(s => s.pid).map(s => s.pid), kind, { when, diff, fav, big: !!m.knockout, h }));
+  t.talkF = r.f; m.dirty = true;
+  live.talked = m.phase + ':' + m.period;
+  m.events.push({ min: when ? clock(m) : 0, text: `Team talk (${TALKS[kind].toLowerCase()}): ${r.text}` });
+  return r.text;
+}
+
+function talkPanel(m) {
+  if (live.talked === m.phase + ':' + m.period) return '<h4>Team talk</h4><p>You have spoken to the players.</p>';
+  return `<h4>Team talk</h4><div class="grid"><div><label for="ht-talk">What do you tell them?</label><select id="ht-talk">${Object.entries(TALKS).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
+  <div><button type="button" data-md="httalk">Give the team talk</button></div></div>`;
+}
+
+// Opposition instructions can be changed at any stoppage.
+function liveOppPanel(m, t) {
+  const other = m.teams[1 - ourSide()];
+  const ins = t.opp || (t.opp = {});
+  const n = Object.keys(ins).filter(id => other.on.some(s => s.pid === +id)).length;
+  return `<h4>Opposition instructions, ${n} of ${OPP_MAX}</h4><div class="grid">${other.on.filter(s => s.pid).map(s => { const p = P(s.pid); return `<div><label for="lopp-${p.id}">${esc(playerName(p))}, ${posName(s.role).toLowerCase()}</label><select id="lopp-${p.id}" data-md-liveopp="${p.id}">${Object.entries(OPP_INSTR).map(([k, v]) => `<option value="${k}" ${(ins[p.id] || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`; }).join('')}</div>`;
+}
+
 function changesPanel(m, t) {
   const atBreak = m.phase === 'halftime' || m.phase === 'et-break';
   const pendingOff = new Set(live.pending.map(p => p.off)), pendingOn = new Set(live.pending.map(p => p.on));
@@ -525,6 +579,7 @@ function changesPanel(m, t) {
     <div><button type="button" data-md="addsub">Add substitution</button></div>
   </div>
   <p id="sub-hint"></p>` : '<p>No more substitutions can be made now.</p>'}
+  ${atBreak ? talkPanel(m) : ''}
   <h4>Shape and tactics</h4>
   <div class="grid">
     <div><label for="live-formation">Formation</label><select id="live-formation" data-md-liveformation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === t.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
@@ -532,6 +587,7 @@ function changesPanel(m, t) {
     ${styleSelects(t.tactics, 'live-s', 'data-md-livestyle')}
     ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="live-t-${k}">${o.label}</label><select id="live-t-${k}" data-md-livetactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === t.tactics[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
   </div>
+  ${liveOppPanel(m, t)}
   <h4>On the pitch</h4>
   <ul>${t.on.map((s, i) => [s, i]).filter(([s]) => s.pid).map(([s, i]) => `<li>${posName(s.role)}: ${esc(playerName(P(s.pid)))}, ${roleSelect(P(s.pid), s, `live-role-${i}`, `data-md-liverole="${i}"`)}, energy ${Math.round(t.energy[s.pid])}%, rating ${t.rating[s.pid].toFixed(1)}${t.injured.has(s.pid) ? ', injured' : ''}${t.yellow.has(s.pid) ? ', booked' : ''}</li>`).join('')}</ul>`;
 }
@@ -643,6 +699,15 @@ export function handleClick(b) {
       X.withRng(() => publish([shoutEvent(kind)]));
       return true;
     }
+    case 'httalk': {
+      const el = document.getElementById('ht-talk');
+      if (!live || !el || el.value === 'none') { X.announce('No team talk given.'); return true; }
+      const text = giveTalk(el.value, 1);
+      X.go('live', null, false);
+      const f = document.querySelector('[data-md="resume"]'); if (f) f.focus();
+      X.announce(text);
+      return true;
+    }
     case 'addsub': {
       const off = +document.getElementById('sub-off').value, on = +document.getElementById('sub-on').value, role = document.getElementById('sub-role').value;
       live.pending.push({ off, on, role });
@@ -687,7 +752,7 @@ export function handleChange(el) {
   if (d.mdStyle) { userTeam(mi.tier).tactics[d.mdStyle] = el.value; X.go('matchday', null, false); refocus(el.id); X.announce(STYLE_OPTIONS[d.mdStyle].values[el.value][1]); return true; }
   if (d.mdSp) {
     const sp = ourSp();
-    if (d.mdSp === 'rt' || d.mdSp === 'def') sp[d.mdSp] = el.value; else if (el.value) sp[d.mdSp] = +el.value; else delete sp[d.mdSp];
+    if (d.mdSp === 'rt' || d.mdSp === 'def' || d.mdSp === 'fr') sp[d.mdSp] = el.value; else if (el.value) sp[d.mdSp] = +el.value; else delete sp[d.mdSp];
     X.announce(el.value ? `${el.labels && el.labels[0] ? el.labels[0].textContent : 'Set piece'}: ${el.options[el.selectedIndex].text.split(',')[0]}.` : 'The best available player will take them.');
     return true;
   }
@@ -695,6 +760,17 @@ export function handleChange(el) {
     const ins = oppInstr(mi), pid = +d.mdOpp;
     if (el.value && !ins[pid] && Object.keys(ins).length >= OPP_MAX) { el.value = ''; X.announce(`You can give instructions for at most ${OPP_MAX} players. Clear one first.`); return true; }
     if (el.value) ins[pid] = el.value; else delete ins[pid];
+    X.announce(el.value ? `${OPP_INSTR[el.value]} on ${P(pid).l}.` : `No instruction for ${P(pid).l}.`);
+    return true;
+  }
+  if (d.mdTalk !== undefined) { W().user.talk = el.value; X.announce(`${TALKS[el.value]}.`); return true; }
+  if (d.mdLiveopp && live) {
+    const t = live.m.teams[ourSide()], other = live.m.teams[1 - ourSide()], pid = +d.mdLiveopp;
+    t.opp = t.opp || {};
+    const used = Object.keys(t.opp).filter(id => other.on.some(s => s.pid === +id) && +id !== pid).length;
+    if (el.value && used >= OPP_MAX) { el.value = t.opp[pid] || ''; X.announce(`You can give instructions for at most ${OPP_MAX} players. Clear one first.`); return true; }
+    if (el.value) t.opp[pid] = el.value; else delete t.opp[pid];
+    live.m.dirty = true;
     X.announce(el.value ? `${OPP_INSTR[el.value]} on ${P(pid).l}.` : `No instruction for ${P(pid).l}.`);
     return true;
   }

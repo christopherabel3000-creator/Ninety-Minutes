@@ -807,7 +807,7 @@ document.addEventListener('change', async (e) => {
 
 // ---------- Match day hooks ----------
 
-initTransfersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
+initTransfersUI({ world: () => world, esc, announce, withRng, autosave, view: () => view, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initSearchUI({ world: () => world, esc, go: (v, arg, focus = true) => go(v, arg, focus) });
 document.addEventListener('submit', e => { if (world) srSubmit(e); else e.preventDefault(); });

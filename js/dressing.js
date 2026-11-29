@@ -417,3 +417,127 @@ export function promiseText(world, p) {
 }
 
 export { rand };
+
+// ---------- Team talks ----------
+// Before kick-off and at half-time. The effect lasts until the next talk: up to about 1.6% either way on the
+// whole side, depending on the score, the occasion and the players' personalities. Nothing is certain.
+export const TALKS = {
+  none: 'No team talk',
+  calm: 'Keep calm and stick to the plan',
+  encourage: 'Encourage them: you can do this',
+  demand: 'Demand more from them',
+  praise: 'Praise them',
+};
+
+function squadMind(world, pids) {
+  const ts = pids.map(id => world.players[id]).filter(Boolean).map(personality);
+  const n = Math.max(1, ts.length), avg = k => ts.reduce((s, t) => s + t[k], 0) / n;
+  return { pro: avg('pro'), vol: avg('vol'), pre: avg('pre'), lea: Math.max(0, ...ts.map(t => t.lea)) };
+}
+
+// when: 0 before kick-off, 1 at a break. diff: our goals minus theirs. fav: before kick-off, 1 if we are clear
+// favourites, -1 if clear underdogs. big: a knockout tie. h: harmony out of 100.
+// Each talk suits some moments and backfires in others; none is right every time.
+export function teamTalk(world, pids, kind, { when = 0, diff = 0, fav = 0, big = false, h = 55 } = {}) {
+  if (!kind || kind === 'none') return { f: 1, text: '' };
+  const mind = squadMind(world, pids);
+  const pro = (mind.pro - 10) / 10; // -1 to 1
+  let e = 0;
+  if (!when) {
+    if (kind === 'calm') e = 0.002 + (big ? 0.005 : 0) + (mind.pre < 10 ? 0.003 : 0) - (fav > 0 ? 0.002 : 0);
+    if (kind === 'encourage') e = fav < 0 ? 0.006 : fav > 0 ? -0.001 : 0.003;
+    if (kind === 'demand') e = fav > 0 ? 0.004 + 0.003 * pro : fav < 0 ? -0.004 : 0.001 * pro;
+    if (kind === 'praise') e = h >= 62 ? 0.003 : h < 45 ? -0.004 : 0;
+  } else {
+    if (kind === 'calm') e = diff > 0 ? 0.006 : diff === 0 ? 0.002 : -0.003;
+    if (kind === 'encourage') e = diff < 0 ? 0.005 : diff === 0 ? 0.004 : 0.001;
+    if (kind === 'demand') e = diff < 0 ? 0.003 + 0.004 * pro + (mind.lea >= 16 ? 0.003 : 0) : diff === 0 ? 0.001 + 0.003 * pro : -0.006;
+    if (kind === 'praise') e = diff > 0 ? 0.007 : diff === 0 ? -0.001 : -0.008;
+    if (big && kind === 'calm') e += 0.003;
+  }
+  if (h < 40 && kind !== 'encourage') e -= 0.004; // an unhappy squad does not want to hear it
+  // How the room takes it is never certain, and hot-headed players react more either way.
+  e = e * (0.8 + 0.4 * mind.vol / 20) + (rand() - 0.5) * 0.008;
+  e = clamp(e, -0.016, 0.016);
+  const text = e >= 0.006 ? 'The players respond well.' : e >= 0.0015 ? 'The players take it on board.' : e > -0.003 ? 'The message has little effect.' : 'The message falls flat.';
+  return { f: 1 + e, text };
+}
+
+// ---------- Squad meetings ----------
+// Once every four weeks, from the Dressing room page.
+export const MEETINGS = {
+  standards: 'Raise standards: everyone has to do more',
+  backing: 'Back the players: I believe in this squad',
+  clear: 'Clear the air: anyone with a problem can say so',
+};
+export const MEETING_GAP = 28;
+export function canMeet(world, club) { return !(club.meet && world.date - club.meet < MEETING_GAP); }
+
+export function squadMeeting(world, club, kind) {
+  if (!canMeet(world, club)) return `The next squad meeting can be held in ${MEETING_GAP - (world.date - club.meet)} days.`;
+  club.meet = world.date;
+  const ps = club.squad.map(id => world.players[id]).filter(Boolean);
+  const h = harmony(world, club);
+  const capt = world.players[captainOf(world, club)];
+  const captPro = capt ? personality(capt).pro : 10;
+  const form = ps.reduce((s, p) => s + (p.mor ?? 60), 0) / Math.max(1, ps.length);
+  const unhappy = ps.filter(p => p.unh && p.unh.c === club.id);
+  const move = (p, v) => { p.mor = clamp((p.mor ?? 60) + v * moraleSwing(p), 5, 100); };
+  let text;
+  if (kind === 'standards') {
+    // Works when things are slipping and the senior players back it; the less professional resent it.
+    const good = form < 58 && (captPro >= 12 || leadersOf(world, club).length >= 2);
+    for (const p of ps) { const t = personality(p); move(p, good ? (t.pro >= 10 ? 5 : 1) : (t.pro >= 13 ? 2 : -3)); }
+    text = good ? 'The senior players back you, and the squad sets about raising its standards.' : form >= 58 ? 'The players think they are doing well already; some resent being told otherwise.' : 'The message does not get through to everyone.';
+  } else if (kind === 'backing') {
+    const good = h >= 40;
+    for (const p of ps) move(p, good ? 4 : 1);
+    text = good ? 'The players appreciate your faith in them.' : 'The players hear you, but the mood is too low for words alone.';
+  } else {
+    if (!unhappy.length) { for (const p of ps) move(p, -1); text = 'Nobody has anything to raise, and the meeting feels like a waste of time.'; }
+    else {
+      let eased = 0;
+      for (const p of unhappy) if (chance((trust(p) / 100) * (p.prm ? 0.4 : 0.7))) { p.unh.lvl = Math.max(0, p.unh.lvl - 1); p.unh.calm = world.date + 21; eased++; if (!p.unh.lvl) clearUnhappy(world, p); }
+      for (const p of ps) if (!p.unh) move(p, 2);
+      text = eased ? `Problems are aired. ${eased === 1 ? 'One unhappy player feels' : `${eased} unhappy players feel`} better for it.` : 'Problems are aired, but nothing is settled.';
+    }
+  }
+  news(world, `Squad meeting: ${text}`);
+  return text;
+}
+
+// ---------- Unhappiness at computer-run clubs ----------
+// A lighter weekly version: a player much better than his club, or a regular left out of their plans, may become
+// unsettled and later hand in a transfer request. His club may then list him, and his price drops (see transfers).
+export function aiDressingWeek(world) {
+  for (const club of Object.values(world.clubs)) {
+    if (club.id === world.followed || !club.fin || club.nt || club.ntTemp || club.guest) continue;
+    const ps = club.squad.map(id => world.players[id]).filter(p => p && !p.loan);
+    if (!ps.length) continue;
+    const rank = new Map(ps.slice().sort((a, b) => b.ovr - a.ovr).map((p, i) => [p.id, i]));
+    let open = ps.filter(p => p.unh).length;
+    for (const p of ps) {
+      if (p.unh) {
+        if (p.unh.c !== club.id) { resetHappiness(p); continue; }
+        // Settled again after a while, or his request goes in.
+        if (world.date - p.unh.since > 200 && chance(0.1)) { resetHappiness(p); open--; continue; }
+        if (!p.req && world.date - p.unh.since > 28 && chance(0.06 * (1.5 - personality(p).loy / 20))) { p.req = world.date; if (chance(0.5)) p.listed = true; }
+        continue;
+      }
+      if (open >= 2 || p.age < 20 || p.age > 31) continue;
+      const t = personality(p);
+      const tooGood = t.amb >= 14 && t.loy < 14 && p.ovr >= (club.str || 50) + 10;
+      const leftOut = p.con && (p.con.status === 'key' || p.con.status === 'first') && rank.get(p.id) > 15;
+      if ((tooGood || leftOut) && chance(0.025 * (0.6 + (t.vol + t.amb) / 40))) {
+        p.unh = { why: tooGood ? 'move' : 'time', since: world.date, lvl: 2, c: club.id, ai: true };
+        open++;
+      }
+    }
+  }
+}
+
+// A line for another club's player.
+export function aiUnrestText(p) {
+  if (!p.unh || !p.unh.ai) return '';
+  return p.req ? `He has handed in a transfer request: he ${WHY[p.unh.why]}.` : `Reported to be unsettled: he ${WHY[p.unh.why]}.`;
+}

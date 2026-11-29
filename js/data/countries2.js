@@ -20,6 +20,9 @@ export const BATCH2 = [
       // modelled as the six best-placed clubs below the top two.
       { name: 'Tweede Klasse', size: 20, end: [4, 23], up: 2, po: { seeds: [3, 4, 5, 6, 7, 8], template: 'qf6', legs: [2, 2, 2] }, relWith: { upperPos: 16, source: 'po', legs: 2 }, quality: 60, spread: 3 },
     ],
+    // Reserve sides in the league pyramid: they must play below their first team, never above level top + 1,
+    // and do not enter the cup.
+    bteams: { top: 1, n: 4, name: 'Jong {P}' },
     feeder: null,
     cups: [{ name: 'Dutch Cup', final: [4, 18] }],
     suffix: ['{T} FC', 'FC {T}', 'SC {T}', 'VV {T}', 'SV {T}', 'Sparta {T}', 'Go Ahead {T}', 'Quick {T}', 'Velocitas {T}', 'HFC {T}', 'Excelsior {T}', 'Fortuna {T}', 'Holland {T}', 'Unitas {T}'],

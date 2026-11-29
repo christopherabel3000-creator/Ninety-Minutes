@@ -12,6 +12,9 @@ import {
 import { totalWages, currencyName, toLocal, fromLocal } from './money.js';
 import { CFG } from './lite.js';
 import { scoutClub } from './abroad.js';
+import { releaseClause, hasClause, addonText, addonWorth, optionText, ADDON_APPS } from './deals.js';
+import { draftSection, toggleDraft, moveUp } from './draft.js';
+import { ensureList, listLimit, listText, setListed, isListed } from './registration.js';
 
 let X = null;
 export function initTransfersUI(ctx) { X = ctx; }
@@ -52,7 +55,7 @@ export function transfersView() {
   const offers = world.offers.filter(o => o.status === 'open' && world.players[o.pid] && world.players[o.pid].club === world.followed);
   const offerHtml = offers.length ? `<ul>${offers.map(o => {
     const p = world.players[o.pid], b = world.clubs[o.from];
-    const what = o.type === 'loan' ? `want ${esc(playerName(p))} on loan, paying ${o.share}% of his wages` : `bid ${money(o.fee)} for ${esc(playerName(p))}`;
+    const what = o.type === 'loan' ? `want ${esc(playerName(p))} on loan, paying ${o.share}% of his wages${o.opt ? `, with ${optionText(o.opt)}` : ''}` : `bid ${money(o.fee)}${o.addon ? `, plus ${addonText(o.addon)},` : ''} for ${esc(playerName(p))}`;
     return `<li>${esc(b.name)} (${esc(COUNTRY.tiers[b.tier] ? COUNTRY.tiers[b.tier].name : '')}) ${what}. Expires ${shortDate(o.expires)}.
       <button type="button" data-offer-accept="${o.id}">Accept</button> <button type="button" data-offer-reject="${o.id}">Reject</button>
       ${o.type === 'buy' ? `<label for="ctr-${o.id}">Counter-offer in ${currencyName()}</label><input id="ctr-${o.id}" type="number" min="0" step="1000" value="${toLocal(askingPrice(world, p))}"> <button type="button" data-offer-counter="${o.id}">Send counter-offer</button>` : ''}</li>`;
@@ -67,7 +70,22 @@ export function transfersView() {
   <h3>Find players</h3>${searchForm()}${searchResults()}
   <h3>Scouting</h3>${scouting}<p><button type="button" data-nav="scouting">Go to the scouting network</button></p>
   <h3>Your contracts</h3>${contractsTable(c)}
+  ${squadListSection(c)}
+  ${draftSection(world, esc, estimateText)}
   <h3>Latest moves around the country</h3><ul>${recent || '<li>None yet.</li>'}</ul>`;
+}
+
+// The league squad list: tick a player to register him (only while a window is open).
+function squadListSection(c) {
+  const world = W(), w = !!windowFor(world);
+  const reg = ensureList(world, c);
+  if (!reg) return '';
+  const seniors = c.squad.map(id => world.players[id]).filter(p => p.age >= 21).sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
+  return `<h3>League squad list</h3>
+  <p>${esc(listText(world, c, w))}</p>
+  <fieldset><legend id="rg-legend">Registered for league matches, ${reg.length} of ${listLimit(c)}</legend>
+  ${seniors.map(p => `<div><input type="checkbox" id="rg-${p.id}" data-reg="${p.id}" ${isListed(world, c, p) ? 'checked' : ''} ${w ? '' : 'disabled'}><label for="rg-${p.id}">${esc(playerName(p))}, ${esc(POSITIONS[p.pos].name.toLowerCase())}, ${p.ovr}</label></div>`).join('')}
+  </fieldset>`;
 }
 
 // The club's foreign-player rule and how many of its places are used.
@@ -117,7 +135,7 @@ function runSearch() {
   const world = W();
   const out = [];
   for (const p of Object.values(world.players)) {
-    if (p.club === world.followed) continue;
+    if (p.club === world.followed || (p.draft && !p.club) || p.acad) continue;
     if (search.pos && p.pos !== search.pos && p.pos2 !== search.pos) continue;
     if (p.age > search.age) continue;
     const c = clubOf(p);
@@ -143,7 +161,7 @@ function searchResults() {
   if (!search.results.length) return '<p>Nobody matches that search.</p>';
   return `<table><caption>${search.results.length} players, best first</caption>
   <thead><tr><th scope="col">Player</th><th scope="col">Club</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th><th scope="col">Asking price</th></tr></thead>
-  <tbody>${search.results.map(({ p, ask, est }) => { const c = clubOf(p); return `<tr><th scope="row">${pbtn(p)}</th><td>${c ? esc(c.name) + (c.abroad ? `, ${esc(CFG[c.abroad].name)}` : '') : 'Free agent'}</td><td>${POSITIONS[p.pos].short}</td><td>${p.age}</td><td>${est}</td><td>${c ? money(ask) : 'Free'}</td></tr>`; }).join('')}</tbody></table>`;
+  <tbody>${search.results.map(({ p, ask, est }) => { const c = clubOf(p); return `<tr><th scope="row">${pbtn(p)}${p.unh && p.unh.ai ? (p.req ? ', transfer request' : ', unsettled') : ''}</th><td>${c ? esc(c.name) + (c.abroad ? `, ${esc(CFG[c.abroad].name)}` : '') : 'Free agent'}</td><td>${POSITIONS[p.pos].short}</td><td>${p.age}</td><td>${est}</td><td>${c ? money(ask) : 'Free'}</td></tr>`; }).join('')}</tbody></table>`;
 }
 
 function contractsTable(c) {
@@ -164,16 +182,21 @@ export function playerTransferBlock(p) {
   const world = W(), c = clubOf(p), me = mine();
   const w = windowFor(world);
   if (p.acad) return '<p>In the academy. Give him a professional contract from the Academy section of the Club page.</p>';
+  if (p.draft && !p.club) return `<p>A college player in the SuperDraft, in the middle of January.${world.draft && world.draft.list.includes(p.id) ? ` Number ${world.draft.list.indexOf(p.id) + 1} on our draft list.` : ''}</p>${world.draft && !world.draft.done && world.draft.pool.includes(p.id) && world.clubs[world.followed] && world.clubs[world.followed].abroad === 'USA' ? `<div class="actions"><button type="button" data-draft="${p.id}">${world.draft.list.includes(p.id) ? 'Take him off our draft list' : 'Add him to our draft list'}</button></div>` : ''}`;
   if (p.club === world.followed && !p.loan) {
     return `<h3>Contract</h3>
-    <p>${p.con ? `${weeklyM(p.con.wage)} until June ${p.con.end}, ${STATUS[p.con.status].toLowerCase()}.` : ''} Value ${money(playerValue(world, p))}.</p>
+    <p>${p.con ? `${weeklyM(p.con.wage)} until June ${p.con.end}, ${STATUS[p.con.status].toLowerCase()}.` : ''} Value ${money(playerValue(world, p))}.${hasClause(world, p) ? ` Release clause ${money(releaseClause(world, p))}: a club that pays it can sign him without our agreement.` : ''}${p.age >= 21 && !isListed(world, mine(), p) ? ' Not on the league squad list.' : ''}</p>
     <div class="actions"><button type="button" data-tr-renew="${p.id}">Offer a new contract</button> <button type="button" data-tr-release="${p.id}">Release him</button></div>`;
   }
-  if (p.club === world.followed) return `<p>On loan from ${esc(world.clubs[p.loan.from].name)} until ${formatDate(p.loan.until, false)}; we pay ${p.loan.share}% of his wages.</p>`;
+  if (p.club === world.followed) {
+    const o = p.loan.opt;
+    return `<p>On loan from ${esc(world.clubs[p.loan.from].name)} until ${formatDate(p.loan.until, false)}; we pay ${p.loan.share}% of his wages.${o ? ` We have ${esc(optionText(o))}.` : ''}${o && o.take ? ' We have taken it up: he joins us permanently when the loan ends.' : ''}</p>
+    ${o && !o.must && !o.take ? `<div class="actions"><button type="button" data-tr-option="${p.id}">Take up the option to buy him for ${money(o.fee)}</button></div>` : ''}`;
+  }
   const scouted = knowsExactly(world, p);
   const scouting = world.scouting.some(s => s.pid === p.id);
   let html = `<h3>Transfer</h3><p>Rating ${estimateText(world, p)}${scouted ? '' : ' (not scouted)'}.`;
-  if (c) html += ` Contract until June ${p.con.end}. Asking price about ${money(askingPrice(world, p))}.`;
+  if (c) html += ` Contract until June ${p.con.end}. Asking price about ${money(askingPrice(world, p))}.${hasClause(world, p) ? ` Release clause ${money(releaseClause(world, p))}: offer that and ${esc(c.name)} cannot refuse.` : ''}`;
   else html += ' Free agent.';
   html += '</p>';
   html += `<div class="actions">${!scouted && !scouting ? `<button type="button" data-tr-scout="${p.id}">Scout him (one week)</button>` : scouting ? '<span>Scouting report on the way.</span>' : ''}</div>`;
@@ -184,9 +207,13 @@ export function playerTransferBlock(p) {
     if (w) {
       html += `<div class="grid"><div><label for="bid-${p.id}">Fee in ${currencyName()}</label><input id="bid-${p.id}" type="number" min="0" step="1000" value="${toLocal(askingPrice(world, p) * 0.85)}"></div>
       <div><label for="sell-${p.id}">Sell-on clause</label><select id="sell-${p.id}"><option value="0">None</option><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option></select></div>
+      <div><label for="ao-${p.id}">Add-on in ${currencyName()}</label><input id="ao-${p.id}" type="number" min="0" step="1000" value="0"></div>
+      <div><label for="aoa-${p.id}">Add-on paid after</label><select id="aoa-${p.id}">${ADDON_APPS.map(n => `<option value="${n}" ${n === 25 ? 'selected' : ''}>${n} appearances</option>`).join('')}</select></div>
       <div><button type="button" data-tr-bid="${p.id}">Make an offer</button></div></div>
       <div class="grid"><div><label for="ls-${p.id}">Wages we pay on loan</label><select id="ls-${p.id}"><option value="100">100%</option><option value="75">75%</option><option value="50" selected>50%</option><option value="25">25%</option></select></div>
       <div><label for="ld-${p.id}">Loan length</label><select id="ld-${p.id}"><option value="full">Until the end of the season</option><option value="half">Until January</option></select></div>
+      <div><label for="lo-${p.id}">Buying him afterwards</label><select id="lo-${p.id}"><option value="">No option to buy</option><option value="opt">An option to buy</option><option value="must">An obligation to buy</option></select></div>
+      <div><label for="lf-${p.id}">Fee if we buy, in ${currencyName()}</label><input id="lf-${p.id}" type="number" min="0" step="1000" value="${toLocal(askingPrice(world, p))}"></div>
       <div><button type="button" data-tr-loan="${p.id}">Ask to borrow him</button></div></div>`;
     } else html += `<p>Bids and loans wait for the transfer window.</p>`;
     if (yearsLeft(world, p) === 1 && world.phase === 'offseason') html += `<button type="button" data-tr-talk="${p.id}" data-mode="pre">Agree a pre-contract to join on 1 July</button>`;
@@ -263,7 +290,7 @@ function offerContract() {
       const reg = canRegister(world, me, p, false);
       if (!reg.ok) { talk.reply = `We cannot register him: ${reg.reason}.`; return refresh(); }
       if (talk.mode === 'buy' && !windowFor(world)) { talk.reply = 'The transfer window has closed.'; return refresh(); }
-      completeTransfer(world, p, me, talk.mode === 'buy' ? talk.fee : 0, { wage, years, status }, { sellOn: talk.sellOn ? null : null });
+      completeTransfer(world, p, me, talk.mode === 'buy' ? talk.fee : 0, { wage, years, status }, { addon: talk.addon || null, clause: !!talk.clause });
       if (talk.mode === 'buy' && talk.sellOn) p.sellOn = { club: talk.seller, pct: talk.sellOn };
       X.announce(`${playerName(p)} has signed.`);
     }
@@ -321,15 +348,24 @@ export function handleClick(b) {
     const p = world.players[+d.trBid];
     const fee = Math.max(0, Math.round(fromLocal(+document.getElementById(`bid-${p.id}`).value || 0)));
     const sellOn = +document.getElementById(`sell-${p.id}`).value;
+    const aoFee = Math.max(0, Math.round(fromLocal(+(document.getElementById(`ao-${p.id}`) || {}).value || 0)));
+    const aoApps = +((document.getElementById(`aoa-${p.id}`) || {}).value || 25);
+    const addon = aoFee ? { fee: aoFee, apps: aoApps } : null;
     if (fee > me.fin.tBudget) { X.announce(`That is more than your transfer budget of ${money(me.fin.tBudget)}.`); return true; }
     const reg = canRegister(world, me, p, false);
     if (!reg.ok) { X.announce(`We could not register him: ${reg.reason}.`); return true; }
-    // A sell-on clause makes the selling club a little more willing.
-    const r = clubResponse(world, p, fee * (1 + sellOn / 100));
     const seller = clubOf(p);
+    const warn = reg.warn ? ` Note: ${reg.warn}.` : '';
+    // Paying the release clause: the club cannot refuse.
+    if (hasClause(world, p) && fee >= releaseClause(world, p)) {
+      talk = { pid: p.id, mode: 'buy', fee, sellOn: 0, seller: seller.id, clause: true };
+      X.go('talk'); X.announce(`We have paid the release clause. ${seller.name} cannot refuse. Now agree personal terms.${warn}`); return true;
+    }
+    // A sell-on clause and add-ons make the selling club more willing.
+    const r = clubResponse(world, p, fee * (1 + sellOn / 100) + (addon ? addonWorth(addon.fee, addon.apps) : 0));
     if (r.result === 'accept') {
-      talk = { pid: p.id, mode: 'buy', fee, sellOn, seller: seller.id };
-      X.go('talk'); X.announce(`${seller.name} accept ${money(fee)}. Now agree personal terms.`); return true;
+      talk = { pid: p.id, mode: 'buy', fee, sellOn, seller: seller.id, addon };
+      X.go('talk'); X.announce(`${seller.name} accept ${money(fee)}${addon ? ` plus ${addonText(addon)}` : ''}. Now agree personal terms.${warn}`); return true;
     }
     X.announce(r.result === 'counter' ? `${seller.name} want about ${money(r.ask)}.` : `${seller.name} reject the offer. They value him at about ${money(r.ask)}.`);
     return true;
@@ -337,15 +373,32 @@ export function handleClick(b) {
   if (d.trLoan) {
     const p = world.players[+d.trLoan], owner = clubOf(p);
     const share = +document.getElementById(`ls-${p.id}`).value, len = document.getElementById(`ld-${p.id}`).value;
+    const kind = (document.getElementById(`lo-${p.id}`) || {}).value || '';
+    const optFee = Math.max(0, Math.round(fromLocal(+(document.getElementById(`lf-${p.id}`) || {}).value || 0)));
+    const opt = kind ? { fee: optFee, must: kind === 'must' } : null;
     const reg = canRegister(world, me, p, true);
     if (!reg.ok) { X.announce(`We could not register him: ${reg.reason}.`); return true; }
+    const ask = askingPrice(world, p);
+    if (opt && optFee < ask * (opt.must ? 0.85 : 1)) { X.announce(`${owner.name} want at least ${money(Math.round(ask * (opt.must ? 0.85 : 1) / 1000) * 1000)} as the fee for ${opt.must ? 'an obligation' : 'an option'} to buy.`); return true; }
+    if (opt && opt.must && optFee > me.fin.tBudget) { X.announce(`An obligation to buy for ${money(optFee)} is more than your transfer budget of ${money(me.fin.tBudget)}.`); return true; }
     const rank = owner.squad.map(id => world.players[id]).filter(x => x.ovr > p.ovr).length;
-    const ok = (rank >= 14 || (p.age <= 21 && rank >= 10) || p.loanListed) && share >= (p.age <= 21 ? 25 : 50) && me.tier >= owner.tier;
+    // An obligation to buy is a sale in all but name; an option opens the door a little wider.
+    const need = opt && opt.must ? 0 : opt ? 11 : 14;
+    const ok = (rank >= need || (p.age <= 21 && rank >= need - 4) || p.loanListed) && share >= (p.age <= 21 || (opt && opt.must) ? 25 : 50) && (me.tier >= owner.tier || (opt && opt.must));
     if (!ok) { X.announce(`${owner.name} will not loan him${rank < 14 ? '; he is part of their plans' : share < 50 ? '; they want more of his wages covered' : ''}.`); return true; }
     if (totalWages(world, me) + p.con.wage * share / 100 > me.fin.wBudget * 1.1) { X.announce('The board will not approve the wages.'); return true; }
-    completeLoan(world, p, me, share, loanEndDay(world, len === 'half'));
-    X.go('player', p.id, false); X.announce(`${playerName(p)} joins on loan.`); X.autosave(); return true;
+    completeLoan(world, p, me, share, loanEndDay(world, len === 'half'), opt);
+    X.go('player', p.id, false); X.announce(`${playerName(p)} joins on loan${opt ? `, with ${optionText(opt)}` : ''}.`); X.autosave(); return true;
   }
+  if (d.trOption) {
+    const p = world.players[+d.trOption], o = p.loan && p.loan.opt;
+    if (!o) return true;
+    if (o.fee > me.fin.bal + me.fin.tBudget) { X.announce(`We cannot afford ${money(o.fee)}.`); return true; }
+    o.take = true;
+    X.go('player', p.id, false); X.announce(`Option taken up. ${playerName(p)} joins permanently for ${money(o.fee)} when his loan ends.`); X.autosave(); return true;
+  }
+  if (d.draft) { const onPage = X.view() === 'player'; const msg = toggleDraft(world, +d.draft); X.go(onPage ? 'player' : 'transfers', onPage ? +d.draft : null, false); const b2 = document.querySelector(`[data-draft="${d.draft}"]`); if (b2) b2.focus(); X.announce(msg); X.autosave(); return true; }
+  if (d.draftup) { const msg = moveUp(world, +d.draftup); X.go('transfers', null, false); const b2 = document.querySelector(`[data-draftup="${d.draftup}"]`) || document.querySelector(`[data-draft]`); if (b2) b2.focus(); X.announce(msg); X.autosave(); return true; }
   if (d.trTalk) { talk = { pid: +d.trTalk, mode: d.mode }; X.go('talk'); return true; }
   if (d.trRenew) { talk = { pid: +d.trRenew, mode: 'renew' }; X.go('talk'); return true; }
   if (d.trRelease) {
@@ -361,6 +414,15 @@ export function handleChange(el) {
   const world = W(), d = el.dataset;
   if (!world || !world.followed) return false;
   if (d.trc === 'acountry') { scoutC = el.value; X.go('transfers', null, false); const e = document.getElementById(scoutC ? 's-aclub' : 's-acountry'); if (e) e.focus(); return true; }
+  if (d.reg) {
+    const p = world.players[+d.reg];
+    const msg = setListed(world, mine(), p, el.checked, !!windowFor(world));
+    el.checked = isListed(world, mine(), p);
+    const lg = document.getElementById('rg-legend');
+    if (lg) lg.textContent = `Registered for league matches, ${ensureList(world, mine()).length} of ${listLimit(mine())}`;
+    X.announce(msg);
+    return true;
+  }
   if (d.tlist) { const p = world.players[+d.tlist]; p.listed = el.checked; X.announce(el.checked ? `${p.l} is on the transfer list.` : `${p.l} is off the transfer list.`); return true; }
   if (d.llist) { const p = world.players[+d.llist]; p.loanListed = el.checked; X.announce(el.checked ? `${p.l} is available for loan.` : `${p.l} is no longer available for loan.`); return true; }
   return false;

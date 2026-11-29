@@ -78,7 +78,56 @@ function genCountry(world, C) {
   });
   list.slice(i).forEach(c => { c.t = C.tiers.length; c.str = C.feeder.quality + normal() * 2; });
   if (C.roster) for (const c of Object.values(L.clubs)) { rosterInit(C, c); c.str = rosterStrength(C, c) + normal() * 1.2; }
+  ensureBTeams(world, L, C);
   return L;
+}
+
+// ---------- B teams ----------
+// Some of the biggest clubs' reserve sides play in the lower divisions (Spain, Germany, Portugal, the
+// Netherlands). Clubs at the lowest level become them (older saves get them at a season's end); a club already
+// in full detail is never one of them.
+export function ensureBTeams(world, L, C) {
+  const bt = C.bteams;
+  if (!bt || L.bt) return;
+  const clubs = Object.values(L.clubs);
+  const parents = clubs.filter(c => c.t === 0).sort((a, b) => b.size - a.size).slice(0, bt.n);
+  const low = Math.max(bt.top, C.tiers.length - 1);
+  const spare = clubs.filter(c => c.t === low && !c.pa && !(world.clubs && world.clubs[c.id])).sort((a, b) => a.size - b.size);
+  parents.forEach((pa, i) => {
+    const c = spare[i];
+    if (!c) return;
+    c.name = bt.name.replace('{P}', pa.name);
+    c.town = pa.town; c.lat = pa.lat; c.lon = pa.lon;
+    c.size = Math.max(5, Math.round(pa.size * 0.35));
+    c.pa = pa.id;
+  });
+  L.bt = true;
+}
+export const isBTeam = c => !!(c && c.pa);
+
+// Before the new season's levels are set: a B team may not go up to its first team's level (or above the highest
+// level open to B teams), and goes down if its first team comes down to meet it. A B team that finished in a
+// promotion place stays put and the next club in the table goes up instead.
+function bTeamRules(L, C, next, notes, tables) {
+  const bt = C.bteams;
+  if (!bt) return;
+  const n = C.tiers.length, maxT = C.feeder ? n : n - 1;
+  for (const c of Object.values(L.clubs)) {
+    if (!c.pa || !L.clubs[c.pa]) continue;
+    const pl = next[c.pa] ?? L.clubs[c.pa].t;
+    const limit = Math.min(maxT, Math.max(bt.top, pl + 1));
+    const nt = next[c.id] ?? c.t;
+    if (nt >= limit) continue;
+    const wasUp = nt < c.t;
+    next[c.id] = limit;
+    notes[c.id] = wasUp ? 'Promotion place, but B teams cannot go up' : 'Moved down: a B team must play below its first team';
+    if (!wasUp || limit !== c.t) continue;
+    const tb = tables.find(x => x.d.t === c.t && x.rows.some(r => r.id === c.id));
+    if (!tb) continue;
+    const at = tb.rows.findIndex(r => r.id === c.id);
+    const alt = tb.rows.slice(at + 1).find(r => !L.clubs[r.id].pa && (next[r.id] ?? L.clubs[r.id].t) === c.t);
+    if (alt) { next[alt.id] = nt; notes[alt.id] = 'Promoted in place of a B team'; }
+  }
 }
 
 // ---------- Calendars ----------
@@ -816,7 +865,7 @@ function feederClubs(L) { const n = CFG[L.code].tiers.length; return Object.valu
 
 function makeCup(L, C, cu, cal, y) {
   // exclude: towns whose clubs do not enter (the US cup leaves out the Canadian clubs of the shared league).
-  const entrants = Object.values(L.clubs).filter(c => !(cu.exclude || []).includes(c.town)).sort((a, b) => a.t - b.t || b.str - a.str).map(c => c.id);
+  const entrants = Object.values(L.clubs).filter(c => !(cu.exclude || []).includes(c.town) && !c.pa).sort((a, b) => a.t - b.t || b.str - a.str).map(c => c.id);
   const N = entrants.length;
   let P = 1; while (P * 2 <= N) P *= 2;
   const main = Math.log2(P);
@@ -885,6 +934,7 @@ function stepCup(L, cup, day) {
 
 function finishSeason(world, L) {
   const C = CFG[L.code], n = C.tiers.length;
+  ensureBTeams(world, L, C);
   L.over = true;
   const next = {};
   const notes = {};
@@ -950,6 +1000,7 @@ function finishSeason(world, L) {
     if (K.kind === 'apcl') { const w = K.winners[0]; notes[w] = (notes[w] ? notes[w] + '; ' : '') + `${C.tiers[K.t].apcl.phases[K.phase].name} champions`; L.clubs[w].hon[0]++; }
     if (K.kind === 'mls') { notes[K.winners[0]] = (notes[K.winners[0]] ? notes[K.winners[0]] + '; ' : '') + (K.title || 'Cup winners'); L.clubs[K.winners[0]].hon[0]++; }
   }
+  bTeamRules(L, C, next, notes, tables);
   // History lines.
   for (const { d, rows } of tables) rows.forEach(r => L.clubs[r.id].hist.push({ s: L.label, t: d.t, div: d.name, pos: r.pos, n: rows.length, pts: r.pts, note: notes[r.id] || '' }));
   for (const { d, rows } of tables) {
