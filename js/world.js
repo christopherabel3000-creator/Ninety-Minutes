@@ -1,9 +1,10 @@
+import { rescale, rescaleTier } from './scale.js';
 import { backfillTraining } from './homegrown.js';
 import { backfillDual } from './dual.js';
 import { seedRng, rngState, rand, normal, shuffle, pick } from './rng.js';
 import { ENGLAND, TOWNS, BLOCKED_NAMES } from './data/england.js';
 import { allocate, dist } from './geo.js';
-import { buildSquad } from './players.js';
+import { buildSquad, GK_ATTRS, roleScore } from './players.js';
 import { randomFormation } from './tactics.js';
 import { setupMarket } from './transfers.js';
 import { setupManagers, setAllObjectives } from './manager.js';
@@ -15,8 +16,11 @@ import { createIntl } from './national.js';
 import { COUNTRIES } from './data/countries.js';
 const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
-export const SAVE_VERSION = 11;
+export const SAVE_VERSION = 12;
 export const COUNTRY = ENGLAND;
+// The stretched rating scale (scale.js) for England's levels and feeder leagues.
+for (const t of COUNTRY.tiers) rescaleTier(t);
+if (!COUNTRY._scaled) { COUNTRY.feederQuality = Math.round(rescale(COUNTRY.feederQuality) * 10) / 10; Object.defineProperty(COUNTRY, '_scaled', { value: true }); }
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
   'Sporting', 'Harriers', 'Corinthians', 'Olympic', 'Victoria', 'Swifts', 'Dynamo', 'Phoenix', 'Saints', 'Park',
@@ -174,6 +178,20 @@ export function migrate(world) {
     createIntl(world);
     world.rng = rngState();
     world.version = 11;
+  }
+  if (world.version === 11) {
+    // The stretched rating scale: everyone below 70 moves down (players' attributes with them), the top stays.
+    for (const p of Object.values(world.players || {})) {
+      const d = Math.round(rescale(p.ovr) - p.ovr);
+      if (!d || !p.a) continue;
+      const gk = p.pos === 'GK';
+      for (const k of Object.keys(p.a)) if (gk || !GK_ATTRS.includes(k)) p.a[k] = Math.max(1, Math.min(99, p.a[k] + d));
+      p.ovr = Math.round(roleScore(p, p.pos));
+      p.pot = Math.max(p.ovr, Math.round(rescale(p.pot)));
+    }
+    for (const c of Object.values(world.clubs || {})) { if (c.rep !== undefined) c.rep = rescale(c.rep); if (c.str !== undefined) c.str = rescale(c.str); }
+    for (const L of Object.values((world.lite && world.lite.c) || {})) for (const c of Object.values(L.clubs)) c.str = rescale(c.str);
+    world.version = 12;
   }
   // A save made in the middle of a match against a foreign club: take the visiting squad back out.
   for (const c of Object.values(world.clubs || {})) if (c.guest) { for (const id of c.squad) delete world.players[id]; delete world.clubs[c.id]; }

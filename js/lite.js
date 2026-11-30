@@ -1,4 +1,5 @@
 // Other countries, simulated at results level: every league, play-off and cup tie is played with real
+import { rescaleTier } from './scale.js';
 // rules, but clubs are a single playing strength rather than full squads. Your own country is in full detail.
 import { rand, normal, shuffle, poisson } from './rng.js';
 import { COUNTRIES } from './data/countries.js';
@@ -7,6 +8,8 @@ import { dayNumber, seasonLabel } from './world.js';
 import { tieLeg, applyLeg, tieText, roundNames } from './ko.js';
 
 export const CFG = Object.fromEntries(COUNTRIES.map(c => [c.code, c]));
+// The stretched rating scale (scale.js) applies to every level's target rating.
+for (const C of COUNTRIES) { for (const t of C.tiers) rescaleTier(t); if (C.feeder) rescaleTier(C.feeder); }
 // Hooks for a country run in full detail (see abroad.js): held(L, h, a, day) keeps our club's match back until it
 // is played on the match day screen; play(L, h, a, neutral, ko) plays a match from full squads; seasonStart and
 // seasonEnd(world, L) keep the full clubs in step with the league.

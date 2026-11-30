@@ -697,9 +697,16 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 
 ## 32. Choosing the first club
 
-- A new manager's first job is at a club no stronger than a typical side in England's National Conference (level 5): its team rating must be no higher than the average of the National Conference clubs (about 55).
+- A new manager's first job is at a club no stronger than a typical side in England's National Conference (level 5): its team rating must be no higher than the average of the National Conference clubs (about 52 on the stretched scale of section 33).
 - In England, the offers come from the National Conference, as before. Abroad, any club in a league that is played out (not the regional feeder leagues) whose rating is at or below that line, at any level; B teams are left out. Weaker clubs come up more often.
 - The country list on the start screen only offers countries with at least one such club, and says how many. The North American league, Germany, Portugal, the Netherlands, Mexico, Australia and New Zealand and the UAE usually have none, so a career there has to be earned. Each offer shows the club's level and team rating.
 - A club's rating in full detail is worked out from its real squad and can come out slightly differently; clubs that come out clearly above the line (by more than 2.5) are left out of the offers.
 - Later jobs are not limited this way: they depend on reputation, as before.
+
+## 33. The rating scale
+
+- Ratings of 70 and above are unchanged. Below 70 the scale is stretched by a fifth (new = 70 minus 1.2 times the distance below 70), for players' attributes and ratings, clubs' team ratings and reputations, every level's target rating and spread, national teams' expected squad ratings, and SuperDraft prospects. The weakest leagues now sit at about 15 to 25 (Andorra's second level about 16, San Marino and Gibraltar about 22), England's National Conference about 52, its feeder leagues about 45; the top leagues (about 74 to 78) and the best players (up to the low 90s) are where they were.
+- Older saves are converted when loaded (save version 12): each player's attributes move down by the change in his rating, and clubs' ratings and reputations are rescaled.
+- The match engine narrows gaps below 70 again (by half) when it compares sides, so results stay believable: in 600-match tests, San Marino clubs against each other score about 2.9 goals a game, National Conference sides about 2.8, top-flight sides about 2.4, and a top English side beats a San Marino side by about 7 to 0 on average (before this change the engine gave about 14, and weaker leagues scored more than stronger ones).
+- Everything that compares ratings with each other (scouting, transfers, unhappiness, first jobs) works on the new scale unchanged.
 

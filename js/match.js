@@ -184,8 +184,14 @@ function computeUnits(m, t) {
   // How well the team knows this formation and style.
   const fam = famFactor(m.world, m.world.clubs[t.club], t.formation, tc.style);
   const k = home * sm * t.prep * t.harm * capt * fam * (t.talkF || 1);
-  t.units = { def: u[0] * k, mid: u[1] * k, att: u[2] * k, fin: u[3] * k, gk: gk * home };
+  t.units = { def: eng(u[0]) * k, mid: eng(u[1]) * k, att: eng(u[2]) * k, fin: eng(u[3]) * k, gk: eng(gk) * home };
 }
+
+// How the engine weighs ratings. The rating scale is stretched below 70 (scale.js) so that the gaps between low
+// levels read clearly; on the pitch those gaps are narrowed again, so that a part-time side is beaten heavily by a
+// top one but not absurdly, and matches between weak sides are no more goal-filled than between strong ones.
+const ENG_PIVOT = 70, ENG_C = globalThis.__engC ?? 0.5;
+function eng(x) { return x >= ENG_PIVOT ? x : ENG_PIVOT - (ENG_PIVOT - x) * ENG_C; }
 
 function effTactics(m, t) {
   const tc = { ...t.tactics };
@@ -621,7 +627,7 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
   const oi = D.opp && D.opp[sid];
   if (oi === 'close') xg *= 0.88; else if (oi === 'weak' && sp.foot !== 'B' && !isHeader) xg *= 0.88; else if (oi === 'tight') xg *= 0.95;
   // The shooter-against-defender matchup: part of the real chance, but not something an xG model sees.
-  const skillF = type === 'pen' ? 1 : Math.exp((skill - defSkill) / 55);
+  const skillF = type === 'pen' ? 1 : Math.exp((eng(skill) - eng(defSkill)) / 55);
   xg *= skillF;
   if (type !== 'pen') {
     if (type === 'through') {
@@ -668,7 +674,7 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
     if (chance(0.35)) setPiece(m, A, D, 'corner');
     return;
   }
-  const onT = clamp(0.3 + xg * 0.8 + (skill - 60) / 250, 0.18, 0.9);
+  const onT = clamp(0.3 + xg * 0.8 + (eng(skill) - 60) / 250, 0.18, 0.9);
   if (!chance(onT)) {
     rate(A, sid, big ? -0.25 : -0.03);
     ev(m, 'miss', A.side, C.miss(m, ctx), big, { sound: big ? 'ooh' : null });

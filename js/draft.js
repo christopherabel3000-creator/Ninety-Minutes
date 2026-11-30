@@ -1,6 +1,7 @@
 // The North American league's SuperDraft: college players chosen in January, three rounds, in reverse order of
 // the last season's overall table. Only clubs in full detail sign real players; the rest of the picks are
 // reported. Our club picks from our own draft list, then the coaching staff's choice.
+import { rescale } from './scale.js';
 import { makePlayer, playerName, POSITIONS, squadTemplate } from './players.js';
 import { rand, normal, pick, randInt } from './rng.js';
 import { dayNumber } from './world.js';
@@ -30,7 +31,7 @@ export function draftOrder(world) {
 
 function prospect(world) {
   const pos = pick(squadTemplate(20));
-  const p = makePlayer(world, 0, 56 + normal() * 3.5, pos, randInt(20, 22));
+  const p = makePlayer(world, 0, rescale(56) + normal() * 4, pos, randInt(20, 22));
   const nat = rand() < 0.8 ? 'USA' : rand() < 0.5 ? 'CAN' : null;
   if (nat) { const pl = namesFor(nat === 'CAN' ? 'USA' : nat); p.nat = nat; p.nat2 = null; p.f = pick(pl.first); p.l = pick(pl.last); }
   p.pot = Math.min(85, Math.max(p.pot, Math.round(p.ovr + 4 + rand() * 14)));

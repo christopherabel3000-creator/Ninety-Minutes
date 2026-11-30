@@ -1,3 +1,4 @@
+import { rescale } from './scale.js';
 // International football: every national team, ratings that move with results, the real cycle of
 // tournaments and qualifiers, international windows, and call-ups for players in the full-detail world.
 //
@@ -71,7 +72,8 @@ export function natElo(world, code) { return world.intl.elo[code] ?? (NATION[cod
 // Match strength from a rating: compressed, since nations range much more widely than clubs in a league.
 export const eloStr = e => 60 + (e - 1600) / 40;
 // The player rating a nation picks from.
-export const eloOvr = e => 40 + (e - 1000) / 25;
+// A nation's Elo rating as the player rating its best squad would have, on the stretched scale (scale.js).
+export const eloOvr = e => rescale(40 + (e - 1000) / 25);
 function natStr(world, code) {
   let s = eloStr(natElo(world, code));
   // The national training centre.
