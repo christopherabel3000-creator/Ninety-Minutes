@@ -718,3 +718,44 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 - National teams' expected squad ratings climb more slowly above an Elo of 1800, to match the best squads the leagues now produce (Spain about 81, Argentina and France about 79 to 80, Brazil about 77).
 - Saves convert when loaded (save version 13): clubs move by the change in their level's target, and players at clubs in full detail move with their club.
 
+
+## 35. Manager abilities (designed, not yet built)
+
+The manager gets better at the job over a career, not just better known. Reputation decides who will hire you; abilities decide how good you are once there.
+
+### The abilities
+Fifteen abilities, each rated 1 to 100 and always shown on the career page in plain words with the number:
+- Coaching: Attacking, Defending, Goalkeeping, Fitness, Set pieces.
+- Development: Youth development, Tactical teaching (how fast formations and styles are learned).
+- Matchday: Reading the game (how much in-match changes help, and how good the assistant's advice is), Motivation (team talks).
+- People: Man management (talks and promises), Discipline, Media handling (press conferences and board pressure).
+- Recruitment: Judging ability, Judging potential, Negotiation. With a national team, Recruitment decides how often dual nationals choose our country (it tilts the existing choice rule in dual.js).
+
+The same abilities apply at clubs and with national teams. Abilities never go down. Other managers' abilities are never shown.
+
+### Abilities and staff
+Where a staff role covers the same area (attacking, defending, goalkeeping and fitness coaches, head of youth development, chief scout for both Judging abilities), the effect uses half the staff member's rating and half the manager's. Abilities with no matching staff rest on the manager alone. A staff member rated higher than the manager in his area makes the manager's ability there grow faster, so the staff budget also develops the manager.
+
+### Growth
+- Use: doing a thing trains the matching ability (a training-focus week, in-match changes, talks, press conferences, transfer deals), with smaller gains the higher the ability.
+- XP: earned from matches (more for wins), beating the board's target, promotions and trophies; spent on any ability, each point costing more the higher the ability.
+- Licences: each raises the ceiling on the Coaching and Development abilities (none 40, C 55, B 70, A 85, Pro 100) and gives +5 to them when earned.
+- Courses: short paid courses, each raising one ability.
+- Only one study at a time: a licence, language lessons or a course.
+
+### Reputation
+Reputation is half the ability average and half standing. Standing is the old results-based reputation number: it still moves with results against expectations and still drifts down while out of work. Computer managers get abilities generated to match their reputation, and their abilities work on their teams the same way.
+
+### Languages
+Not speaking the language where we manage weakens talks, Motivation and Tactical teaching there: 75% strength with none of it, rising smoothly to full as lessons progress.
+
+### Starting backgrounds
+Chosen on the new career screen, then a small pool of extra points to spend:
+- Former pro: strong Motivation, Media handling and Discipline; weak Recruitment and Youth development.
+- Academy coach: strong Youth development, Tactical teaching and Judging potential.
+- Scout: strong Judging ability, Judging potential and Negotiation.
+- Coach educator: strong Coaching and Tactical teaching; weak People abilities.
+- Sunday league: level across the board but low, with the biggest pool of extra points.
+
+### Size of the effect
+All else equal, a manager averaging 90 gives roughly a 5 to 8% edge over one averaging 20. Player quality still matters most. No save conversion is needed.
