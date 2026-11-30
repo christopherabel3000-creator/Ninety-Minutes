@@ -1,4 +1,5 @@
 import { rescale, rescaleTier } from './scale.js';
+import { applyStrength, OLD_QUALITY } from './data/strength.js';
 import { backfillTraining } from './homegrown.js';
 import { backfillDual } from './dual.js';
 import { seedRng, rngState, rand, normal, shuffle, pick } from './rng.js';
@@ -10,17 +11,18 @@ import { setupMarket } from './transfers.js';
 import { setupManagers, setAllObjectives } from './manager.js';
 import { setupClubs } from './club.js';
 import { startSeason, tierStrengths } from './season.js';
-import { createLite } from './lite.js';
+import { createLite, CFG as CFG_REF } from './lite.js';
 import { createCont } from './continental.js';
 import { createIntl } from './national.js';
 import { COUNTRIES } from './data/countries.js';
 const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 13;
 export const COUNTRY = ENGLAND;
 // The stretched rating scale (scale.js) for England's levels and feeder leagues.
 for (const t of COUNTRY.tiers) rescaleTier(t);
 if (!COUNTRY._scaled) { COUNTRY.feederQuality = Math.round(rescale(COUNTRY.feederQuality) * 10) / 10; Object.defineProperty(COUNTRY, '_scaled', { value: true }); }
+applyStrength('ENG', COUNTRY.tiers, COUNTRY.feederQuality, q => { COUNTRY.feederQuality = q; });
 
 const SUFFIXES = ['Town', 'United', 'Athletic', 'Rovers', 'Wanderers', 'Albion', 'Borough', 'Rangers', 'Celtic',
   'Sporting', 'Harriers', 'Corinthians', 'Olympic', 'Victoria', 'Swifts', 'Dynamo', 'Phoenix', 'Saints', 'Park',
@@ -192,6 +194,33 @@ export function migrate(world) {
     for (const c of Object.values(world.clubs || {})) { if (c.rep !== undefined) c.rep = rescale(c.rep); if (c.str !== undefined) c.str = rescale(c.str); }
     for (const L of Object.values((world.lite && world.lite.c) || {})) for (const c of Object.values(L.clubs)) c.str = rescale(c.str);
     world.version = 12;
+  }
+  if (world.version === 12) {
+    // Leagues set to their real strength (data/strength.js): every club moves by the change in its level's target,
+    // and players at clubs in full detail move with their club.
+    const delta = (code, t) => {
+      const o = OLD_QUALITY[code];
+      if (!o) return 0;
+      const isF = t >= o.tiers.length;
+      const now = code === 'ENG' ? (isF ? COUNTRY.feederQuality : COUNTRY.tiers[t].quality) : (isF ? CFG_REF[code].feeder?.quality : CFG_REF[code].tiers[t].quality);
+      const was = isF ? o.feeder : o.tiers[t];
+      return now != null && was != null ? now - was : 0;
+    };
+    for (const [code, L] of Object.entries((world.lite && world.lite.c) || {})) for (const c of Object.values(L.clubs)) c.str += delta(code, c.t);
+    for (const c of Object.values(world.clubs || {})) {
+      const d = c.abroad ? delta(c.abroad, c.lt ?? 0) : delta('ENG', c.tier ?? 0);
+      if (!d) continue;
+      if (c.rep !== undefined) c.rep += d;
+      for (const id of c.squad || []) {
+        const p = world.players[id];
+        if (!p || !p.a) continue;
+        const gk = p.pos === 'GK';
+        for (const k of Object.keys(p.a)) if (gk || !GK_ATTRS.includes(k)) p.a[k] = Math.max(1, Math.min(99, Math.round(p.a[k] + d)));
+        p.ovr = Math.round(roleScore(p, p.pos));
+        p.pot = Math.max(p.ovr, Math.round(p.pot + d));
+      }
+    }
+    world.version = 13;
   }
   // A save made in the middle of a match against a foreign club: take the visiting squad back out.
   for (const c of Object.values(world.clubs || {})) if (c.guest) { for (const id of c.squad) delete world.players[id]; delete world.clubs[c.id]; }

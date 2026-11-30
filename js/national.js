@@ -73,7 +73,9 @@ export function natElo(world, code) { return world.intl.elo[code] ?? (NATION[cod
 export const eloStr = e => 60 + (e - 1600) / 40;
 // The player rating a nation picks from.
 // A nation's Elo rating as the player rating its best squad would have, on the stretched scale (scale.js).
-export const eloOvr = e => rescale(40 + (e - 1000) / 25);
+// Above 1800 it climbs more slowly, matching the best squads the leagues produce now that they are set to their
+// real strength (data/strength.js).
+export const eloOvr = e => rescale(e <= 1800 ? 40 + (e - 1000) / 25 : 72 + (e - 1800) / 40);
 function natStr(world, code) {
   let s = eloStr(natElo(world, code));
   // The national training centre.

@@ -697,7 +697,7 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 
 ## 32. Choosing the first club
 
-- A new manager's first job is at a club no stronger than a typical side in England's National Conference (level 5): its team rating must be no higher than the average of the National Conference clubs (about 52 on the stretched scale of section 33).
+- A new manager's first job is at a club no stronger than a typical side in England's National Conference (level 5): its team rating must be no higher than the average of the National Conference clubs (about 47 since leagues were set to their real strength (section 34)).
 - In England, the offers come from the National Conference, as before. Abroad, any club in a league that is played out (not the regional feeder leagues) whose rating is at or below that line, at any level; B teams are left out. Weaker clubs come up more often.
 - The country list on the start screen only offers countries with at least one such club, and says how many. The North American league, Germany, Portugal, the Netherlands, Mexico, Australia and New Zealand and the UAE usually have none, so a career there has to be earned. Each offer shows the club's level and team rating.
 - A club's rating in full detail is worked out from its real squad and can come out slightly differently; clubs that come out clearly above the line (by more than 2.5) are left out of the offers.
@@ -709,4 +709,12 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 - Older saves are converted when loaded (save version 12): each player's attributes move down by the change in his rating, and clubs' ratings and reputations are rescaled.
 - The match engine narrows gaps below 70 again (by half) when it compares sides, so results stay believable: in 600-match tests, San Marino clubs against each other score about 2.9 goals a game, National Conference sides about 2.8, top-flight sides about 2.4, and a top English side beats a San Marino side by about 7 to 0 on average (before this change the engine gave about 14, and weaker leagues scored more than stronger ones).
 - Everything that compares ratings with each other (scouting, transfers, unhappiness, first jobs) works on the new scale unchanged.
+
+## 34. Leagues at their real strength
+
+- Every level of every league now takes its target rating from how strong the league really is (js/data/strength.js): the Global Football Rankings league table of 28 November 2026, which rates every club in the world on one 0-100 scale from its results. A league rating G becomes a level's target team rating as 76 + 1.04 x (G - 90.9), which keeps England's Premier Division where it was.
+- 106 levels come straight from that table. Leagues it does not list (mostly smaller European, African, Asian, Caribbean and Central American leagues, MLS Next Pro, the USL's third level) are estimated and marked in the file; levels without a rating keep the gap to the level above that they had before, and feeder leagues the gap below the lowest level.
+- What changed most: the other big-five leagues sit about 5 below the Premier Division (about 71 rather than 77), as the table has it; England's Championship now outranks most top divisions; MLS, Liga MX, Norway, Poland, Czechia, Colombia and Ecuador rose into the top 20; Saudi Arabia, Turkey and Japan fell. England's National Conference is about 47, and the weakest leagues (San Marino, Gibraltar, Andorra) about 24 to 25, with their regional levels down to about 15.
+- National teams' expected squad ratings climb more slowly above an Elo of 1800, to match the best squads the leagues now produce (Spain about 81, Argentina and France about 79 to 80, Brazil about 77).
+- Saves convert when loaded (save version 13): clubs move by the change in their level's target, and players at clubs in full detail move with their club.
 
