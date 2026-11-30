@@ -738,6 +738,9 @@ The same abilities apply at clubs and with national teams. Abilities never go do
 ### Style abilities
 A style ability does two things: the team learns that style faster (Tactical teaching now covers formations only), and the style works a little better on the pitch, a small edge on top of how well the players know it. A style ability grows by playing that style in matches and training it in Tactics weeks, and can also be raised with XP and courses. Licences set its ceiling, as for the Coaching abilities.
 
+### Hiring by style
+A club with a known style of its own (any but Balanced) prefers a manager who is good at it. In hiring, his ability in that style counts for or against him as reputation in the board's eyes: one point for every 10 above or below 50, up to five either way, alongside the existing language rule. Vacancies and approaches mention the club's style so you know what they are looking for.
+
 ### Abilities and staff
 Where a staff role covers the same area (attacking, defending, goalkeeping and fitness coaches, head of youth development, chief scout for both Judging abilities), the effect uses half the staff member's rating and half the manager's. Abilities with no matching staff rest on the manager alone. A staff member rated higher than the manager in his area makes the manager's ability there grow faster, so the staff budget also develops the manager.
 
@@ -756,12 +759,12 @@ Not speaking the language where we manage weakens talks, Motivation and Tactical
 
 ### Starting backgrounds
 Chosen on the new career screen, then a small pool of extra points to spend:
-Each background also starts strong in one style.
-- Former pro: strong Motivation, Media handling and Discipline; weak Recruitment and Youth development. Style: Direct.
-- Academy coach: strong Youth development, Tactical teaching and Judging potential. Style: Possession.
-- Scout: strong Judging ability, Judging potential and Negotiation. Style: Counter-attack.
-- Coach educator: strong Coaching and Tactical teaching; weak People abilities. Style: High press.
-- Sunday league: level across the board but low, with the biggest pool of extra points. Style: Park the bus.
+The manager also picks one style to start strong in, whatever the background.
+- Former pro: strong Motivation, Media handling and Discipline; weak Recruitment and Youth development.
+- Academy coach: strong Youth development, Tactical teaching and Judging potential.
+- Scout: strong Judging ability, Judging potential and Negotiation.
+- Coach educator: strong Coaching and Tactical teaching; weak People abilities.
+- Sunday league: level across the board but low, with the biggest pool of extra points.
 
 ### Size of the effect
 All else equal, a manager averaging 90 gives roughly a 5 to 8% edge over one averaging 20. Player quality still matters most. No save conversion is needed.
