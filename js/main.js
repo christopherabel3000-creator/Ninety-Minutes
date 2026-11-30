@@ -26,6 +26,7 @@ import { initDressingUI, dressingView, talkView as ptalkView, playerDressing, dr
 import { CUP_NAMES } from './cups.js';
 import { digestHtml, markSeen, isNew, stampNews } from './news.js';
 import { bTeamPlayerBlock } from './bteam.js';
+import { guideView, handleGuideClick } from './guide.js';
 import { initSearchUI, searchView, handleClick as srClick, handleSubmit as srSubmit } from './search.js';
 import { tieText as koText } from './ko.js';
 
@@ -93,9 +94,9 @@ function autosave() {
 
 const NAV = [
   ['home', 'Home'], ['search', 'Search'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
-  ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'],
+  ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'], ['guide', 'How to play'],
 ];
-const NAV_NO_CLUB = ['home', 'search', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves'];
+const NAV_NO_CLUB = ['home', 'search', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves', 'guide'];
 
 function renderNav() {
   if (!world || !world.mgr || view === 'live' || view === 'report' || view === 'press' || view === 'newcareer') { $nav.hidden = true; return; }
@@ -134,6 +135,7 @@ VIEWS.skills = () => skillsView();
 VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + bTeamPlayerBlock(world, world.players[id], esc) + playerTransferBlock(world.players[id]) : '');
 VIEWS.dressing = () => dressingView();
 VIEWS.search = (arg) => searchView(arg);
+VIEWS.guide = () => guideView() + (world && world.mgr ? '' : '<div class="actions"><button type="button" data-act="title">Back</button></div>');
 VIEWS.scouting = () => scoutingView();
 VIEWS.ptalk = (id) => ptalkView(id);
 VIEWS.transfers = () => transfersView();
@@ -165,6 +167,7 @@ VIEWS.title = () => `
     <button type="button" data-act="continue" id="btn-continue" hidden>Continue</button>
     <button type="button" data-act="new">New game</button>
     <button type="button" data-act="load-menu">Load a game</button>
+    <button type="button" data-nav="guide">How to play</button>
   </div>`;
 
 VIEWS.pick = (arg) => {
@@ -667,6 +670,7 @@ async function openSaves() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (handleGuideClick(b)) return;
   if (mdClick(b)) return;
   if (trClick(b)) return;
   if (clClick(b)) return;

@@ -1,0 +1,77 @@
+// How to play: a guide to the game, readable from the title screen or the main menu.
+// Plain headings and short paragraphs, so it can be read with heading navigation.
+
+const SECTIONS = [
+  ['start', 'Getting started', `
+  <p>Choose New game on the title screen. Type your name, choose the country to start in (England, or any of the other leagues), and pick one of the four clubs at the lowest level that offer you a job. Each offer says what the board expects and what it pays.</p>
+  <p>The game saves itself as you play. Save and load in the main menu has three save slots, and can export your game to a file or import one, so you can keep a copy or move it to another device.</p>`],
+  ['moving', 'Finding your way around', `
+  <p>Every page starts with a level 2 heading, and each part of a page has its own heading, so heading navigation (H in JAWS and NVDA, the headings rotor in VoiceOver) is the quickest way through. Tables have captions and column headers.</p>
+  <p>The main menu is a list of buttons at the top of every page once you have a job. After you choose one, focus moves to the new page's heading. Messages such as "Offer accepted" are read out by a live region, so you hear them without moving.</p>
+  <p>Search, in the main menu, finds any player, club or competition by name. Type at least two letters and press Enter; focus moves to the results heading, which says how many of each were found.</p>
+  <p>Names, in the main menu, lets you rename leagues and competitions if you prefer other names.</p>`],
+  ['time', 'Playing through the season', `
+  <p>Time moves only when you press a button on the Home page:</p>
+  <ul>
+    <li>Play to our next match: everything up to the day of your next match.</li>
+    <li>Play one day, or Play the next day of fixtures, for a closer look.</li>
+    <li>Play to the end of the season, when you just want the results.</li>
+    <li>In the summer, buttons take you on to the transfer window and to the start of the next season.</li>
+  </ul>
+  <p>On a match day the Home page shows Go to match day instead. The game stops to tell you about anything that needs you: a job offer, a player asking for a word, a bid for one of your players.</p>
+  <p>After you play on, the Home page shows Since you last played: what happened, grouped under headings (Needs your attention, Your club, Competitions, International, Around the game), each with a count. The News page has everything, with new items starting with the word New.</p>`],
+  ['matchday', 'Match day', `
+  <p>Go to match day opens the team sheet. Pick my best team fills it for you; you can then change any position. Each select lists the squad with each player's rating in that position. Players who cannot play (injured, suspended, away with their country, or not registered for this competition) are listed under Unavailable with the reason.</p>
+  <p>Below the team are your tactics:</p>
+  <ul>
+    <li>Formation, and a role for each player (for example ball-playing defender, or target man). A role suits some players more than others; the role column says how well.</li>
+    <li>Team style (balanced, possession, counter-attack, direct, high press, or park the bus), how you build up, and what happens when you lose the ball. A new formation or style takes time to learn: the familiarity line tells you how well the squad knows it, and the Training page can work on it during the week. Up to three set-ups can be saved and loaded.</li>
+    <li>Set pieces: who takes them, corner routines and marking, and free kicks.</li>
+    <li>Opposition instructions for up to three of their players, such as tight marking or show onto his weaker foot.</li>
+    <li>A team talk before kick-off. How it lands depends on the occasion and the mood in the squad.</li>
+  </ul>
+  <p>Kick off starts the live match. Choose how fast the commentary runs and whether to hear all of it or key moments only; the full commentary is listed under a heading, latest first. Hear the score reads the score and time. Shout sends a touchline instruction.</p>
+  <p>Changes are made only when the ball is out of play: press Make changes at the next stoppage, and the match pauses at the next goal, throw-in, free kick, corner or substitution. Then you can make substitutions, change the formation, style, roles and opposition instructions, and at half-time give a team talk. Instant result and Skip to the result jump ahead. The full-time report has the stats and player ratings, and a press conference may follow.</p>`],
+  ['squad', 'Your squad and training', `
+  <p>Squad lists your players with their position, age, rating, condition, morale, availability and season stats. Each player's page has his attributes, his history, his contract, his personality and how happy he is.</p>
+  <p>Training sets the team focus for the week (balanced, fitness, attacking, defending, passing and movement, match preparation, recovery, or tactics) and an individual focus for each player, including learning a new position. Tired players play worse and get injured more, so rotate in busy weeks.</p>`],
+  ['dressing', 'The dressing room', `
+  <p>Every player has a personality, shown in plain words: how professional, ambitious, loyal, hot-headed and level-headed under pressure he is, and whether he is a leader. The Dressing room page shows the atmosphere, your captain and vice-captain (you can change them), the leaders, friendship groups, and anyone unhappy.</p>
+  <p>Players expect a share of games that matches their contract status. If they do not get it, or want a move or a new contract, they become unhappy and may ask to talk. In a talk you can make a promise (more games, a new contract, a move if a good offer comes); break it and you lose his trust. Once every four weeks you can hold a squad meeting. The press may ask about unhappy players, and what you say matters.</p>`],
+  ['transfers', 'Transfers and contracts', `
+  <p>The Transfers page shows the window (when it opens and closes), your budgets, bids for your players, your contracts, and a search for players to sign. A player's page has the buttons to bid, ask for a loan, or offer a free agent a contract. Clubs answer bids, and then you agree personal terms: wage, length and his role in the squad.</p>
+  <p>A bid can include a sell-on clause and an add-on (paid after a number of appearances, on promotion, or when he wins caps). A loan can include an option or obligation to buy. Spanish clubs' players have release clauses: bid that much and the club cannot refuse.</p>
+  <p>Scouting: your scouts cover regions of the world. The better you know a region, the more exact the ratings you see for its players. The Scouting page lets you hire scouts and send them where you want to look.</p>
+  <p>Squad registration: players aged 21 and over must be on the league squad list to play league matches, and the list can only be changed while a window is open. It is on the Transfers page. Continental competitions have their own deadline.</p>`],
+  ['club', 'The club and your career', `
+  <p>Club has the finances and accounts, the stadium and facilities, your backroom staff, the youth academy and, at clubs that have one, the B team. You can ask the board for improvements.</p>
+  <p>Career shows what the board expects of you and how happy it is, your reputation, your coaching badges and languages, and any job offers. Do well and bigger clubs, abroad too, will approach you; do badly and you can be sacked. The Career page lists vacancies at home and abroad, with an Apply button where you qualify.</p>
+  <p>Season review sums up each finished season.</p>`],
+  ['world', 'The wider world', `
+  <p>Tables shows any league in any country (choose the country first). Fixtures shows your matches. Cups shows every domestic cup. Continental shows the club competitions of every confederation, and International the national teams, world rankings and tournaments.</p>
+  <p>National team jobs come up as your reputation grows. A national manager picks squads for each international window and also runs the country's youth sides, which play their own qualifiers and tournaments.</p>`],
+  ['northamerica', 'Managing in North America', `
+  <p>The North American league has its own rules, all on the Transfers page when you manage there:</p>
+  <ul>
+    <li>A salary budget for the 20 best-paid players, up to three designated players, allocation money to bring charges down, and a roster of 30.</li>
+    <li>Clubs in the league trade rather than buy from each other: players, allocation money, international slots, and sometimes cash.</li>
+    <li>The SuperDraft of college players in January, waivers for released players, and the Re-Entry Draft for out-of-contract players in July.</li>
+    <li>Your second team plays in MLS Next Pro; send young players there from the Club page.</li>
+  </ul>`],
+];
+
+export function guideView() {
+  return `<h2>How to play</h2>
+  <p>A guide to how the game works. Each part is under its own heading.</p>
+  <h3>Contents</h3>
+  <ul>${SECTIONS.map(([id, title]) => `<li><button type="button" class="link" data-gto="${id}">${title}</button></li>`).join('')}</ul>
+  ${SECTIONS.map(([id, title, body]) => `<h3 id="g-${id}" tabindex="-1">${title}</h3>${body}`).join('\n')}`;
+}
+
+// Contents links move focus to the section.
+export function handleGuideClick(b) {
+  if (!b.dataset.gto) return false;
+  const h = document.getElementById(`g-${b.dataset.gto}`);
+  if (h) h.focus();
+  return true;
+}
