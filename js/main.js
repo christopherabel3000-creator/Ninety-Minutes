@@ -151,8 +151,16 @@ VIEWS.lclub = (arg) => liteClubView(arg);
 
 VIEWS.title = () => `
   <h2>Welcome</h2>
-  <p>A football management career. Start at the bottom of the English pyramid and climb to the top.</p>
-  <p>This version runs the English game in full detail from level 1 down to level 5, the top non-league division, with its three cups. Scotland, Spain, Germany, Italy, France, Portugal, Belgium and the North American league run alongside at results level, with their real formats. More countries arrive in later versions.</p>
+  <p>A football management career built for screen readers. Start at the lowest level of the country you choose and work your way up, at club or international level.</p>
+  <h3>What is in this version</h3>
+  <ul>
+    <li>The world: England in full detail down to level 5, with its three cups, and 120 other leagues across every confederation with their real formats, including MLS Next Pro and the USL. Continental club competitions, all 211 national teams and the full cycle of international tournaments and qualifiers.</li>
+    <li>Match day: live commentary, roles for every position, team styles, set-piece routines, opposition instructions, team talks, and changes at any stoppage.</li>
+    <li>The dressing room: personalities, a captain and leaders, playing time, player talks with promises, squad meetings and press questions.</li>
+    <li>Transfers and rules: scouting networks, squad registration, release clauses, add-ons, loan options, solidarity payments, B teams, and the North American league's salary budget, SuperDraft, trades, waivers and Re-Entry Draft.</li>
+    <li>Your career: board expectations, finances, staff, an academy, job offers at home and abroad, and national team jobs with their youth sides.</li>
+    <li>Finding your way: a news digest of what changed since you last played, and search for any player, club or competition.</li>
+  </ul>
   <div class="actions">
     <button type="button" data-act="continue" id="btn-continue" hidden>Continue</button>
     <button type="button" data-act="new">New game</button>
