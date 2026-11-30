@@ -25,6 +25,7 @@ import { rand, normal, pick, chance, shuffle } from './rng.js';
 import { NATION } from './data/nations.js';
 import { eligible, natElo, eloOvr } from './national.js';
 import { bTeamLite, recallAll } from './bteam.js';
+import { startClubsAbroad, startThreshold } from './manager.js';
 
 const D = 0, H = 1, A = 2, HG = 3;
 let W = null; // the world, for the lite hooks
@@ -360,10 +361,16 @@ function tookJob(world, club) {
 }
 // The jobs offered to a new manager in a country: the less glamorous clubs of its lowest modelled level.
 export function abroadOffers(world, code) {
+  // Only clubs no stronger than a typical National Conference side (see startClubsAbroad), weaker ones more often.
+  const elig = new Set(startClubsAbroad(world, CFG)[code] || []);
+  if (!elig.size) return [];
   promoteCountry(world, code);
-  const n = CFG[code].tiers.length;
-  const low = Object.values(world.clubs).filter(c => c.abroad === code && c.lt === n - 1).sort((a, b) => a.str - b.str);
-  const pool = low.slice(0, Math.max(4, Math.ceil(low.length / 2)));
+  const lim = startThreshold(world);
+  const all = Object.values(world.clubs).filter(c => c.abroad === code && elig.has(c.id)).sort((a, b) => a.str - b.str);
+  // In full detail a club's rating is worked out from its real squad and can come out a little different; leave
+  // out any that come out clearly above the line.
+  const ok = all.filter(c => c.str <= lim + 2.5).length ? all.filter(c => c.str <= lim + 2.5) : all.slice(0, 1);
+  const pool = ok.slice(0, Math.max(4, Math.ceil(ok.length / 2)));
   const out = [];
   while (out.length < 4 && pool.length) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0].id);
   return out;

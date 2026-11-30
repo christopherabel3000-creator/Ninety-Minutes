@@ -76,6 +76,26 @@ export function newManager(world, name) {
 }
 
 // The jobs offered when a new career starts: the less glamorous end of the lowest level.
+// A first job: no club stronger than a typical club at England's fifth level (the National Conference). In
+// England that means the fifth level itself; abroad, any club in a league that is played out whose team rating is
+// no higher than the National Conference's average (so the North American league, for one, is out of reach).
+export function startThreshold(world) {
+  const low = COUNTRY.tiers.length - 1;
+  const s = Object.values(world.clubs).filter(c => c.tier === low && !c.abroad).map(c => c.str || 0);
+  return s.length ? Math.round(s.reduce((a, b) => a + b, 0) / s.length * 10) / 10 : 55;
+}
+// Clubs abroad that a new manager can start at, by country: { code: [lite club ids] }.
+export function startClubsAbroad(world, CFG) {
+  const lim = startThreshold(world), out = {};
+  for (const [code, L] of Object.entries((world.lite && world.lite.c) || {})) {
+    const C = CFG[code];
+    if (!C) continue;
+    const ids = Object.values(L.clubs).filter(c => c.t < C.tiers.length && c.str <= lim && !c.pa).map(c => c.id); // not B teams
+    if (ids.length) out[code] = ids;
+  }
+  return out;
+}
+
 export function startingOffers(world) {
   const low = COUNTRY.tiers.length - 1;
   const clubs = Object.values(world.clubs).filter(c => c.tier === low && !c.abroad).sort((a, b) => a.rep - b.rep);

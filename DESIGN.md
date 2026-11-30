@@ -695,3 +695,11 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 ### US Open Cup
 - Next Pro's independent clubs (not the second teams, which the real cup leaves out) now enter, in the first round with the USL's lower clubs; Canadian clubs stay out.
 
+## 32. Choosing the first club
+
+- A new manager's first job is at a club no stronger than a typical side in England's National Conference (level 5): its team rating must be no higher than the average of the National Conference clubs (about 55).
+- In England, the offers come from the National Conference, as before. Abroad, any club in a league that is played out (not the regional feeder leagues) whose rating is at or below that line, at any level; B teams are left out. Weaker clubs come up more often.
+- The country list on the start screen only offers countries with at least one such club, and says how many. The North American league, Germany, Portugal, the Netherlands, Mexico, Australia and New Zealand and the UAE usually have none, so a career there has to be earned. Each offer shows the club's level and team rating.
+- A club's rating in full detail is worked out from its real squad and can come out slightly differently; clubs that come out clearly above the line (by more than 2.5) are left out of the offers.
+- Later jobs are not limited this way: they depend on reputation, as before.
+

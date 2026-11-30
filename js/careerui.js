@@ -5,7 +5,7 @@ import { COUNTRY, formatDate, shortDate, divisionName } from './world.js';
 import { money } from './money.js';
 import {
   BADGES, BADGE_ORDER, LANGUAGES, LESSON_COST, badgeOk, badgeNeedText, repWord, confWord, levelRep, salaryFor,
-  newManager, takeJob, leaveJob, acceptMgrOffer, startBadge, startLanguage, startingOffers,
+  newManager, takeJob, leaveJob, acceptMgrOffer, startBadge, startLanguage, startingOffers, startThreshold, startClubsAbroad,
 } from './manager.js';
 import { CFG } from './lite.js';
 import { jobClub, languageOf, attach as attachAbroad } from './abroad.js';
@@ -25,18 +25,20 @@ function clubLine(c) {
 export function newCareerView(arg) {
   const world = W();
   const offers = Array.isArray(arg) ? arg : arg.offers, code = Array.isArray(arg) ? 'ENG' : arg.code;
-  const countries = Object.values(CFG).filter(c => world.lite.c[c.code]).sort((a, b) => a.name.localeCompare(b.name));
+  const open = startClubsAbroad(world, CFG);
+  const countries = Object.values(CFG).filter(c => open[c.code]).sort((a, b) => a.name.localeCompare(b.name));
   const name = X.pendingName || '';
+  const lim = startThreshold(world);
   return `<h2>Start your career</h2>
-  <p>You are 36, hold the UEFA A Licence, and nobody has heard of you yet. Four clubs at the lowest level want to talk.</p>
+  <p>You are 36, hold the UEFA A Licence, and nobody has heard of you yet. Your first job will be at a club no stronger than a typical side in England's National Conference, the fifth level (a team rating of about ${Math.round(lim)} or less): in England, a National Conference club; elsewhere, any club in a league that is played out whose rating is that low. Countries where no club is that weak, such as the North American league, are not on the list. ${offers.length ? `${offers.length === 1 ? 'One club wants' : `${['', 'One', 'Two', 'Three', 'Four'][offers.length]} clubs want`} to talk.` : ''}</p>
   <label for="mgr-name">Your name</label>
   <input id="mgr-name" type="text" autocomplete="name" value="${esc(name)}">
   <label for="start-country">Country to start in</label>
-  <select id="start-country"><option value="ENG"${code === 'ENG' ? ' selected' : ''}>England</option>${countries.map(c => `<option value="${c.code}"${c.code === code ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+  <select id="start-country"><option value="ENG"${code === 'ENG' ? ' selected' : ''}>England, ${Object.values(world.clubs).filter(c => !c.abroad && c.tier === COUNTRY.tiers.length - 1).length} clubs</option>${countries.map(c => `<option value="${c.code}"${c.code === code ? ' selected' : ''}>${esc(c.name)}, ${open[c.code].length} ${open[c.code].length === 1 ? 'club' : 'clubs'}</option>`).join('')}</select>
   <h3>Job offers</h3>
   <ul class="plain">${offers.map(id => {
     const c = world.clubs[id];
-    return `<li><button type="button" data-start-job="${id}">${clubLine(c)}. Board wants you to ${esc((c.board.obj || 'do well').toLowerCase())}. Salary ${money(salaryFor(world, c, 18))} a week.</button></li>`;
+    return `<li><button type="button" data-start-job="${id}">${clubLine(c)}, team rating ${Math.round(c.str)}. Board wants you to ${esc((c.board.obj || 'do well').toLowerCase())}. Salary ${money(salaryFor(world, c, 18))} a week.</button></li>`;
   }).join('')}</ul>`;
 }
 

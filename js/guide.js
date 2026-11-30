@@ -3,7 +3,7 @@
 
 const SECTIONS = [
   ['start', 'Getting started', `
-  <p>Choose New game on the title screen. Type your name, choose the country to start in (England, or any of the other leagues), and pick one of the four clubs at the lowest level that offer you a job. Each offer says what the board expects and what it pays.</p>
+  <p>Choose New game on the title screen. Type your name, choose the country to start in, and pick one of the clubs that offer you a job. Your first club can be no stronger than a typical side in England's National Conference, the fifth level: in England that means a National Conference club; elsewhere, any club whose team rating is that low, at whatever level it plays. Countries with no club that weak (the North American league, for one) are not on the list, and each country in the list says how many clubs you could start at. Each offer gives the club's level, team rating, what the board expects and what it pays.</p>
   <p>The game saves itself as you play. Save and load in the main menu has three save slots, and can export your game to a file or import one, so you can keep a copy or move it to another device.</p>`],
   ['moving', 'Finding your way around', `
   <p>Every page starts with a level 2 heading, and each part of a page has its own heading, so heading navigation (H in JAWS and NVDA, the headings rotor in VoiceOver) is the quickest way through. Tables have captions and column headers.</p>
