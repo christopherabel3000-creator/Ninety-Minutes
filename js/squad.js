@@ -6,6 +6,7 @@ import { POSITIONS, OUTFIELD, GK_ATTRS, yearlyTrend, recomputeOvr, newStats, pla
 import { trainingFactor, recoveryFactor, physioFactor, injuryRiskFactor } from './club.js';
 import { proFactor, moraleSwing, notePlayingTime, happinessNewSeason } from './dressing.js';
 import { famWeek } from './familiar.js';
+import { abOf, weeklyGrowth } from './ability.js';
 
 // ---------- Injuries ----------
 // [name, shortest days, longest days, how common]
@@ -95,7 +96,9 @@ export function trainWeek(world, p, club, wk = 1) {
   const indiv = p.train === 'gk' ? GK_ATTRS : p.train ? [p.train] : [];
   // Professional players get more out of training and keep their condition longer.
   const pf = proFactor(p);
-  const growthF = (focus.growth ?? 1) * inten.growth * pf;
+  // Young players grow faster under a manager and head of youth who develop youngsters well.
+  const youthF = p.age <= 21 ? 0.94 + 0.12 * (0.5 * abOf(world, club, 'youth') + 0.5 * (club.staff && club.staff.youth ? club.staff.youth.rating : 20)) / 100 : 1;
+  const growthF = (focus.growth ?? 1) * inten.growth * pf * youthF;
   // Away with his national team, a player trains at its training centre when that is better than his club's.
   const fed = p.intl && world.intl && world.intl.fed && world.intl.fed[p.intl];
   let tc = club;
@@ -261,6 +264,7 @@ function tacticsTarget(world, club) {
 export function weekTick(world) {
   const mine = world.followed && world.clubs[world.followed];
   if (mine && !mine.nt) famWeek(world, mine, clubTraining(mine).focus === 'tactics' ? tacticsTarget(world, mine) : null);
+  if (mine && !mine.nt && world.mgr && world.mgr.club === mine.id) weeklyGrowth(world, mine, clubTraining(mine).focus, world.user && world.user.tactics && world.user.tactics.style);
   for (const club of Object.values(world.clubs)) {
     if (slowWeek(world, club)) { if (!onSlowTurn(world, club)) continue; for (const id of club.squad) trainWeek(world, world.players[id], club, 2); continue; }
     for (const id of club.squad) trainWeek(world, world.players[id], club);

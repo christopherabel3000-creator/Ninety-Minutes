@@ -719,7 +719,7 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 - Saves convert when loaded (save version 13): clubs move by the change in their level's target, and players at clubs in full detail move with their club.
 
 
-## 35. Manager abilities (designed, not yet built)
+## 35. Manager abilities (built)
 
 The manager gets better at the job over a career, not just better known. Reputation decides who will hire you; abilities decide how good you are once there.
 
@@ -768,3 +768,13 @@ The manager also picks one style to start strong in, whatever the background.
 
 ### Size of the effect
 All else equal, a manager averaging 90 gives roughly a 5 to 8% edge over one averaging 20. Player quality still matters most. No save conversion is needed.
+
+### As built
+- Code: js/ability.js holds the abilities, backgrounds, growth, XP, courses and effects; the career page shows them in six tables (one per group) with a Raise button each, and the course picker. The new career screen asks for a background and the style you know best; the background's starting points come as XP to spend once you have a club (40, or 80 for a Sunday league coach).
+- Starting values: 24 in each core ability and 15 in each style, +18 in the background's strengths (+12 for a coach educator) and -8 in its weaknesses; Sunday league coaches start at 22 everywhere (18 in styles). The chosen style gets +25. Standing starts at 12, so a new manager's reputation is about 19 to 21.
+- Growth from use: a training focus week (+0.1 to its ability; Tactics also trains the current style), every match managed (reading the game, discipline, tactical teaching, the style played), player talks (man management), team talks (motivation), press answers (media handling), completed transfers in or out (negotiation), scouting reports (judging ability), youth intakes (judging potential), and a little each week in goalkeeping, youth development (with an academy) and set pieces (with routines set). Gains shrink as an ability rises. A staff member rated above you in his area adds growth in proportion to the gap.
+- XP: 3 for a win, 2 for a draw, 1 for a defeat; 15 for meeting the board's target, 15 for promotion, 20 for a title; national teams: 10 for qualifying, more for doing well at finals, 25 for winning one. A point costs 1 XP plus 1 for every 15 the ability already has.
+- Courses: six weeks, +4 points, costing about 400 plus half the square of the ability (about 700 at 25, 2,200 at 60).
+- Effects: style ability changes team strength by up to 2.5% either way (50 is neutral); reading the game up to 2% in the second half; set pieces scale corner and free-kick success from 0.88 to 1.12; discipline scales card chances from 1.15 to 0.85 and moves dressing-room harmony a few points; motivation scales team talks (good words up to 1.4 times as strong, bad ones down to 0.6); man management adds or takes up to 0.15 on every chance in a player talk; media handling scales press answers the same way as motivation and softens the board's weekly worry when results are behind target; negotiation moves asking prices, wage demands and what buyers will pay by up to 8%; judging ability narrows estimates of unscouted players; judging potential and the head of youth (half each) set how close academy potential guesses are; youth development (with the head of youth) speeds the growth of players aged 21 or under by up to 6%; tactical teaching and the style abilities set how fast formations and styles are learned (0.6 to 1.4 times). With a national team, negotiation wins over up to 45% of the dual nationals who would otherwise pick the other country.
+- Computer managers get abilities made from their reputation (about 0.85 times it plus 8, with spread) and a favourite style; a club's own style is the one the game already works out from its squad.
+

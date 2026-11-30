@@ -1,8 +1,10 @@
 // The dressing room: personalities, the captain and leaders, friendships, unhappy players,
 // promises and transfer requests.
 import { rand, chance } from './rng.js';
+const rngChance = chance;
 import { playerName, POSITIONS } from './players.js';
 import { marketWage, yearsLeft } from './money.js';
+import { abOf, grow } from './ability.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -327,6 +329,10 @@ export function talkAnswer(world, club, p, key) {
   const u = p.unh, t = personality(p), n = p.l;
   if (!u) return `${n} has nothing more to say.`;
   u.t = world.date; u.ask = false;
+  // Man management: a good man-manager talks players round more often (up to 0.15 either way on every chance).
+  const mmB = club ? (abOf(world, club, 'man') - 50) / 333 : 0;
+  grow(world, 'man', 0.25);
+  const chance = pr => rngChance(Math.max(0.02, Math.min(0.98, pr + mmB)));
   const believes = () => chance(0.1 + 0.9 * trust(p) / 100);
   const lower = () => { u.lvl = Math.max(1, u.lvl - 1); };
   const worse = (m) => { u.lvl = Math.min(3, u.lvl + 1); p.mor = Math.max(5, p.mor - m); if (u.lvl === 3 && chance(0.3 * (1.5 - t.loy / 20))) transferRequest(world, p); };
@@ -390,6 +396,7 @@ export function harmony(world, club) {
     if (p.unh.lvl >= 2) h -= 2.5 + (leadership(p) >= 16 ? 2 : 0) + (p.id === capt ? 3 : 0);
     if (p.req) h -= 2;
   }
+  if (club.mgr) h += (abOf(world, club, 'disc') - 50) / 12; // a disciplined manager keeps the room steady
   return clamp(Math.round(h), 0, 100);
 }
 export function harmonyWord(h) { return h >= 75 ? 'excellent' : h >= 62 ? 'good' : h >= 48 ? 'settled' : h >= 34 ? 'unsettled' : 'in turmoil'; }
@@ -438,7 +445,7 @@ function squadMind(world, pids) {
 // when: 0 before kick-off, 1 at a break. diff: our goals minus theirs. fav: before kick-off, 1 if we are clear
 // favourites, -1 if clear underdogs. big: a knockout tie. h: harmony out of 100.
 // Each talk suits some moments and backfires in others; none is right every time.
-export function teamTalk(world, pids, kind, { when = 0, diff = 0, fav = 0, big = false, h = 55 } = {}) {
+export function teamTalk(world, pids, kind, { when = 0, diff = 0, fav = 0, big = false, h = 55, mot = 50 } = {}) {
   if (!kind || kind === 'none') return { f: 1, text: '' };
   const mind = squadMind(world, pids);
   const pro = (mind.pro - 10) / 10; // -1 to 1
@@ -458,6 +465,9 @@ export function teamTalk(world, pids, kind, { when = 0, diff = 0, fav = 0, big =
   if (h < 40 && kind !== 'encourage') e -= 0.004; // an unhappy squad does not want to hear it
   // How the room takes it is never certain, and hot-headed players react more either way.
   e = e * (0.8 + 0.4 * mind.vol / 20) + (rand() - 0.5) * 0.008;
+  // Motivation: a good motivator's words land harder, and his misjudgements cost less.
+  e = e > 0 ? e * (0.6 + 0.8 * mot / 100) : e * (1.4 - 0.8 * mot / 100);
+  grow(world, 'mot', 0.05);
   e = clamp(e, -0.016, 0.016);
   const text = e >= 0.006 ? 'The players respond well.' : e >= 0.0015 ? 'The players take it on board.' : e > -0.003 ? 'The message has little effect.' : 'The message falls flat.';
   return { f: 1 + e, text };

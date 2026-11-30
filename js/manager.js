@@ -6,6 +6,8 @@ import { NAMES } from './data/names.js';
 import { ntResign } from './national.js';
 import { hooks } from './hooks.js';
 import { money } from './money.js';
+import { aiStyle } from './tactics.js';
+import { ensureAbilities, newAbilities, syncRep, bumpStand, licenceBoost, abilityWeek, afterOurMatch, studying, styleAbOf, styleFit, abOf, BACKGROUNDS, addXp } from './ability.js';
 
 // ---------- Coaching badges (FA / UEFA pathway) ----------
 export const BADGES = {
@@ -67,12 +69,22 @@ export function setupManagers(world) {
   for (let i = 0; i < 25; i++) world.aiMgrs.push(makeAIManager(world, 20 + rand() * 45));
 }
 
-export function newManager(world, name) {
+export function newManager(world, name, bg = 'sunday', style = 'balanced') {
+  const B = BACKGROUNDS[bg] ? bg : 'sunday';
   world.mgr = {
-    name: name || 'The manager', age: 36, rep: 18, savings: 25000, club: null, salary: 0, conEnd: 0,
-    badges: ['C', 'B', 'A'], study: null, langs: ['English'], learning: null, agent: false,
+    name: name || 'The manager', age: 36, rep: 18, stand: 12, savings: 25000, club: null, salary: 0, conEnd: 0,
+    badges: ['C', 'B', 'A'], study: null, langs: ['English'], learning: null, course: null, agent: false,
     hist: [], since: null, games: 0, experienceDays: 0, applied: [], warned: 0,
+    bg: B, style, ab: newAbilities(B, style), xp: BACKGROUNDS[B].pool,
   };
+  syncRep(world.mgr);
+}
+
+// A club's own style, if it has one (computer-run clubs with a squad); null for Balanced or unknown.
+export function clubStyle(world, club) {
+  if (!club || !club.squad || !club.squad.length || club.lite) return null;
+  const s = aiStyle(world, club).style;
+  return s && s !== 'balanced' ? s : null;
 }
 
 // The jobs offered when a new career starts: the less glamorous end of the lowest level.
@@ -189,6 +201,7 @@ export function boardAfterMatch(world, clubId, won, drew, lost) {
     const h = world.mgr.hist[world.mgr.hist.length - 1];
     if (h) { if (won) h.w++; else if (lost) h.l++; else h.d++; }
     world.mgr.games++;
+    afterOurMatch(world, won, lost, world.user && world.user.tactics && world.user.tactics.style);
   }
 }
 
@@ -198,7 +211,8 @@ function boardWeek(world, positions) {
     if (!c.board || !c.board.obj || !positions[c.id]) continue;
     const { pos, n, played } = positions[c.id];
     if (played < 6) continue;
-    const gap = (c.board.objPos - pos) / n; // positive: doing better than asked
+    let gap = (c.board.objPos - pos) / n; // positive: doing better than asked
+    if (gap < 0 && world.mgr && c.id === world.mgr.club) gap *= 1.2 - 0.4 * abOf(world, c, 'media') / 100; // media handling
     c.board.conf = Math.max(0, Math.min(100, c.board.conf + gap * 4 + (c.board.conf < 50 ? 0.4 : -0.3)));
   }
 }
@@ -221,6 +235,7 @@ export function managerWeek(world, positions) {
     }
   }
   if (m) {
+    ensureAbilities(m);
     if (m.nt) { m.savings += (m.nt.salary || 0) * (m.agent ? 0.9 : 1); m.experienceDays += 7; }
     if (m.club) {
       const c = world.clubs[m.club];
@@ -235,7 +250,8 @@ export function managerWeek(world, positions) {
     // Courses and lessons.
     if (m.study && world.date >= m.study.end) {
       m.badges.push(m.study.badge);
-      world.news.unshift({ d: world.date, text: `${m.name} has passed the ${BADGES[m.study.badge].name}.` });
+      licenceBoost(m);
+      world.news.unshift({ d: world.date, text: `${m.name} has passed the ${BADGES[m.study.badge].name}. The coaching abilities rise, and their limit goes up.` });
       m.study = null;
     }
     if (m.learning) {
@@ -243,14 +259,19 @@ export function managerWeek(world, positions) {
       m.learning.prog += 2.5 + rand() * 1.5;
       if (m.learning.prog >= 100) { m.langs.push(m.learning.lang); world.news.unshift({ d: world.date, text: `${m.name} can now speak ${m.learning.lang}.` }); m.learning = null; }
     }
-    if (!m.club && !m.nt && m.rep > 12) m.rep = Math.max(12, m.rep - 0.05); // out of work, slowly out of mind
+    if (!m.club && !m.nt && m.stand > 12) bumpStand(m, -0.05, 12); // out of work, slowly out of mind
+    abilityWeek(world);
   }
   fillVacancies(world);
   world.mgrOffers = (world.mgrOffers || []).filter(o => o.expires >= world.date && (o.renewal || (o.lite ? (world.abroadVac || []).some(v => v.club === o.club) : world.vacancies.some(v => v.club === o.club))));
 }
 
-function candidateScore(world, mgr, club) {
-  return mgr.rep + normal() * 6 - Math.max(0, levelRep(club.tier) - 12 - mgr.rep) * 1.5;
+// A club with a style of its own prefers a manager who is good at it.
+export function styleBonus(world, mgr, club, style = clubStyle(world, club)) {
+  return style ? styleFit(styleAbOf(world, mgr, style)) : 0;
+}
+function candidateScore(world, mgr, club, style) {
+  return mgr.rep + styleBonus(world, mgr, club, style) + normal() * 6 - Math.max(0, levelRep(club.tier) - 12 - mgr.rep) * 1.5;
 }
 
 function fillVacancies(world) {
@@ -259,7 +280,7 @@ function fillVacancies(world) {
     const club = world.clubs[v.club];
     // Clubs sound out the human manager if his reputation fits, more often with an agent.
     if (m && m.club !== club.id && !world.mgrOffers.some(o => o.club === club.id) && badgeOk(m, club.tier)) {
-      const fit = m.rep - (levelRep(club.tier) - 10);
+      const fit = m.rep + styleBonus(world, m, club) - (levelRep(club.tier) - 10);
       const form = m.club ? (world.clubs[m.club].board.conf - 50) / 50 : 0;
       if (fit > -4 && chance(Math.min(0.5, 0.08 + fit * 0.02 + form * 0.1) * (m.agent ? 1.6 : 1))) {
         const salary = Math.round(salaryFor(world, club, m.rep) * (m.agent ? 1.15 : 1) / 50) * 50;
@@ -272,10 +293,11 @@ function fillVacancies(world) {
     const pool = world.aiMgrs.slice();
     for (const c of Object.values(world.clubs)) if (c.mgr && c.mgr.ai && c.tier > club.tier && chance(0.15)) pool.push({ ...c.mgr, from: c.id });
     let best = null, bs = -1e9;
-    for (const cand of pool) { const s = candidateScore(world, cand, club); if (s > bs) { bs = s; best = cand; } }
+    const cst = clubStyle(world, club);
+    for (const cand of pool) { const s = candidateScore(world, cand, club, cst); if (s > bs) { bs = s; best = cand; } }
     const applied = m && m.applied.includes(club.id) && badgeOk(m, club.tier);
     if (applied) {
-      const us = candidateScore(world, m, club) + (m.club ? 2 : 0);
+      const us = candidateScore(world, m, club, cst) + (m.club ? 2 : 0);
       if (us >= bs) {
         world.mgrOffers.push({ club: club.id, salary: salaryFor(world, club, m.rep), years: 2, expires: world.date + 7, applied: true });
         world.news.unshift({ d: world.date, text: `${club.name} have offered you the manager's job after your interview. See the Career page.` });
@@ -317,9 +339,14 @@ export function managerSeasonEnd(world, review) {
       const mg = c.mgr;
       if (mg) {
         const rd = (c.board.objPos - pos) / n * 10 + (promoted ? 6 : 0) + (champ ? 8 : 0) - (relegated ? 6 : 0);
-        mg.rep = Math.max(5, Math.min(99, mg.rep + rd + (levelRep(c.tier) - mg.rep) * 0.05));
         if (!mg.ai && m) {
-          m.rep = mg.rep;
+          // Our standing moves with results; reputation is half standing, half abilities.
+          ensureAbilities(m);
+          bumpStand(m, rd + (levelRep(c.tier) - m.stand) * 0.05, 5, 99);
+          mg.rep = m.rep;
+          addXp(world, (met ? 15 : 0) + (promoted ? 15 : 0) + (champ ? 20 : 0));
+        } else mg.rep = Math.max(5, Math.min(99, mg.rep + rd + (levelRep(c.tier) - mg.rep) * 0.05));
+        if (!mg.ai && m) {
           const hh = m.hist[m.hist.length - 1];
           if (hh) { if (champ) hh.honours.push(`${d.name} champions ${seasonLabel(review.season)}`); else if (promoted) hh.honours.push(`Promoted from ${d.name} ${seasonLabel(review.season)}`); }
         }
@@ -366,6 +393,8 @@ export function acceptMgrOffer(world, o) {
 
 export function startBadge(world, b) {
   const m = world.mgr, info = BADGES[b];
+  const busy = studying(m);
+  if (busy) return `You can only study one thing at a time, and you are on ${busy}.`;
   if (m.study || m.badges.includes(b) || (info.needs && !m.badges.includes(info.needs))) return 'You cannot start that course now.';
   if (b === 'P' && m.experienceDays < 365) return 'The Pro Licence needs at least a year as a head coach since gaining the A Licence.';
   if (m.savings < info.cost) return `You need ${money(info.cost)} to enrol.`;
@@ -376,7 +405,8 @@ export function startBadge(world, b) {
 
 export function startLanguage(world, lang) {
   const m = world.mgr;
-  if (m.learning) return 'You are already taking lessons.';
+  const busy = studying(m);
+  if (busy) return `You can only study one thing at a time, and you are on ${busy}.`;
   m.learning = { lang, prog: 0 };
   return `Lessons in ${lang} start this week at ${money(LESSON_COST)} a week.`;
 }

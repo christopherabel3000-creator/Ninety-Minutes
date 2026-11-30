@@ -2,6 +2,7 @@
 import { pick, chance } from './rng.js';
 import { playerName } from './players.js';
 import { WHY, LEVEL } from './dressing.js';
+import { abOf, grow } from './ability.js';
 
 // res: { ourGoals, theirGoals, opponent, topRated (player id), poor (player id or null), scorer (player id or null) }
 export function makePress(world, res) {
@@ -58,11 +59,16 @@ export function makePress(world, res) {
 }
 
 export function answer(world, press, i) {
-  const q = press.qs[press.step], a = q.a[i];
+  const q = press.qs[press.step]; let a = q.a[i];
   const club = world.clubs[world.followed];
   // A national team manager: the squad that was with him, and the federation in place of a board.
   const nt = !club && world.mgr && world.mgr.nt;
   const squad = club ? club.squad : nt && world.intl.squads[nt.code] ? world.intl.squads[nt.code].pids : [];
+  // Media handling: good answers do more good, and bad ones less harm.
+  const media = abOf(world, club || (nt ? { nt: nt.code } : null), 'media');
+  const sc = v => v > 0 ? v * (0.6 + 0.8 * media / 100) : v * (1.4 - 0.8 * media / 100);
+  grow(world, 'media', 0.03);
+  a = { ...a, squad: a.squad && sc(a.squad), pm: a.pm && sc(a.pm), board: a.board && sc(a.board) };
   if (a.squad) for (const id of squad) { const p = world.players[id]; if (p) p.mor = Math.max(5, Math.min(100, p.mor + a.squad)); }
   if (a.player) {
     const p = world.players[a.player];

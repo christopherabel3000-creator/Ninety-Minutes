@@ -11,6 +11,7 @@ import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 import { injuryRiskFactor } from './club.js';
 import { ROLES, slotRole, roleFactor } from './roles.js';
 import { famFactor, noteMatchFam } from './familiar.js';
+import { styleFactor, readFactor, setPieceFactor, disciplineFactor } from './ability.js';
 import { cardFactor, bigGameFactor, harmonyFactor, captainOf, captainFactor } from './dressing.js';
 
 // How much each position contributes to defending, midfield control, chance creation and finishing.
@@ -49,6 +50,8 @@ export function makeTeam(world, clubId, side, lineup, tactics, rules) {
     harm: club.id === world.followed && !club.nt ? harmonyFactor(world, club) : 1,
     capt: club.nt ? null : captainOf(world, club),
     sp: club.sp || aiSetPieces(club), opp: {},
+    // The manager: set-piece coaching, discipline, and reading the game (from half-time).
+    spF: setPieceFactor(world, club), discF: disciplineFactor(world, club), readF: readFactor(world, club),
     st: { shots: 0, on: 0, xg: 0, corners: 0, fouls: 0, yel: 0, red: 0, poss: 0, offside: 0, saves: 0 },
     units: null,
   };
@@ -183,7 +186,9 @@ function computeUnits(m, t) {
   const capt = t.capt && t.on.some(s => s.pid === t.capt) ? captainFactor(m.world, t.capt) : 1;
   // How well the team knows this formation and style.
   const fam = famFactor(m.world, m.world.clubs[t.club], t.formation, tc.style);
-  const k = home * sm * t.prep * t.harm * capt * fam * (t.talkF || 1);
+  // The manager's mastery of the style, and his adjustments once the first half has shown him the game.
+  const mgrF = styleFactor(m.world, m.world.clubs[t.club], tc.style || 'balanced') * (clockMinute(m) >= 45 ? (t.readF || 1) : 1);
+  const k = home * sm * t.prep * t.harm * capt * fam * mgrF * (t.talkF || 1);
   t.units = { def: eng(u[0]) * k, mid: eng(u[1]) * k, att: eng(u[2]) * k, fin: eng(u[3]) * k, gk: eng(gk) * home };
 }
 
@@ -384,7 +389,7 @@ function foul(m, D, A) {
   D.st.fouls++;
   rate(D, fouler.pid, -0.05);
   const sh = D.shout && D.shout.until > clockMinute(m) ? D.shout.kind : null;
-  const cardF = sh === 'calm' ? 0.6 : sh === 'demand' ? 1.25 : 1;
+  const cardF = (sh === 'calm' ? 0.6 : sh === 'demand' ? 1.25 : 1) * (D.discF || 1);
   const tc = effTactics(m, D);
   const temper = cardFactor(P(m, fouler.pid)) * (D.opp[victim.pid] === 'hard' ? 1.35 : 1) * ((ROLES[fouler.rk] || {}).cards || 1);
   const red = chance(0.002 * cardF * temper);
@@ -566,7 +571,7 @@ function setPiece(m, A, D, kind) {
   if (kind === 'freekick' && chance(FR.shoot)) {
     const taker = spTaker(m, A, 'fk', a => a.fin + a.cro);
     if (m.detail) ev(m, 'fk', A.side, C.freekickLineUp(m, A, taker.pid), false);
-    return shot(m, A, D, taker, null, 'freekick', null, FR.xg);
+    return shot(m, A, D, taker, null, 'freekick', null, FR.xg * (A.spF || 1));
   }
   const taker = spTaker(m, A, 'cr', a => a.cro);
   const rt = kind === 'corner' ? (A.sp.rt || 'mixed') : chance(FR.short) ? 'short' : 'mixed';
@@ -576,7 +581,7 @@ function setPiece(m, A, D, kind) {
   if (rt === 'short' || rt === 'edge') {
     if (m.detail) ev(m, kind === 'corner' ? 'corner' : 'fk', A.side, kind !== 'corner' ? C.freekickShort(m, A, taker.pid) : rt === 'short' ? C.cornerShort(m, A, taker.pid) : C.cornerEdge(m, A, taker.pid), false);
     const tq = P(m, taker.pid).a[rt === 'short' ? 'pas' : 'cro'];
-    if (!chance((rt === 'short' ? 0.3 : 0.37) * (0.75 + 0.5 * tq / 100) / vs) || !others.length) {
+    if (!chance((rt === 'short' ? 0.3 : 0.37) * (0.75 + 0.5 * tq / 100) * (A.spF || 1) / vs) || !others.length) {
       if (m.detail && chance(0.6)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
       return;
     }
@@ -591,7 +596,7 @@ function setPiece(m, A, D, kind) {
   // Aerial battle: our best six in the air for this routine against their six for their marking.
   const best6 = (t, f) => { const v = onPitch(t).filter(x => x.role !== 'GK').map(x => f(P(m, x.pid).a)).sort((a, b) => b - a).slice(0, 6); return v.reduce((a, b) => a + b, 0) / Math.max(1, v.length) * 0.6 + 8; };
   const air = best6(A, R.air) * (0.9 + 0.2 * P(m, taker.pid).a.cro / 100), dair = best6(D, mk.air);
-  if (!chance(R.win * (air / Math.max(10, dair)) / vs)) {
+  if (!chance(R.win * (air / Math.max(10, dair)) * (A.spF || 1) / vs)) {
     if (m.detail && chance(0.6)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
     return;
   }

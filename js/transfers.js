@@ -15,6 +15,7 @@ import { draftWeek } from './draft.js';
 import { bTeamWeek } from './bteam.js';
 import { mlsWeek, onSaleAbroad, noFeeInLeague, isMLS, rosterOf, ROSTER, waive, waiversWeek } from './mls.js';
 import { draftOrder } from './draft.js';
+import { abOf, grow } from './ability.js';
 import { eligibleForReentry, enterReentry, reentryWeek } from './reentry.js';
 import { countryOf } from './foreign.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
@@ -100,8 +101,11 @@ export function askingPrice(world, p) {
   return roundFee(v);
 }
 
+// Our manager's negotiating: up to 8% either side of the usual price or wage.
+function negF(world) { const c = world.clubs[world.followed]; return c ? 1.08 - 0.16 * abOf(world, c, 'neg') / 100 : 1; }
+
 export function clubResponse(world, p, fee) {
-  const ask = askingPrice(world, p);
+  const ask = roundFee(askingPrice(world, p) * negF(world));
   if (fee >= ask) return { result: 'accept', ask };
   if (fee >= ask * 0.75) return { result: 'counter', ask };
   return { result: 'reject', ask };
@@ -147,6 +151,7 @@ export function playerResponse(world, p, buyer, offer) {
   if (got > want) need *= 1 + 0.2 * (got - want); // a lesser role needs more money
   if (got < want) need *= 1 - 0.06 * (want - got);
   if (p.age >= 30 && offer.years < 2) need *= 1.15;
+  if (buyer.id === world.followed) need *= negF(world);
   need = Math.max(need, minWageFor(buyer, p));
   if (offer.wage >= need) return { result: 'accept', demand: d };
   if (offer.wage >= need * 0.8) return { result: 'counter', wage: Math.round(need / 50) * 50, demand: d };
@@ -172,6 +177,7 @@ function league(world, club) { if (club.abroad) return `${CFG[club.abroad].tiers
 export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   noteArrival(world, buyer, p);
   const seller = p.club ? world.clubs[p.club] : null;
+  if (world.mgr && world.mgr.club && (buyer.id === world.mgr.club || (seller && seller.id === world.mgr.club))) grow(world, 'neg', 0.4);
   if (seller) {
     // Solidarity payments come out of the fee before the player leaves (they depend on where he trained).
     solidarity(world, p, seller, buyer, fee);
@@ -722,7 +728,7 @@ export function acceptOffer(world, o) {
 // A counter-offer to an AI club: they pay up to what they think he is worth to them.
 export function counterOffer(world, o, fee) {
   const p = world.players[o.pid];
-  const limit = askingPrice(world, p) * (0.95 + rand() * 0.25);
+  const limit = askingPrice(world, p) * (0.95 + rand() * 0.25) * (2 - negF(world));
   const buyer = world.clubs[o.from];
   if (fee <= limit && fee <= buyer.fin.tBudget * 1.1) { o.fee = fee; return acceptOffer(world, o); }
   o.status = 'rejected';
@@ -751,6 +757,7 @@ export function summerDay(world) {
   contractDay(world);
   academySummer(world);
   academyIntake(world);
+  if (world.mgr && world.mgr.club) grow(world, 'jpot', 0.6);
   pruneFreeAgents(world);
   topUpFreeAgents(world);
   for (const c of Object.values(world.clubs)) { if (!c.fin) initFinances(world, c); c.loansThisSeason = 0; c.fin.spent = 0; c.fin.got = 0; setBudgets(world, c); }
@@ -788,7 +795,9 @@ export function estimate(world, p) {
   // How well our scouts know the player's part of the world.
   const q = mine ? knowledge(world, playerRegion(world, p)) : 30;
   const sw = mine ? Math.max(2, Math.round(7 * (1.25 - q / 100))) : 6;
-  const w = near ? Math.max(2, Math.round(sw / 2)) : sw;
+  // Our manager's own eye narrows (or widens) the range.
+  const ja = mine ? abOf(world, mine, 'jab') : 40;
+  const w = Math.max(1, Math.round((near ? Math.max(2, Math.round(sw / 2)) : sw) * (1.3 - 0.6 * ja / 100)));
   const off = ((p.id * 7919) % (w + 1)) - Math.floor(w / 2);
   const mid = p.ovr + off;
   return { lo: mid - w, hi: mid + w, exact: false };
@@ -811,6 +820,7 @@ export function scoutingWeek(world) {
     if (s.done <= world.date) {
       world.known[s.pid] = true;
       const p = world.players[s.pid];
+      grow(world, 'jab', 0.15); grow(world, 'jpot', 0.05);
       world.scouting = world.scouting.filter(x => x !== s);
       if (p) world.news.unshift({ d: world.date, text: `Scouting report ready: ${playerName(p)} is rated ${p.ovr} and could reach about ${Math.round(p.pot / 5) * 5}.` });
     }

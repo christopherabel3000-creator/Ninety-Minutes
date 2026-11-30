@@ -1,3 +1,4 @@
+import { learnFactor, STYLE_AB } from './ability.js';
 // How well our team knows each formation and team style (0 to 100). A shape the players know plays to their level;
 // one they are still learning costs them a little. It grows with matches and with the Tactics training focus, and
 // fades slowly when unused. Computer-run clubs know their own shape well (85).
@@ -28,8 +29,8 @@ export function famWord(v) { return v >= 85 ? 'very well' : v >= 65 ? 'well' : v
 export function noteMatchFam(world, club, formation, style) {
   if (!club || club.nt || club.id !== world.followed) return;
   const tf = tfOf(world, club);
-  tf.f[formation] = Math.min(100, (tf.f[formation] ?? 30) + 4);
-  tf.s[style] = Math.min(100, (tf.s[style] ?? 40) + 4);
+  tf.f[formation] = Math.min(100, (tf.f[formation] ?? 30) + 4 * learnFactor(world, club, 'teach'));
+  tf.s[style] = Math.min(100, (tf.s[style] ?? 40) + 4 * learnFactor(world, club, STYLE_AB[style] || 's_balanced'));
 }
 
 // Once a week: everything fades a little; the Tactics focus works on the chosen shape and style, and a little on the
@@ -39,7 +40,9 @@ export function famWeek(world, club, tactics) {
   const tf = tfOf(world, club);
   for (const o of [tf.f, tf.s]) for (const k of Object.keys(o)) o[k] = Math.max(FLOOR, o[k] - 0.5);
   if (!tactics) return;
-  const add = (f, s, n) => { if (f) tf.f[f] = Math.min(100, (tf.f[f] ?? 30) + n); if (s) tf.s[s] = Math.min(100, (tf.s[s] ?? 40) + n); };
+  // How fast they learn: tactical teaching for formations, the manager's ability in each style for styles.
+  const ft = learnFactor(world, club, 'teach');
+  const add = (f, s, n) => { if (f) tf.f[f] = Math.min(100, (tf.f[f] ?? 30) + n * ft); if (s) tf.s[s] = Math.min(100, (tf.s[s] ?? 40) + n * learnFactor(world, club, STYLE_AB[s] || 's_balanced')); };
   add(tactics.main.formation, tactics.main.style, 7);
   for (const o of tactics.others) add(o.formation, o.style, 2);
 }

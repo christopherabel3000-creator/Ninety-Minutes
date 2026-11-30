@@ -1,4 +1,5 @@
 import { seedRng, rngState } from './rng.js';
+import { setWorld } from './ability.js';
 import { createWorld, migrate, COUNTRY, formatDate, shortDate, seasonLabel, divKey, divisionName, SAVE_VERSION } from './world.js';
 import { advanceDay, table, divisionOf, clubFixtures, tieText, NOTE_CODES, nextEventDay, prepareDay, D, H, A, HG, AG } from './season.js';
 import { initMatchday, matchdayView, liveView, reportView, skillsView, userMatchOn, handleClick as mdClick, handleChange as mdChange, liveActive, onLiveRendered } from './matchday.js';
@@ -656,7 +657,7 @@ async function loadSlot(slot) {
   const save = await loadGame(slot);
   if (!save) { announce('That save is empty.'); return; }
   if (!migrate(save.data)) { announce('That save is from an incompatible version.'); return; }
-  world = save.data;
+  world = save.data; setWorld(world);
   applyLabels(world);
   go('home');
   announce(`Loaded. ${meta().club}, ${meta().date}.`);
@@ -700,7 +701,7 @@ document.addEventListener('click', async (e) => {
       if (world && world.followed && !confirmNew()) return;
       announce('Creating the world. This takes a moment.');
       await new Promise(r => setTimeout(r, 30));
-      world = createWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0);
+      world = createWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0); setWorld(world);
       applyLabels(world);
       go('newcareer', withRng(() => startingOffers(world)));
       return;
@@ -771,6 +772,8 @@ document.addEventListener('change', async (e) => {
     // A country's jobs: it is brought up to full detail (and the one previewed before goes back to results level).
     const code = e.target.value, prev = viewArg && !Array.isArray(viewArg) ? viewArg.code : 'ENG';
     careerCtx.pendingName = (document.getElementById('mgr-name') || {}).value || '';
+    careerCtx.pendingBg = (document.getElementById('mgr-bg') || {}).value || 'sunday';
+    careerCtx.pendingStyle = (document.getElementById('mgr-style') || {}).value || 'balanced';
     if (prev !== 'ENG' && prev !== code) demoteCountry(world, prev);
     if (code !== 'ENG') announce(`Preparing ${CFG[code].name}. This takes a moment.`);
     await new Promise(r => setTimeout(r, 30));
@@ -809,7 +812,7 @@ document.addEventListener('change', async (e) => {
     try {
       const data = await readSaveFile(e.target.files[0]);
       if (!data.clubs || !migrate(data)) throw new Error('bad');
-      world = data;
+      world = data; setWorld(world);
       applyLabels(world);
       autosave();
       go('home');

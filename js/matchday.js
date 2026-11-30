@@ -1,4 +1,5 @@
 // Match day: team selection, the live match, and the full-time report.
+import { abOf } from './ability.js';
 import { notListed } from './registration.js';
 import { matchLimits, limitCounts, lineupProblem } from './foreign.js';
 import { uefaLeftOut } from './homegrown.js';
@@ -537,7 +538,8 @@ function giveTalk(kind, when) {
   const avg = tm => { const ps = tm.on.filter(s => s.pid).map(s => P(s.pid).ovr); return ps.reduce((a, b) => a + b, 0) / Math.max(1, ps.length); };
   const gap = avg(t) - avg(m.teams[1 - side]);
   const fav = gap > 3 ? 1 : gap < -3 ? -1 : 0;
-  const r = X.withRng(() => teamTalk(world, t.on.filter(s => s.pid).map(s => s.pid), kind, { when, diff, fav, big: !!m.knockout, h }));
+  const mot = club ? abOf(world, club, 'mot') : 50;
+  const r = X.withRng(() => teamTalk(world, t.on.filter(s => s.pid).map(s => s.pid), kind, { when, diff, fav, big: !!m.knockout, h, mot }));
   t.talkF = r.f; m.dirty = true;
   live.talked = m.phase + ':' + m.period;
   m.events.push({ min: when ? clock(m) : 0, text: `Team talk (${TALKS[kind].toLowerCase()}): ${r.text}` });

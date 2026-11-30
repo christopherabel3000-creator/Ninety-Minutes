@@ -5,6 +5,7 @@ import { COUNTRY } from './world.js';
 import { NAMES } from './data/names.js';
 import { makePlayer, squadTemplate, playerName, POSITIONS } from './players.js';
 import { money, marketWage, totalWages } from './money.js';
+import { blendStaff, abOf } from './ability.js';
 
 const LV = t => Math.min(t, 5);
 
@@ -55,9 +56,10 @@ export function makeStaff(world, role, rating, tier) {
   return { id: world.nextStaffId++, role, name: staffName(), age: randInt(32, 64), rating, wage: staffWage(rating, tier), end: world.season + randInt(1, 3) };
 }
 
+// A member of staff's rating, blended half and half with the manager's own ability where they share an area.
 export function staffRating(world, club, role) {
   const s = club.staff && club.staff[role];
-  return s ? s.rating : 20;
+  return blendStaff(world, club, role, s ? s.rating : 20);
 }
 
 export function staffWages(club) {
@@ -249,8 +251,9 @@ function finishProject(world, c, p) {
 // Training gains, by skill, from the coaches and the training ground.
 const COACH_FOR = { fin: 'attack', dri: 'attack', cro: 'attack', cmp: 'attack', vis: 'attack', tac: 'defence', mar: 'defence', pos: 'defence', hea: 'defence', pac: 'fitness', sta: 'fitness', str: 'fitness', wor: 'fitness', pas: 'assistant', ref: 'gk', han: 'gk', aer: 'gk', kic: 'gk' };
 export function trainingFactor(c, k) {
-  const coach = c.staff ? c.staff[COACH_FOR[k] || 'assistant'] : null;
-  const cr = coach ? coach.rating : 20;
+  const role = COACH_FOR[k] || 'assistant';
+  const coach = c.staff ? c.staff[role] : null;
+  const cr = blendStaff(null, c, role, coach ? coach.rating : 20);
   const fac = c.facilities ? c.facilities.train : 4;
   return (0.8 + 0.4 * cr / 100) * (0.88 + 0.027 * fac);
 }
@@ -294,7 +297,9 @@ export function academyIntake(world) {
 
 // What the head of youth thinks a youngster could become.
 export function potentialGuess(world, c, p) {
-  const hoy = staffRating(world, c, 'youth');
+  // The head of youth's eye and the manager's judging potential, half and half.
+  const s = c.staff && c.staff.youth;
+  const hoy = 0.5 * (s ? s.rating : 20) + 0.5 * abOf(world, c, 'jpot');
   const err = Math.round((100 - hoy) / 8);
   const off = ((p.id * 31) % (2 * err + 1)) - err;
   return Math.round((p.pot + off) / 5) * 5;

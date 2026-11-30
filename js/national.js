@@ -21,6 +21,7 @@ import { makeInjury } from './squad.js';
 import { makeStaff } from './club.js';
 import { homeNats } from './foreign.js';
 import { hooks } from './hooks.js';
+import { bumpStand, addXp, afterOurMatch, abOf } from './ability.js';
 import { eligibleFor, prefers, canSwitch, noteCap } from './dual.js';
 
 export const NAT_COMP_DEFAULTS = {
@@ -762,7 +763,15 @@ export function eligible(world, code) {
 }
 // A dual national who is not yet tied picks the nation he would rather play for.
 export function wouldPlayFor(world, p, code) {
-  return prefers(world, p, c => natElo(world, c), c => eloOvr(natElo(world, c))) === code || (p.tied === code && !canSwitch(world, p));
+  if (prefers(world, p, c => natElo(world, c), c => eloOvr(natElo(world, c))) === code || (p.tied === code && !canSwitch(world, p))) return true;
+  // Our national team: a manager who recruits well wins over some dual nationals who would have gone the other way
+  // (the same players every time, more of them the better his negotiation).
+  const job = world.mgr && world.mgr.nt;
+  if (job && job.code === code && p.nat2 && (p.nat === code || p.nat2 === code) && (!p.tied || canSwitch(world, p))) {
+    const roll = ((p.id * 2654435761) >>> 0) % 1000 / 1000;
+    return roll < 0.45 * abOf(world, { nt: code }, 'neg') / 100;
+  }
+  return false;
 }
 function callUp(world, code, why, until) {
   const threshold = eloOvr(natElo(world, code)) - (code === 'ENG' ? 7 : 6);
@@ -1628,7 +1637,8 @@ function ntResult(world, h, a, res, key, day) {
   const won = res.winner !== null && res.winner !== undefined ? res.winner === side : gf > ga;
   const lost = res.winner !== null && res.winner !== undefined ? res.winner !== side : gf < ga;
   if (won) job.w++; else if (lost) job.l++; else job.d++;
-  world.mgr.rep = Math.max(0, Math.min(100, world.mgr.rep + (won ? 0.3 : lost ? -0.3 : 0)));
+  bumpStand(world.mgr, won ? 0.3 : lost ? -0.3 : 0);
+  afterOurMatch(world, won, lost, world.user && world.user.tactics && world.user.tactics.style);
   // The federation's confidence moves with results against what was expected.
   const us = natElo(world, job.code) + (side === 0 ? 60 : 0), them = natElo(world, side ? h : a) + (side === 1 ? 60 : 0);
   const E = 1 / (1 + Math.pow(10, (them - us) / 480)), got = won ? 1 : lost ? 0 : 0.5;
@@ -1735,19 +1745,19 @@ export function ntVerdict(world, comp) {
   const inIt = comp.stages.some(s => s.groups ? s.groups.some(g => g.includes(c)) : s.rounds && s.rounds.some(R => R.ties.some(t => t.h === c || t.a === c)));
   if (!inIt) return;
   if (comp.kind === 'finals') {
-    if (comp.winner === c) { world.mgr.rep = Math.min(100, world.mgr.rep + 8); ntConf(world, 40, `The federation are delighted: ${nationName(c)} have won the ${natCompName(comp.key)}.`); ntSetObjective(world); return; }
+    if (comp.winner === c) { bumpStand(world.mgr, 8); addXp(world, 25); ntConf(world, 40, `The federation are delighted: ${nationName(c)} have won the ${natCompName(comp.key)}.`); ntSetObjective(world); return; }
     const big = ['wc', 'euro', 'copa', 'afcon', 'asian', 'gold'].includes(comp.key);
     if (!big) return;
     const got = finalsStage(comp, c), want = obj.key === 'qualify' || obj.key === 'compete' ? 'group' : obj.key;
     const diff = OBJ_ORDER.indexOf(got) - OBJ_ORDER.indexOf(want);
-    world.mgr.rep = Math.max(0, Math.min(100, world.mgr.rep + diff * 2 + 1));
+    bumpStand(world.mgr, diff * 2 + 1); addXp(world, Math.max(0, Math.round(diff * 4 + 5)));
     ntConf(world, diff >= 0 ? 15 + diff * 8 : diff * 22, diff >= 0 ? `The federation are pleased with the ${natCompName(comp.key)}: the objective was to ${obj.text}.` : `The federation are disappointed with the ${natCompName(comp.key)}: the objective was to ${obj.text}.`);
     ntSetObjective(world);
     return;
   }
   if (comp.data && comp.data.qualified) {
-    if (comp.data.qualified.includes(c)) { world.mgr.rep = Math.min(100, world.mgr.rep + 2); ntConf(world, obj.key === 'qualify' || obj.key === 'compete' ? 18 : 8, `${nationName(c)} have qualified. The federation are pleased.`); }
-    else { world.mgr.rep = Math.max(0, world.mgr.rep - 3); ntConf(world, obj.key === 'compete' ? -5 : -35, `${nationName(c)} have failed to qualify. The objective was to ${obj.text}.`); }
+    if (comp.data.qualified.includes(c)) { bumpStand(world.mgr, 2); addXp(world, 10); ntConf(world, obj.key === 'qualify' || obj.key === 'compete' ? 18 : 8, `${nationName(c)} have qualified. The federation are pleased.`); }
+    else { bumpStand(world.mgr, -3); ntConf(world, obj.key === 'compete' ? -5 : -35, `${nationName(c)} have failed to qualify. The objective was to ${obj.text}.`); }
   }
 }
 

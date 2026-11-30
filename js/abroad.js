@@ -25,6 +25,8 @@ import { rand, normal, pick, chance, shuffle } from './rng.js';
 import { NATION } from './data/nations.js';
 import { eligible, natElo, eloOvr } from './national.js';
 import { bTeamLite, recallAll } from './bteam.js';
+import { hooks } from './hooks.js';
+import { bumpStand, addXp, ensureAbilities } from './ability.js';
 import { startClubsAbroad, startThreshold } from './manager.js';
 
 const D = 0, H = 1, A = 2, HG = 3;
@@ -304,6 +306,7 @@ export function partialWeek(world) {
 // The language a country's board and players expect (English-speaking countries need none).
 const LANG_NAME = { ES: 'Spanish', PT: 'Portuguese', FR: 'French', IT: 'Italian', DE: 'German', NL: 'Dutch', AR: 'Arabic', JA: 'Japanese', TR: 'Turkish', SL: 'Polish', NO: 'Swedish', RU: 'Russian', KO: 'Korean', ZH: 'Mandarin' };
 export function languageOf(code) { return code === 'ENG' ? null : LANG_NAME[langGroup(code)] || null; }
+hooks.languageOf = languageOf;
 const speaks = (m, code) => { const l = languageOf(code); return !l || m.langs.includes(l); };
 // A club's details for the career page, whether in full detail or at results level.
 export function jobClub(world, id, code) {
@@ -528,14 +531,16 @@ function judge(world, c, h, L) {
   const mg = c.mgr, m = world.mgr;
   if (mg) {
     const rd = (c.board.objPos - pos) / n * 10 + (promoted ? 6 : 0) + (champ ? 8 : 0) - (relegated ? 6 : 0);
-    mg.rep = Math.max(5, Math.min(99, mg.rep + rd + (levelRep(c.tier) - mg.rep) * 0.05));
     if (!mg.ai && m) {
-      m.rep = mg.rep;
+      ensureAbilities(m);
+      bumpStand(m, rd + (levelRep(c.tier) - m.stand) * 0.05, 5, 99);
+      mg.rep = m.rep;
+      addXp(world, (met ? 15 : 0) + (promoted ? 15 : 0) + (champ ? 20 : 0));
       const hh = m.hist[m.hist.length - 1];
       if (hh) { if (champ) hh.honours.push(`${h.div} champions ${L.label}`); else if (promoted) hh.honours.push(`Promoted from ${h.div} ${L.label}`); }
       world.news.unshift({ d: world.date, text: `${c.name} finish ${pos} of ${n} in ${h.div}. The board ${met ? 'are pleased: the target was met' : 'are disappointed: the target was missed'}.` });
       if (c.board.conf < 20) leaveJob(world, 'sacked');
-    }
+    } else mg.rep = Math.max(5, Math.min(99, mg.rep + rd + (levelRep(c.tier) - mg.rep) * 0.05));
   }
 }
 export function attach(world) {
