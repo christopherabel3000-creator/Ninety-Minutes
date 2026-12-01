@@ -5,7 +5,7 @@ import { POSITIONS, POS_ORDER, ATTRS, OUTFIELD, GK_ATTRS, ratingAt, playerName }
 import { NAT_NAMES } from './data/names.js';
 import { tfOf, famWord } from './familiar.js';
 import { formationLabel, STYLE_OPTIONS } from './tactics.js';
-import { availabilityText, moraleWord, TEAM_FOCUS, INTENSITY, INDIVIDUAL, clubTraining, seasonAverage, injuryText } from './squad.js';
+import { availabilityText, moraleWord, TEAM_FOCUS, INTENSITY, INDIVIDUAL, GROUPS, groupOf, groupFocus, clubTraining, seasonAverage, injuryText } from './squad.js';
 
 let X = null;
 export function initSquadUI(ctx) { X = ctx; }
@@ -46,9 +46,9 @@ export function playerView(id) {
   const st = p.st;
   let train = '';
   if (mine) {
+    const gf = groupFocus(world.clubs[world.followed], p);
     train = `<h3>Training</h3>
-    <label for="p-train">Individual focus</label>
-    <select id="p-train" data-ptrain="${p.id}">${Object.entries(INDIVIDUAL).map(([k, v]) => `<option value="${k}" ${p.train === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <p>Trains with the ${GROUPS[groupOf(p)].name.toLowerCase()}${gf ? `, working on ${INDIVIDUAL[gf].toLowerCase()}` : ', with no extra focus'}. Group focuses are set on the Training page.</p>
     <label for="p-learn">Learn a new position</label>
     <select id="p-learn" data-plearn="${p.id}"><option value="">Not learning a position</option>${POS_ORDER.filter(r => !known.includes(r)).map(r => `<option value="${r}" ${p.learn && p.learn.role === r ? 'selected' : ''}>${POSITIONS[r].name}</option>`).join('')}</select>
     ${p.learn ? `<p>Learning ${POSITIONS[p.learn.role].name.toLowerCase()}: ${Math.round(p.learn.prog)}% of the way there.</p>` : ''}`;
@@ -89,11 +89,14 @@ export function trainingView() {
   </div>
   <p id="t-note">${esc(TEAM_FOCUS[tr.focus].note)} ${intensityNote(tr.intensity)}</p>
   ${tacticsTraining(world, c, tr)}
-  <table><caption>Individual training</caption>
-  <thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Focus</th><th scope="col">Learning</th></tr></thead>
-  <tbody>${ps.map(p => `<tr><th scope="row">${playerButton(p)}</th><td>${POSITIONS[p.pos].short}</td><td>${p.age}</td>
-  <td><label class="sr" for="tf-${p.id}">Focus for ${esc(playerName(p))}</label><select id="tf-${p.id}" data-ptrain="${p.id}">${Object.entries(INDIVIDUAL).map(([k, v]) => `<option value="${k}" ${p.train === k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
-  <td>${p.learn ? `${POSITIONS[p.learn.role].name}, ${Math.round(p.learn.prog)}%` : 'Nothing'}</td></tr>`).join('')}</tbody></table>
+  <h3>Position groups</h3>
+  <p>Each group can work on one skill on top of the team focus. Players train with the group of their main position.</p>
+  <div class="grid">${Object.entries(GROUPS).map(([g, G]) => {
+    const n = ps.filter(p => groupOf(p) === g).length;
+    return `<div><label for="tg-${g}">${G.name} (${n})</label><select id="tg-${g}" data-tgroup="${g}">${G.opts.map(k => `<option value="${k}" ${(tr.groups[g] || '') === k ? 'selected' : ''}>${INDIVIDUAL[k]}</option>`).join('')}</select></div>`;
+  }).join('')}</div>
+  <h3>Learning new positions</h3>
+  ${ps.some(p => p.learn) ? `<ul>${ps.filter(p => p.learn).map(p => `<li>${playerButton(p)}: ${POSITIONS[p.learn.role].name.toLowerCase()}, ${Math.round(p.learn.prog)}%</li>`).join('')}</ul>` : '<p>Nobody is learning a new position.</p>'}
   <p>To teach a player a new position, open his page.</p>`;
 }
 
@@ -118,7 +121,7 @@ export function handleClick(b) {
 
 export function handleChange(el) {
   const world = W(), d = el.dataset;
-  if (d.ptrain) { world.players[+d.ptrain].train = el.value; X.announce(`Focus set to ${INDIVIDUAL[el.value].toLowerCase()}.`); return true; }
+  if (d.tgroup) { clubTraining(world.clubs[world.followed]).groups[d.tgroup] = el.value; X.announce(`${GROUPS[d.tgroup].name}: ${INDIVIDUAL[el.value].toLowerCase()}.`); return true; }
   if (d.plearn) {
     const p = world.players[+d.plearn];
     p.learn = el.value ? { role: el.value, prog: 0 } : null;

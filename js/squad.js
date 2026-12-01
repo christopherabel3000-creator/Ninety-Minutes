@@ -70,15 +70,30 @@ export const INTENSITY = {
   heavy: { name: 'Heavy', growth: 1.2, recovery: 0.85, injury: 1.6, sharp: 65 },
 };
 export const INDIVIDUAL = {
-  '': 'No individual focus', fin: 'Finishing', hea: 'Heading', cro: 'Crossing', dri: 'Dribbling', pas: 'Passing', vis: 'Vision',
+  '': 'No focus', fin: 'Finishing', hea: 'Heading', cro: 'Crossing', dri: 'Dribbling', pas: 'Passing', vis: 'Vision',
   tac: 'Tackling', mar: 'Marking', pos: 'Positioning', pac: 'Pace', sta: 'Stamina', str: 'Strength', cmp: 'Composure', wor: 'Work rate',
   gk: 'Goalkeeping',
 };
 
+// Players train in position groups, each with its own skill focus (or none).
+export const GROUPS = {
+  gk: { name: 'Goalkeepers', pos: ['GK'], opts: ['', 'gk', 'pos', 'cmp', 'pas'] },
+  cb: { name: 'Centre-backs', pos: ['CB'] },
+  fb: { name: 'Full-backs and wing-backs', pos: ['RB', 'LB', 'RWB', 'LWB'] },
+  cm: { name: 'Central midfielders', pos: ['DM', 'CM', 'AM'] },
+  wide: { name: 'Wide midfielders and wingers', pos: ['RM', 'LM', 'RW', 'LW'] },
+  st: { name: 'Strikers', pos: ['ST'] },
+};
+const OUT_OPTS = Object.keys(INDIVIDUAL).filter(k => k !== 'gk');
+for (const g of Object.values(GROUPS)) if (!g.opts) g.opts = OUT_OPTS;
+export function groupOf(p) { return Object.keys(GROUPS).find(g => GROUPS[g].pos.includes(p.pos)) || 'cm'; }
+
 export function clubTraining(club) {
   if (!club.training) club.training = { focus: 'balanced', intensity: 'normal' };
+  if (!club.training.groups) club.training.groups = {};
   return club.training;
 }
+export function groupFocus(club, p) { return (clubTraining(club).groups[groupOf(p)]) || ''; }
 
 const PHYS = ['pac', 'sta', 'str'];
 const MENTAL = ['vis', 'pos', 'cmp', 'wor'];
@@ -93,7 +108,8 @@ export function trainWeek(world, p, club, wk = 1) {
   const drift = world.devAdj ? (world.devAdj[Math.min(club.tier, world.devAdj.length - 1)] || 0) : 0;
   const trend = (yearlyTrend(p) + drift) / 52 * wk;
   const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
-  const indiv = p.train === 'gk' ? GK_ATTRS : p.train ? [p.train] : [];
+  const gf = groupFocus(club, p);
+  const indiv = gf === 'gk' ? GK_ATTRS : gf ? [gf] : [];
   // Professional players get more out of training and keep their condition longer.
   const pf = proFactor(p);
   // Young players grow faster under a manager and head of youth who develop youngsters well.
@@ -118,8 +134,8 @@ export function trainWeek(world, p, club, wk = 1) {
     d += normal() * 0.06 * Math.sqrt(wk);
     p.a[k] = Math.max(1, Math.min(99, r1(p.a[k] + d)));
   }
-  // An individual focus on a skill the player lacks also lifts it beyond his position's usual set.
-  if (p.train && p.train !== 'gk' && !keys.includes(p.train)) p.a[p.train] = Math.min(99, r1(p.a[p.train] + Math.max(0.05, trend) * 2));
+  // A group focus on a skill outside a player's usual set also lifts it.
+  if (gf && gf !== 'gk' && !keys.includes(gf)) p.a[gf] = Math.min(99, r1(p.a[gf] + Math.max(0.05, trend) * 2));
   recomputeOvr(p);
   // Learning a new position takes a few months, quicker for players who read the game well.
   if (p.learn) {
