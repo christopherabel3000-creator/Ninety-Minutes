@@ -9,7 +9,10 @@ import {
 } from './manager.js';
 import { CFG } from './lite.js';
 import { clubStyle } from './manager.js';
-import { STYLE_OPTIONS } from './tactics.js';
+import { STYLE_OPTIONS, FORMATION_LABEL, aiStyle } from './tactics.js';
+import { POS_ORDER, playerName } from './players.js';
+import { estimateText } from './transfers.js';
+import { arrivalFam, famWord } from './familiar.js';
 import { ABILITIES, GROUPS, KEYS, BACKGROUNDS, abWord, ceilingOf, xpCost, spendXp, courseCost, startCourse, studying, langFactor, ensureAbilities, abilityAverage, STYLE_AB } from './ability.js';
 import { jobClub, languageOf, attach as attachAbroad } from './abroad.js';
 
@@ -44,10 +47,40 @@ export function newCareerView(arg) {
   <label for="start-country">Country to start in</label>
   <select id="start-country"><option value="ENG"${code === 'ENG' ? ' selected' : ''}>England, ${Object.values(world.clubs).filter(c => !c.abroad && c.tier === COUNTRY.tiers.length - 1).length} clubs</option>${countries.map(c => `<option value="${c.code}"${c.code === code ? ' selected' : ''}>${esc(c.name)}, ${open[c.code].length} ${open[c.code].length === 1 ? 'club' : 'clubs'}</option>`).join('')}</select>
   <h3>Job offers</h3>
+  <p>Choose a club to look at its squad and tactics before you decide.</p>
   <ul class="plain">${offers.map(id => {
     const c = world.clubs[id];
-    return `<li><button type="button" data-start-job="${id}">${clubLine(c)}, team rating ${Math.round(c.str)}. Board wants you to ${esc((c.board.obj || 'do well').toLowerCase())}. Salary ${money(salaryFor(world, c, 18))} a week.</button></li>`;
+    return `<li><button type="button" data-view-start="${id}">${clubLine(c)}, team rating ${Math.round(c.str)}. Board wants you to ${esc((c.board.obj || 'do well').toLowerCase())}. Salary ${money(salaryFor(world, c, 18))} a week.</button></li>`;
   }).join('')}</ul>`;
+}
+
+// A look at a club before taking the job: the board, the money, the shape the players know, and the squad.
+export function jobPreviewView(arg) {
+  const world = W();
+  const o = arg.offer !== undefined ? (world.mgrOffers || [])[arg.offer] : null;
+  const c = world.clubs[o ? o.club : arg.club];
+  if (!c) return '<h2>That offer is no longer open</h2><p><button type="button" data-nav="career">Back</button></p>';
+  const salary = o ? o.salary : salaryFor(world, c, 18), years = o ? o.years : 2;
+  const fam = arrivalFam(world, c);
+  const st = aiStyle(world, c).style || 'balanced';
+  const stName = STYLE_OPTIONS.style.values[st][0].toLowerCase();
+  const fm = Object.keys(fam.f)[0];
+  const ps = (c.squad || []).map(id => world.players[id]).filter(Boolean)
+    .sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
+  const f = c.fin || {};
+  const back = arg.offer !== undefined ? '<button type="button" data-nav="career">Back to your offers</button>' : '<button type="button" data-start-back>Back to the offers</button>';
+  const take = arg.offer !== undefined ? `<button type="button" data-moffer-accept="${arg.offer}">Accept the job</button> <button type="button" data-moffer-decline="${arg.offer}">Decline</button>` : `<button type="button" data-start-job="${c.id}">Accept the job</button>`;
+  return `<h2>${esc(c.name)}: the job</h2>
+  <p>${clubLine(c)}. Team rating ${Math.round(c.str)}. The board want you to ${esc(((c.board && c.board.obj) || 'do well').toLowerCase())}.</p>
+  <p>Salary ${money(salary)} a week for ${years} years. Transfer budget ${money(f.tBudget || 0)}; player wage budget ${money(f.wBudget || 0)} a week.</p>
+  <div class="actions">${take} ${back}</div>
+  <h3>Tactics</h3>
+  <p>They play ${esc(FORMATION_LABEL[fm] || fm)} with a ${esc(stName)} style. The players know ${esc(fm)} ${famWord(fam.f[fm])} and the ${esc(stName)} style ${famWord(fam.s[st])}${st !== 'balanced' ? `, and a balanced style ${famWord(fam.s.balanced)}` : ''}. Any other formation or style they would have to learn.</p>
+  <h3>Squad</h3>
+  <table><caption>${ps.length} players. Ratings are estimates until you work with them.</caption>
+  <thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Age</th><th scope="col">Rating</th></tr></thead>
+  <tbody>${ps.map(p => `<tr><th scope="row">${esc(playerName(p))}</th><td>${p.pos}</td><td>${p.age}</td><td>${world.followed ? estimateText(world, p) : `about ${Math.round(p.ovr / 5) * 5}`}</td></tr>`).join('')}</tbody></table>
+  <div class="actions">${take} ${back}</div>`;
 }
 
 export function unemployedHome() {
@@ -85,7 +118,7 @@ export function careerView() {
     const oc = o.lite ? jobClub(world, o.club, o.code) : world.clubs[o.club];
     const ok = o.renewal || badgeOk(m, oc.tier);
     return `<li>${o.renewal ? `New contract from ${esc(oc.name)}` : clubLine(oc)}: ${money(o.salary)} a week for ${o.years} years. Answer by ${shortDate(o.expires)}.${o.renewal ? '' : esc(langNote(oc) + styleNote(oc))}
-      ${ok ? `<button type="button" data-moffer-accept="${i}">Accept</button>` : `<span>You need ${badgeNeedText(oc.tier)}.</span>`} <button type="button" data-moffer-decline="${i}">Decline</button></li>`;
+      ${!o.renewal && !o.lite ? `<button type="button" data-moffer-look="${i}">Look at the club</button> ` : ''}${ok ? `<button type="button" data-moffer-accept="${i}">Accept</button>` : `<span>You need ${badgeNeedText(oc.tier)}.</span>`} <button type="button" data-moffer-decline="${i}">Decline</button></li>`;
   }).join('')}</ul>` : '<p>No offers at the moment.</p>'}`;
   html += `<h3>Jobs available</h3>${vac.length ? `<table><caption>Clubs looking for a manager</caption>
   <thead><tr><th scope="col">Club</th><th scope="col">Usually wants</th><th scope="col">Needs</th><th scope="col">Apply</th></tr></thead>
@@ -139,9 +172,18 @@ export function handleClick(b) {
   const world = W();
   if (!world) return false;
   const d = b.dataset;
+  if (d.viewStart) {
+    X.pendingName = (document.getElementById('mgr-name') || {}).value || '';
+    X.pendingBg = (document.getElementById('mgr-bg') || {}).value || 'sunday';
+    X.pendingStyle = (document.getElementById('mgr-style') || {}).value || 'balanced';
+    X.pendingCountry = (document.getElementById('start-country') || {}).value || 'ENG';
+    X.go('jobpreview', { club: +d.viewStart });
+    return true;
+  }
+  if (d.startBack !== undefined) { X.go('newcareer', X.pendingArg); return true; }
   if (d.startJob) {
-    const name = (document.getElementById('mgr-name').value || '').trim() || 'The manager';
-    const bg = (document.getElementById('mgr-bg') || {}).value || 'sunday', st = (document.getElementById('mgr-style') || {}).value || 'balanced';
+    const name = (X.pendingName || '').trim() || 'The manager';
+    const bg = X.pendingBg || 'sunday', st = X.pendingStyle || 'balanced';
     newManager(world, name, bg, st);
     const c = world.clubs[+d.startJob];
     takeJob(world, c.id, salaryFor(world, c, world.mgr.rep), 2);
@@ -160,6 +202,7 @@ export function handleClick(b) {
     return true;
   }
   if (d.mofferDecline !== undefined) { world.mgrOffers.splice(+d.mofferDecline, 1); X.go('career', null, false); X.announce('Offer declined.'); return true; }
+  if (d.mofferLook !== undefined) { X.go('jobpreview', { offer: +d.mofferLook }); return true; }
   if (d.apply) { m.applied.push(+d.apply); X.go('career', null, false); X.announce(`Application sent to ${(d.applyCode ? jobClub(world, +d.apply, d.applyCode) : world.clubs[+d.apply]).name}.`); return true; }
   if (d.badge) { const t = startBadge(world, d.badge); X.go('career', null, false); X.announce(t); return true; }
   if (d.lang !== undefined) { const t = startLanguage(world, document.getElementById('lang').value); X.go('career', null, false); X.announce(t); return true; }

@@ -1,16 +1,20 @@
 import { learnFactor, STYLE_AB } from './ability.js';
+import { aiStyle } from './tactics.js';
 // How well our team knows each formation and team style (0 to 100). A shape the players know plays to their level;
 // one they are still learning costs them a little. It grows with matches and with the Tactics training focus, and
 // fades slowly when unused. Computer-run clubs know their own shape well (85).
 export const AI_FAM = 85;
 const FLOOR = 20;
 
+// What a club's players know when a new manager arrives: the shape and style they have been playing.
+export function arrivalFam(world, club) {
+  const st = aiStyle(world, club).style || 'balanced';
+  const tf = { f: { [club.formation || '4-4-2']: 80 }, s: { balanced: 70 } };
+  if (st !== 'balanced') tf.s[st] = 70;
+  return tf;
+}
 export function tfOf(world, club) {
-  if (!club.tf) {
-    const u = world.user || {};
-    club.tf = { f: { [u.formation || club.formation || '4-4-2']: 80 }, s: { balanced: 70 } };
-    if (u.tactics && u.tactics.style && u.tactics.style !== 'balanced') club.tf.s[u.tactics.style] = 60;
-  }
+  if (!club.tf) club.tf = arrivalFam(world, club);
   return club.tf;
 }
 export function famValue(world, club, formation, style) {

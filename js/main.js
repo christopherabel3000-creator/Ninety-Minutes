@@ -9,7 +9,7 @@ import { initSquadUI, squadTable, playerView, trainingView, topScorers, handleCl
 import { initTransfersUI, transfersView, talkView, playerTransferBlock, homeLine, handleClick as trClick, handleChange as trChange } from './transfersui.js';
 import { windowFor } from './transfers.js';
 import { dayNumber } from './world.js';
-import { initCareerUI, newCareerView, careerView, unemployedHome, startingOffers, handleClick as crClick } from './careerui.js';
+import { initCareerUI, newCareerView, jobPreviewView, careerView, unemployedHome, startingOffers, handleClick as crClick } from './careerui.js';
 import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
@@ -142,7 +142,8 @@ VIEWS.ptalk = (id) => ptalkView(id);
 VIEWS.transfers = () => transfersView();
 VIEWS.career = () => careerView();
 VIEWS.clubpage = (sec) => clubView(sec);
-VIEWS.newcareer = (offers) => newCareerView(offers);
+VIEWS.newcareer = (offers) => { careerCtx.pendingArg = offers; return newCareerView(offers); };
+VIEWS.jobpreview = (arg) => jobPreviewView(arg);
 VIEWS.press = () => pressView();
 VIEWS.talk = () => talkView();
 VIEWS.training = () => trainingView();
