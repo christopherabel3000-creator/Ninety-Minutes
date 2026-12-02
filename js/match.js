@@ -269,7 +269,7 @@ export function step(m) {
   for (const t of m.teams) for (const s of onPitch(t)) {
     const p = P(m, s.pid);
     if (t.injured.has(s.pid)) continue;
-    if (chance(0.0004 * (p.prone ?? 1) * t.injRisk * (1 + Math.max(0, 75 - t.energy[s.pid]) / 25))) { injury(m, t, s); happened = true; }
+    if (chance(0.00021 * (p.prone ?? 1) * t.injRisk * (1 + Math.max(0, 75 - t.energy[s.pid]) / 25))) { injury(m, t, s); happened = true; }
   }
   // AI changes
   for (const t of m.teams) if (t.side !== m.user) aiManage(m, t);
