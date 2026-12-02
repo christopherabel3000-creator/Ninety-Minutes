@@ -81,7 +81,7 @@ function natStr(world, code) {
   let s = eloStr(natElo(world, code));
   // The national training centre.
   const fed = world.intl.fed && world.intl.fed[code];
-  if (fed) s += (fed.train - 5) * 0.35;
+  if (fed) s += (fed.train - 10) * 0.175;
   if (fed && fed.staff) s += (NT_ROLES.reduce((t, r) => t + (fed.staff[r] ? fed.staff[r].rating : 40), 0) / NT_ROLES.length - 50) / 25;
   const job = world.mgr && world.mgr.nt;
   const sq = world.intl.squads && world.intl.squads[code];
@@ -983,7 +983,7 @@ function youthStrength(world, code, key) {
   const Y = YOUTH[key];
   let s = eloStr(natElo(world, code)) - 1.5 + normal() * 1.2;
   const fed = world.intl.fed && world.intl.fed[code];
-  if (fed) s += (fed.youth - 5) * 0.3;
+  if (fed) s += (fed.youth - 10) * 0.15;
   if (modelled(world).includes(code)) {
     let young = eligible(world, code).filter(p => p.age <= Y.age).slice(0, 11);
     // At the Olympics up to three over-age players strengthen the side.
@@ -1449,7 +1449,7 @@ export function fedOf(world, code) {
   if (!f) {
     const clubs = Object.values(world.clubs).filter(c => !c.guest && !c.ntTemp && homeNats(c.abroad || 'ENG').includes(code) && c.facilities);
     const best = k => clubs.length ? Math.max(...clubs.map(c => c.facilities[k] || 1)) : null;
-    const base = Math.round(Math.max(1, Math.min(9, 2 + (natElo(world, code) - 1200) / 130)));
+    const base = Math.round(Math.max(1, Math.min(18, 4 + (natElo(world, code) - 1200) / 65)));
     f = { bal: fedGrant(world, code), train: best('train') ?? base, youth: best('youth') ?? Math.max(1, base - 1), projects: [], log: [] };
     world.intl.fed[code] = f;
   }
@@ -1482,12 +1482,12 @@ function camp(world, code) {
   const f = world.intl.fed && world.intl.fed[code], sq = world.intl.squads[code];
   if (!f || !sq) return;
   const fit = f.staff && f.staff.fitness ? f.staff.fitness.rating : 40;
-  for (const id of sq.pids) { const p = world.players[id]; if (!p || p.inj) continue; p.cond = 100; p.sharp = Math.max(p.sharp ?? 60, Math.min(95, 60 + f.train * 2 + fit / 10)); p.mor = Math.min(100, (p.mor ?? 60) + 5); }
+  for (const id of sq.pids) { const p = world.players[id]; if (!p || p.inj) continue; p.cond = 100; p.sharp = Math.max(p.sharp ?? 60, Math.min(95, 60 + f.train + fit / 10)); p.mor = Math.min(100, (p.mor ?? 60) + 5); }
   if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) world.news.unshift({ d: world.date, text: `The squad has gathered for a pre-tournament camp at the national training centre: the players are fresh and sharp.` });
 }
 
-export function fedCost(f, kind) { return Math.round(2e6 * Math.pow(1.35, f[kind]) / 1e5) * 1e5; }
-export const FED_DAYS = 300;
+export function fedCost(f, kind) { return Math.round(1e6 * Math.pow(1.35, f[kind] / 2) / 1e5) * 1e5; }
+export const FED_DAYS = 180;
 function fedPrize(world, code, amount, why) {
   const f = world.intl.fed && world.intl.fed[code];
   if (!f) return;
@@ -1498,21 +1498,21 @@ function fedPrize(world, code, amount, why) {
 export function fedBuild(world, code, kind) {
   const f = fedOf(world, code);
   if (!FED_KINDS[kind]) return 'Unknown facility.';
-  if (f[kind] >= 10) return `The ${FED_KINDS[kind].toLowerCase()} is already as good as it can be.`;
+  if (f[kind] >= 20) return `The ${FED_KINDS[kind].toLowerCase()} is already as good as it can be.`;
   if (f.projects.some(p => p.kind === kind)) return 'That work is already under way.';
   const cost = fedCost(f, kind);
   if (f.bal < cost) return 'The federation cannot afford it.';
   f.bal -= cost;
   f.projects.push({ kind, done: world.date + FED_DAYS, cost });
-  return `Work on the ${FED_KINDS[kind].toLowerCase()} has started. It will take about ten months.`;
+  return `Work on the ${FED_KINDS[kind].toLowerCase()} has started. It will take about six months.`;
 }
 // Daily: finished building work; yearly (from ntSummer): grants, and federations other than ours invest.
 function fedTick(world) {
   for (const [code, f] of Object.entries(world.intl.fed || {})) {
     for (const p of f.projects.slice()) if (world.date >= p.done) {
       f.projects = f.projects.filter(x => x !== p);
-      f[p.kind] = Math.min(10, f[p.kind] + 1);
-      if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) world.news.unshift({ d: world.date, text: `The ${FED_KINDS[p.kind].toLowerCase()} has been improved to ${f[p.kind]} out of 10.` });
+      f[p.kind] = Math.min(20, f[p.kind] + (p.step || 1));
+      if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) world.news.unshift({ d: world.date, text: `The ${FED_KINDS[p.kind].toLowerCase()} has been improved to ${f[p.kind]} out of 20.` });
     }
   }
 }
@@ -1532,7 +1532,7 @@ function fedYear(world) {
     f.log.unshift({ d: world.date, amount: g, why: 'the yearly grant' }); if (f.log.length > 20) f.log.length = 20;
     if (world.mgr && world.mgr.nt && world.mgr.nt.code === code) continue;
     for (const kind of Object.keys(FED_KINDS).sort((a, b) => f[a] - f[b])) {
-      if (f[kind] < 10 && !f.projects.some(p => p.kind === kind) && f.bal > fedCost(f, kind) * 2) { f.bal -= fedCost(f, kind); f.projects.push({ kind, done: world.date + FED_DAYS, cost: fedCost(f, kind) }); break; }
+      if (f[kind] < 20 && !f.projects.some(p => p.kind === kind) && f.bal > fedCost(f, kind) * 2) { f.bal -= fedCost(f, kind); f.projects.push({ kind, done: world.date + FED_DAYS, cost: fedCost(f, kind) }); break; }
     }
   }
 }

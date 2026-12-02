@@ -80,8 +80,9 @@ export function setupClub(world, c) {
   const t = LV(c.tier), s = sizeF(c);
   const demand = CROWD[t] * (0.55 + s * 1.1);
   c.stadium = { cap: Math.round(Math.max(1500, demand * (1.1 + rand() * 0.35)) / 100) * 100 };
-  const base = [8, 6, 4.5, 3.5, 2.5, 1.5][t];
-  c.facilities = { train: clampLvl(base + s * 2 + normal() * 0.8), youth: clampLvl(base + s * 2 + normal() * 0.8) };
+  // Facilities are rated out of 20, leaving even the biggest clubs room to build.
+  const base = [13, 10, 7.5, 5.5, 4, 2.5][t];
+  c.facilities = { train: clampLvl(base + s * 4 + normal() * 1.5), youth: clampLvl(base + s * 4 + normal() * 1.5) };
   c.fans = 60;
   c.academy = [];
   c.projects = [];
@@ -89,7 +90,8 @@ export function setupClub(world, c) {
   for (const role of Object.keys(ROLES)) c.staff[role] = makeStaff(world, role, STAFF_BASE[t] + s * 8 + normal() * 7, c.tier);
 }
 
-const clampLvl = v => Math.max(1, Math.min(10, Math.round(v)));
+export const FAC_MAX = 20;
+const clampLvl = v => Math.max(1, Math.min(FAC_MAX, Math.round(v)));
 
 export function topUpStaffPool(world) {
   world.staffPool = (world.staffPool || []).filter(s => s.age < 70);
@@ -198,7 +200,7 @@ export function clubSeasonEnd(world, review) {
     if (c.id !== world.followed && c.fin.bal > 0 && chance(0.15)) {
       const kind = pick(['train', 'youth', 'stadium']);
       const cost = projectCost(c, kind);
-      if (c.fin.bal > cost * 3 && (kind === 'stadium' ? (c.lastCrowd || 0) > c.stadium.cap * 0.9 : c.facilities[kind] < 10)) startProject(world, c, kind);
+      if (c.fin.bal > cost * 3 && (kind === 'stadium' ? (c.lastCrowd || 0) > c.stadium.cap * 0.9 : c.facilities[kind] < FAC_MAX)) startProject(world, c, kind);
     }
   }
   topUpStaffPool(world);
@@ -209,18 +211,18 @@ const L = (c, k) => (c.fin.led ? c.fin.led[k] : 0) || 0;
 // ---------- Facilities ----------
 
 export const FACILITY = { train: 'Training ground', youth: 'Youth academy facilities', stadium: 'Stadium' };
-export function facilityWord(v) { return v >= 9 ? 'excellent' : v >= 7 ? 'good' : v >= 5 ? 'adequate' : v >= 3 ? 'basic' : 'poor'; }
+export function facilityWord(v) { return v >= 19 ? 'world-class' : v >= 16 ? 'excellent' : v >= 13 ? 'very good' : v >= 10 ? 'good' : v >= 7 ? 'adequate' : v >= 4 ? 'basic' : 'poor'; }
 
 export function projectCost(c, kind) {
   const base = [6e6, 1.5e6, 500e3, 250e3, 120e3, 60e3][LV(c.tier)];
   if (kind === 'stadium') return Math.round(base * 6 * (1 + c.stadium.cap / 20000) / 1000) * 1000;
-  return Math.round(base * (1 + c.facilities[kind] * 0.4) / 1000) * 1000;
+  return Math.round(base * 0.5 * (1 + c.facilities[kind] * 0.2) / 1000) * 1000;
 }
-export function projectDays(kind) { return kind === 'stadium' ? 420 : 180; }
+export function projectDays(kind) { return kind === 'stadium' ? 420 : 120; }
 
 export function boardVerdict(world, c, kind) {
   if (c.projects.some(p => p.kind === kind)) return { ok: false, text: 'That work is already under way.' };
-  if (kind !== 'stadium' && c.facilities[kind] >= 10) return { ok: false, text: 'They are already as good as they can be.' };
+  if (kind !== 'stadium' && c.facilities[kind] >= FAC_MAX) return { ok: false, text: 'They are already as good as they can be.' };
   const cost = projectCost(c, kind);
   if (c.fin.bal < cost * 1.5) return { ok: false, text: `The board say the club cannot afford ${money(cost)} right now.` };
   if (c.board && c.board.conf < 45) return { ok: false, text: 'The board will not commit money while results are disappointing.' };
@@ -241,8 +243,8 @@ function finishProject(world, c, p) {
     c.stadium.cap += add;
     if (c.id === world.followed) world.news.unshift({ d: world.date, text: `The stadium expansion is finished: capacity is now ${c.stadium.cap.toLocaleString('en-GB')}.` });
   } else {
-    c.facilities[p.kind] = Math.min(10, c.facilities[p.kind] + 1);
-    if (c.id === world.followed) world.news.unshift({ d: world.date, text: `Work on the ${FACILITY[p.kind].toLowerCase()} is finished. They are now ${facilityWord(c.facilities[p.kind])} (${c.facilities[p.kind]} out of 10).` });
+    c.facilities[p.kind] = Math.min(FAC_MAX, c.facilities[p.kind] + (p.step || 1));
+    if (c.id === world.followed) world.news.unshift({ d: world.date, text: `Work on the ${FACILITY[p.kind].toLowerCase()} is finished. They are now ${facilityWord(c.facilities[p.kind])} (${c.facilities[p.kind]} out of 20).` });
   }
 }
 
@@ -254,8 +256,8 @@ export function trainingFactor(c, k) {
   const role = COACH_FOR[k] || 'assistant';
   const coach = c.staff ? c.staff[role] : null;
   const cr = blendStaff(null, c, role, coach ? coach.rating : 20);
-  const fac = c.facilities ? c.facilities.train : 4;
-  return (0.8 + 0.4 * cr / 100) * (0.88 + 0.027 * fac);
+  const fac = c.facilities ? c.facilities.train : 8;
+  return (0.8 + 0.4 * cr / 100) * (0.88 + 0.0135 * fac);
 }
 export function recoveryFactor(c) { return 0.9 + 0.2 * staffRating(null, c, 'fitness') / 100; }
 export function physioFactor(c) { return 0.85 + 0.3 * staffRating(null, c, 'physio') / 100; } // speed of healing
@@ -277,15 +279,15 @@ export function fansWord(v) { return v >= 80 ? 'delighted' : v >= 65 ? 'happy' :
 export function academyIntake(world) {
   for (const c of Object.values(world.clubs)) {
     if (!c.academy) c.academy = [];
-    const fac = c.facilities ? c.facilities.youth : 3, hoy = staffRating(world, c, 'youth');
-    const n = randInt(2, 4) + (fac >= 7 ? 1 : 0);
+    const fac = c.facilities ? c.facilities.youth : 6, hoy = staffRating(world, c, 'youth');
+    const n = randInt(2, 4) + (fac >= 14 ? 1 : 0) + (fac >= 19 ? 1 : 0);
     const adj = (world.qAdj && world.qAdj[Math.min(c.tier, COUNTRY.tiers.length)]) || 0;
     for (let i = 0; i < n; i++) {
-      const p = makePlayer(world, c.id, c.rep - 14 + adj + (fac - 5) * 0.8 + (hoy - 50) / 12 + normal() * 3, pick(squadTemplate(20)), randInt(15, 16));
+      const p = makePlayer(world, c.id, c.rep - 14 + adj + (fac - 10) * 0.4 + (hoy - 50) / 12 + normal() * 3, pick(squadTemplate(20)), randInt(15, 16));
       // The national academy of the youngster's country helps too.
       const fed = world.intl && world.intl.fed && world.intl.fed[p.nat];
-      const nat = fed ? (fed.youth - 5) * 0.8 : 0;
-      p.pot = Math.min(99, Math.max(p.ovr + 8, Math.round(p.ovr + 14 + rand() * 18 + (fac - 5) * 1.2 + (hoy - 50) / 8 + (c.tier === 0 ? 3 : 0) + nat)));
+      const nat = fed ? (fed.youth - 10) * 0.4 : 0;
+      p.pot = Math.min(99, Math.max(p.ovr + 8, Math.round(p.ovr + 14 + rand() * 18 + (fac - 10) * 0.6 + (hoy - 50) / 8 + (c.tier === 0 ? 3 : 0) + nat)));
       p.acad = true;
       p.tk = { [c.id]: 0 }; p.ty = { [c.abroad || 'ENG']: 0 };
       p.con = null;

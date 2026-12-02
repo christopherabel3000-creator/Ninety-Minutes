@@ -303,8 +303,8 @@ function fedHtml(world, code) {
   const f = fedOf(world, code);
   const rows = Object.entries(FED_KINDS).map(([k, name]) => {
     const busy = f.projects.find(p => p.kind === k);
-    const act = busy ? `Being improved, ready ${shortDate(busy.done)}` : f[k] >= 10 ? 'As good as it can be' : `<button type="button" data-fedbuild="${k}">Improve for ${money(fedCost(f, k))}</button>`;
-    return `<tr><th scope="row">${esc(name)}</th><td>${f[k]} out of 10</td><td>${act}</td></tr>`;
+    const act = busy ? `Being improved, ready ${shortDate(busy.done)}` : f[k] >= 20 ? 'As good as it can be' : `<button type="button" data-fedbuild="${k}">Improve for ${money(fedCost(f, k))}</button>`;
+    return `<tr><th scope="row">${esc(name)}</th><td>${f[k]} out of 20</td><td>${act}</td></tr>`;
   }).join('');
   const log = f.log.slice(0, 5).map(x => `<li>${shortDate(x.d)}: ${money(x.amount)} for ${esc(x.why)}</li>`).join('');
   return `<h4>The federation</h4>

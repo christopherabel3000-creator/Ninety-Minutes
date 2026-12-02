@@ -17,7 +17,7 @@ import { createIntl } from './national.js';
 import { COUNTRIES } from './data/countries.js';
 const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
-export const SAVE_VERSION = 13;
+export const SAVE_VERSION = 14;
 export const COUNTRY = ENGLAND;
 // The stretched rating scale (scale.js) for England's levels and feeder leagues.
 for (const t of COUNTRY.tiers) rescaleTier(t);
@@ -221,6 +221,19 @@ export function migrate(world) {
       }
     }
     world.version = 13;
+  }
+  if (world.version === 13) {
+    // Facilities went from out of 10 to out of 20, rebalanced to leave room to build: 1 stays 1, 5 becomes 8,
+    // 10 becomes 17. Work under way (already paid for) still finishes as a full old step, two new levels.
+    const map = v => Math.max(1, Math.min(20, Math.round(1 + ((v || 1) - 1) * 1.8)));
+    const fix = (fac, projects) => {
+      if (fac) for (const k of ['train', 'youth']) if (fac[k] !== undefined) fac[k] = map(fac[k]);
+      for (const p of projects || []) if (p.kind !== 'stadium') p.step = 2;
+    };
+    for (const c of Object.values(world.clubs || {})) fix(c.facilities, c.projects);
+    for (const L of Object.values((world.lite && world.lite.c) || {})) for (const lc of Object.values(L.clubs || {})) if (lc.keep) fix(lc.keep.fac, lc.keep.projects);
+    for (const f of Object.values((world.intl && world.intl.fed) || {})) fix(f, f.projects);
+    world.version = 14;
   }
   // A save made in the middle of a match against a foreign club: take the visiting squad back out.
   for (const c of Object.values(world.clubs || {})) if (c.guest) { for (const id of c.squad) delete world.players[id]; delete world.clubs[c.id]; }

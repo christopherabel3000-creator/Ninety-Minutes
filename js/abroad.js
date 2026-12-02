@@ -68,7 +68,7 @@ function restoreBuilt(world, club, lc) {
   for (const p of k.projects || []) {
     if (world.date < p.done) club.projects.push(p);
     else if (p.kind === 'stadium') club.stadium.cap += Math.round(Math.max(1000, club.stadium.cap * 0.2) / 100) * 100;
-    else club.facilities[p.kind] = Math.min(10, (club.facilities[p.kind] || 1) + 1);
+    else club.facilities[p.kind] = Math.min(20, (club.facilities[p.kind] || 1) + (p.step || 1));
   }
 }
 

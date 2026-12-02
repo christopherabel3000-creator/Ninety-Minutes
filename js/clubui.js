@@ -51,11 +51,11 @@ export function clubView(section) {
   if (sec === 'facilities') {
     const projects = c.projects.map(p => `<li>${FACILITY[p.kind]}: finishes ${formatDate(p.done, false)} (${money(p.cost)})</li>`).join('');
     html += `<p>Stadium capacity ${c.stadium.cap.toLocaleString('en-GB')}${c.lastCrowd ? `; last home crowd ${c.lastCrowd.toLocaleString('en-GB')}` : ''}. The supporters are ${fansWord(c.fans)}.</p>
-    <p>Training ground: ${facilityWord(c.facilities.train)}, ${c.facilities.train} out of 10. Better facilities help every player develop.</p>
-    <p>Youth academy facilities: ${facilityWord(c.facilities.youth)}, ${c.facilities.youth} out of 10. Better facilities bring better youngsters.</p>
+    <p>Training ground: ${facilityWord(c.facilities.train)}, ${c.facilities.train} out of 20. Better facilities help every player develop.</p>
+    <p>Youth academy facilities: ${facilityWord(c.facilities.youth)}, ${c.facilities.youth} out of 20. Better facilities bring better youngsters.</p>
     ${projects ? `<h3>Work under way</h3><ul>${projects}</ul>` : ''}
     <h3>Ask the board</h3>
-    <ul class="plain">${['train', 'youth', 'stadium'].map(k => `<li><button type="button" data-project="${k}">${k === 'stadium' ? 'Expand the stadium' : `Upgrade the ${FACILITY[k].toLowerCase()}`}: about ${money(projectCost(c, k))}, ${Math.round(projectDays(k) / 30)} months</button></li>`).join('')}</ul>`;
+    <ul class="plain">${['train', 'youth', 'stadium'].map(k => `<li><button type="button" data-project="${k}">${k === 'stadium' ? 'Expand the stadium' : `Upgrade the ${FACILITY[k].toLowerCase()}`}: about ${money(projectCost(c, k))}, ${Math.round(projectDays(k) / 30)} months${k !== 'stadium' ? `, up one level from ${c.facilities[k]}` : ''}</button></li>`).join('')}</ul>`;
   }
   if (sec === 'staff') {
     html += `<p>Staff wages ${wk(staffWages(c))}; the board allows ${wk(f.sBudget || 0)}.</p>
