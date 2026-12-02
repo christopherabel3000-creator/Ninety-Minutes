@@ -35,6 +35,14 @@ const SHOUTS = [['encourage', 'Encourage'], ['demand', 'Demand more'], ['push', 
 // Whether the match being prepared is in a UEFA competition (then only the UEFA list can play).
 let uefaNow = false;
 let leagueNow = false; // a league match: players left off the league squad list cannot play
+// The Tactics page: setting up the team with no match in view.
+let planning = false;
+const here = () => planning ? 'tactics' : 'matchday';
+function curMi() {
+  if (live) return live.mi;
+  if (planning) { uefaNow = false; leagueNow = false; return { tier: ourClub().tier }; }
+  return userMatchOn(X.nextDay());
+}
 function ourId() { const w = W(); return w.followed || (w.mgr && w.mgr.nt ? ntClubId(w.mgr.nt.code) : null); }
 function ourClub() { return W().clubs[ourId()]; }
 
@@ -302,6 +310,7 @@ function opponentNote(m) {
 
 export function matchdayView() {
   const world = W();
+  planning = false;
   let m = userMatchOn(X.nextDay());
   if (m && world.date < m.day) { X.withRng(() => prepareDay(world, m.day)); m = userMatchOn(m.day) || m; }
   if (!m) return `<h2>Match day</h2><p>There is no match for us on the next day of fixtures.</p><button type="button" data-nav="home">Back to home</button>`;
@@ -319,6 +328,14 @@ export function matchdayView() {
   const missing = allSquad.filter(p => !availableFor(ourClub(), p) || barred.has(p.id));
   const changes = u.changes || [];
   u.changes = [];
+  const { rows, benchRows, avg } = selectionRows(u, squad);
+  const firstLeg = m.knockout && (m.knockout.agg[0] || m.knockout.agg[1]) ? `<p>First leg: ${esc(X.cname(m.a))} ${m.knockout.agg[1]}, ${esc(X.cname(m.h))} ${m.knockout.agg[0]}.</p>` : '';
+  planning = false;
+  const st = u.settings;
+  return matchdayHtml(m, u, tc, venue, opp, firstLeg, changes, missing, barred, squad, rows, benchRows, avg, st);
+}
+
+function selectionRows(u, squad) {
   const rows = u.slots.map((s, i) => {
     const opts = squad.slice().sort((a, b) => ratingAt(b, s.role) - ratingAt(a, s.role)).map(p => playerOption(p, s.role, p.id === s.pid)).join('');
     return `<tr><th scope="row">${posName(s.role)}</th><td><label class="sr" for="slot-${i}">${posName(s.role)}</label><select id="slot-${i}" data-md-slot="${i}">${opts}</select></td><td>${roleSelect(P(s.pid), s, `role-${i}`, `data-md-role="${i}"`)}</td><td>${ratingAt(P(s.pid), s.role)}</td><td>${Math.round(P(s.pid).cond)}%</td><td>${moraleWord(P(s.pid).mor)}</td></tr>`;
@@ -328,8 +345,45 @@ export function matchdayView() {
     return `<tr><th scope="row">Substitute ${i + 1}</th><td><label class="sr" for="bench-${i}">Substitute ${i + 1}</label><select id="bench-${i}" data-md-bench="${i}">${opts}</select></td><td>${P(id).ovr}</td></tr>`;
   }).join('');
   const avg = Math.round(u.slots.reduce((s, x) => s + ratingAt(P(x.pid), x.role), 0) / 11);
-  const firstLeg = m.knockout && (m.knockout.agg[0] || m.knockout.agg[1]) ? `<p>First leg: ${esc(X.cname(m.a))} ${m.knockout.agg[1]}, ${esc(X.cname(m.h))} ${m.knockout.agg[0]}.</p>` : '';
-  const st = u.settings;
+  return { rows, benchRows, avg };
+}
+
+function tacticsControls(u, tc) {
+  return `${famLine(u.formation, tc.style)}
+  ${savedSection(u)}
+  <div class="grid">
+    <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === u.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
+    ${styleSelects(tc, 'md-s', 'data-md-style')}
+    ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="md-t-${k}">${o.label}</label><select id="md-t-${k}" data-md-tactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === tc[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
+  </div>`;
+}
+
+// The Tactics page: formation, style, lineup and set pieces at any time; the set-up carries into the next match.
+export function tacticsView() {
+  const world = W(), club = ourClub();
+  if (!club || !world.followed) return '<h2>Tactics</h2><p>You need a club to set up a team.</p>';
+  planning = true;
+  uefaNow = false; leagueNow = false;
+  const u = userTeam(club.tier), tc = u.tactics;
+  u.changes = [];
+  const allSquad = club.squad.map(P);
+  const squad = allSquad.filter(p => availableFor(club, p));
+  const missing = allSquad.filter(p => !availableFor(club, p));
+  const { rows, benchRows, avg } = selectionRows(u, squad);
+  return `<h2>Tactics</h2>
+  <p>Try out formations, styles and lineups at any time. Whatever you leave here is your set-up for the next match. To teach the team a new system, use the Tactics focus on the Training page.</p>
+  ${missing.length ? `<p>Unavailable: ${missing.map(p => `${esc(playerName(p))} (${esc(availabilityText(p).toLowerCase())})`).join('; ')}.</p>` : ''}
+  <div class="actions"><button type="button" data-md="best">Pick my best team</button> <button type="button" data-md="player-info">Compare my players' skills</button></div>
+  <h3>Formation and tactics</h3>
+  ${tacticsControls(u, tc)}
+  <table><caption>Starting eleven, average rating in position ${avg}</caption>
+  <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Rating there</th><th scope="col">Condition</th><th scope="col">Morale</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><caption>Substitutes: name ${u.bench.length}, use up to ${benchRules(club.tier).subs}</caption>
+  <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Rating</th></tr></thead><tbody>${benchRows}</tbody></table>
+  ${setPieceSection(squad)}`;
+}
+
+function matchdayHtml(m, u, tc, venue, opp, firstLeg, changes, missing, barred, squad, rows, benchRows, avg, st) {
   return `<h2>Match day: ${esc(X.cname(m.h))} against ${esc(X.cname(m.a))}</h2>
   <p>${formatDate(m.day)}, ${esc(m.label)}, ${venue} against ${esc(X.cname(opp))}.</p>
   ${firstLeg}
@@ -343,13 +397,7 @@ export function matchdayView() {
     <button type="button" data-md="best">Pick my best team</button>
   </div>
   <h3>Formation and tactics</h3>
-  ${famLine(u.formation, tc.style)}
-  ${savedSection(u)}
-  <div class="grid">
-    <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === u.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
-    ${styleSelects(tc, 'md-s', 'data-md-style')}
-    ${Object.entries(TACTIC_OPTIONS).map(([k, o]) => `<div><label for="md-t-${k}">${o.label}</label><select id="md-t-${k}" data-md-tactic="${k}">${o.values.map((v, i) => `<option value="${i}" ${i === tc[k] ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('')}
-  </div>
+  ${tacticsControls(u, tc)}
   <table><caption>Starting eleven, average rating in position ${avg}</caption>
   <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Rating there</th><th scope="col">Condition</th><th scope="col">Morale</th></tr></thead><tbody>${rows}</tbody></table>
   <table><caption>Substitutes: name ${u.bench.length}, use up to ${benchRules(m.tier).subs}</caption>
@@ -671,20 +719,20 @@ function commitResult() {
 export function handleClick(b) {
   const d = b.dataset;
   const world = W();
-  if (d.mdSavetac !== undefined) { const mi2 = userMatchOn(X.nextDay()); const u = userTeam(mi2.tier); saveTactic(u, +d.mdSavetac); X.autosave(); X.go('matchday', null, false); X.announce(`Saved as ${u.saved[+d.mdSavetac].name}.`); return true; }
-  if (d.mdLoadtac !== undefined) { const mi2 = userMatchOn(X.nextDay()); const u = userTeam(mi2.tier); const sv = u.saved[+d.mdLoadtac]; applySaved(u, mi2.tier, sv); X.autosave(); X.go('matchday', null, false); X.announce(`Using ${sv.name}: ${tacDesc(sv)}.`); return true; }
+  if (d.mdSavetac !== undefined) { const mi2 = curMi(); const u = userTeam(mi2.tier); saveTactic(u, +d.mdSavetac); X.autosave(); X.go(here(), null, false); X.announce(`Saved as ${u.saved[+d.mdSavetac].name}.`); return true; }
+  if (d.mdLoadtac !== undefined) { const mi2 = curMi(); const u = userTeam(mi2.tier); const sv = u.saved[+d.mdLoadtac]; applySaved(u, mi2.tier, sv); X.autosave(); X.go(here(), null, false); X.announce(`Using ${sv.name}: ${tacDesc(sv)}.`); return true; }
   if (d.mdUnsub !== undefined) { live.pending.splice(+d.mdUnsub, 1); renderLive(); return true; }
   if (!d.md) return false;
-  const mi = live ? live.mi : userMatchOn(X.nextDay());
+  const mi = curMi();
   switch (d.md) {
-    case 'best': pickBest(mi.tier); X.go('matchday', null, false); X.announce('Best team picked.'); return true;
+    case 'best': pickBest(mi.tier); X.go(here(), null, false); X.announce('Best team picked.'); return true;
     case 'kickoff': case 'instant': {
       const u = userTeam(mi.tier), bad = lineupProblem(world, ourClub(), u.slots, u.bench);
       if (bad) { X.announce(bad); return true; }
       X.autosave(); startLive(d.md === 'instant'); return true;
     }
     case 'player-info': X.go('skills'); return true;
-    case 'back-selection': X.go('matchday'); return true;
+    case 'back-selection': X.go(here()); return true;
     case 'pause': live.waitStop = true; renderLive(); X.announceAppend('Changes will be made at the next stoppage.'); return true;
     case 'cancelstop': live.waitStop = false; renderLive(); X.announceAppend('Play on.'); return true;
     case 'resume': resume(); return true;
@@ -732,7 +780,7 @@ function shoutEvent(kind) {
 
 export function handleChange(el) {
   const d = el.dataset;
-  const mi = live ? live.mi : userMatchOn(X.nextDay());
+  const mi = curMi();
   if (!mi) return false;
   const world = W();
   if (d.mdRole !== undefined) {
@@ -747,11 +795,11 @@ export function handleChange(el) {
     X.announce(`${P(sl.pid).l}: ${ROLES[slotRole(P(sl.pid), sl)].name}.`);
     return true;
   }
-  if (d.mdSlot !== undefined) { assign(mi.tier, 'slot', +d.mdSlot, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
-  if (d.mdBench !== undefined) { assign(mi.tier, 'bench', +d.mdBench, +el.value); X.go('matchday', null, false); refocus(el.id); return true; }
-  if (d.mdFormation !== undefined) { setUserFormation(mi.tier, el.value); X.go('matchday', null, false); refocus(el.id); return true; }
+  if (d.mdSlot !== undefined) { assign(mi.tier, 'slot', +d.mdSlot, +el.value); X.go(here(), null, false); refocus(el.id); return true; }
+  if (d.mdBench !== undefined) { assign(mi.tier, 'bench', +d.mdBench, +el.value); X.go(here(), null, false); refocus(el.id); return true; }
+  if (d.mdFormation !== undefined) { setUserFormation(mi.tier, el.value); X.go(here(), null, false); refocus(el.id); return true; }
   if (d.mdTactic) { userTeam(mi.tier).tactics[d.mdTactic] = +el.value; return true; }
-  if (d.mdStyle) { userTeam(mi.tier).tactics[d.mdStyle] = el.value; X.go('matchday', null, false); refocus(el.id); X.announce(STYLE_OPTIONS[d.mdStyle].values[el.value][1]); return true; }
+  if (d.mdStyle) { userTeam(mi.tier).tactics[d.mdStyle] = el.value; X.go(here(), null, false); refocus(el.id); X.announce(STYLE_OPTIONS[d.mdStyle].values[el.value][1]); return true; }
   if (d.mdSp) {
     const sp = ourSp();
     if (d.mdSp === 'rt' || d.mdSp === 'def' || d.mdSp === 'fr') sp[d.mdSp] = el.value; else if (el.value) sp[d.mdSp] = +el.value; else delete sp[d.mdSp];

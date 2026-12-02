@@ -2,7 +2,7 @@ import { seedRng, rngState } from './rng.js';
 import { setWorld } from './ability.js';
 import { createWorld, migrate, COUNTRY, formatDate, shortDate, seasonLabel, divKey, divisionName, SAVE_VERSION } from './world.js';
 import { advanceDay, table, divisionOf, clubFixtures, tieText, NOTE_CODES, nextEventDay, prepareDay, D, H, A, HG, AG } from './season.js';
-import { initMatchday, matchdayView, liveView, reportView, skillsView, userMatchOn, handleClick as mdClick, handleChange as mdChange, liveActive, onLiveRendered } from './matchday.js';
+import { initMatchday, matchdayView, tacticsView, liveView, reportView, skillsView, userMatchOn, handleClick as mdClick, handleChange as mdChange, liveActive, onLiveRendered } from './matchday.js';
 import { POSITIONS, POS_ORDER, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
 import { initSquadUI, squadTable, playerView, trainingView, topScorers, handleClick as sqClick, handleChange as sqChange } from './squadui.js';
@@ -94,7 +94,7 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['search', 'Search'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
+  ['home', 'Home'], ['search', 'Search'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['tactics', 'Tactics'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
   ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'], ['guide', 'How to play'],
 ];
 const NAV_NO_CLUB = ['home', 'search', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves', 'guide'];
@@ -133,6 +133,7 @@ VIEWS.matchday = () => matchdayView();
 VIEWS.live = () => liveView();
 VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
+VIEWS.tactics = () => tacticsView();
 VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + bTeamPlayerBlock(world, world.players[id], esc) + playerTransferBlock(world.players[id]) : '');
 VIEWS.dressing = () => dressingView();
 VIEWS.search = (arg) => searchView(arg);
