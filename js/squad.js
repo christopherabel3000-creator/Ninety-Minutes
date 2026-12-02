@@ -273,8 +273,10 @@ export function onSlowTurn(world, club) { return (Math.floor((world.nextWeek || 
 function tacticsTarget(world, club) {
   const u = world.user || {}, saved = (u.saved || []).filter(Boolean);
   const tt = clubTraining(club).tt;
+  const tr = clubTraining(club);
+  if (tt === 'custom') return { main: { formation: tr.ttf || club.formation || '4-4-2', style: tr.tts || 'balanced' }, others: saved.map(x => ({ formation: x.formation, style: x.tactics.style })) };
   const pickT = tt !== undefined && tt !== 'current' && saved[+tt] ? saved[+tt] : null;
-  const main = pickT ? { formation: pickT.formation, style: pickT.tactics.style } : { formation: u.formation, style: u.tactics && u.tactics.style };
+  const main = pickT ? { formation: pickT.formation, style: pickT.tactics.style } : { formation: u.formation || club.formation || '4-4-2', style: (u.tactics && u.tactics.style) || 'balanced' };
   return { main, others: saved.filter(x => x !== pickT).map(x => ({ formation: x.formation, style: x.tactics.style })) };
 }
 export function weekTick(world) {

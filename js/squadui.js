@@ -4,7 +4,7 @@ import { NATION } from './data/nations.js';
 import { POSITIONS, POS_ORDER, ATTRS, OUTFIELD, GK_ATTRS, ratingAt, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
 import { tfOf, famWord } from './familiar.js';
-import { formationLabel, STYLE_OPTIONS } from './tactics.js';
+import { formationLabel, STYLE_OPTIONS, FORMATION_NAMES } from './tactics.js';
 import { availabilityText, moraleWord, TEAM_FOCUS, INTENSITY, INDIVIDUAL, GROUPS, groupOf, groupFocus, clubTraining, seasonAverage, injuryText } from './squad.js';
 
 let X = null;
@@ -72,8 +72,12 @@ function tacticsTraining(world, c, tr) {
   const u = world.user || {}, saved = (u.saved || []).map((sv, i) => [sv, i]).filter(([sv]) => sv);
   const tf = tfOf(world, c);
   const rows = (o, name) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><th scope="row">${esc(name(k))}</th><td>${famWord(v)} (${Math.round(v)})</td></tr>`).join('');
-  return `<div><label for="t-tt">Tactics to work on</label><select id="t-tt" data-ttarget><option value="current" ${!tr.tt || tr.tt === 'current' ? 'selected' : ''}>The current set-up: ${esc(formationLabel(u.formation || '4-4-2'))}, ${esc(STYLE_OPTIONS.style.values[(u.tactics && u.tactics.style) || 'balanced'][0].toLowerCase())}</option>${saved.map(([sv, i]) => `<option value="${i}" ${String(tr.tt) === String(i) ? 'selected' : ''}>${esc(sv.name)}: ${esc(formationLabel(sv.formation))}, ${esc(STYLE_OPTIONS.style.values[sv.tactics.style || 'balanced'][0].toLowerCase())}</option>`).join('')}</select></div>
-  <p>${tr.focus === 'tactics' ? 'The team is working on its tactics this week.' : 'Choose the Tactics team focus to work on these; matches also teach the team the shape and style it plays.'}</p>
+  const stName = k => STYLE_OPTIONS.style.values[k || 'balanced'][0];
+  const custom = tr.tt === 'custom';
+  return `<h3>Tactical system</h3><div class="grid"><div><label for="t-tt">Tactics to work on</label><select id="t-tt" data-ttarget><option value="current" ${!tr.tt || tr.tt === 'current' ? 'selected' : ''}>The current set-up: ${esc(formationLabel(u.formation || c.formation || '4-4-2'))}, ${esc(stName(u.tactics && u.tactics.style).toLowerCase())}</option>${saved.map(([sv, i]) => `<option value="${i}" ${String(tr.tt) === String(i) ? 'selected' : ''}>${esc(sv.name)}: ${esc(formationLabel(sv.formation))}, ${esc(stName(sv.tactics.style).toLowerCase())}</option>`).join('')}<option value="custom" ${custom ? 'selected' : ''}>A new system of my choice</option></select></div>
+  ${custom ? `<div><label for="t-ttf">Formation to install</label><select id="t-ttf" data-ttf>${FORMATION_NAMES.map(f => `<option value="${f}" ${(tr.ttf || c.formation || '4-4-2') === f ? 'selected' : ''}>${esc(formationLabel(f))}</option>`).join('')}</select></div>
+  <div><label for="t-tts">Style to install</label><select id="t-tts" data-tts>${Object.keys(STYLE_OPTIONS.style.values).map(k => `<option value="${k}" ${(tr.tts || 'balanced') === k ? 'selected' : ''}>${esc(stName(k))}</option>`).join('')}</select></div>` : ''}</div>
+  <p>${tr.focus === 'tactics' ? 'The team is working on its tactics this week.' : 'Choose the Tactics team focus to work on these; matches also teach the team the shape and style it plays.'}${custom ? ' When it is ready, pick the same formation and style on match day (and save it to a tactic slot to keep it).' : ''}</p>
   <table><caption>How well the team knows each formation</caption><thead><tr><th scope="col">Formation</th><th scope="col">Knows it</th></tr></thead><tbody>${rows(tf.f, formationLabel)}</tbody></table>
   <table><caption>How well the team knows each style</caption><thead><tr><th scope="col">Style</th><th scope="col">Knows it</th></tr></thead><tbody>${rows(tf.s, k => STYLE_OPTIONS.style.values[k] ? STYLE_OPTIONS.style.values[k][0] : k)}</tbody></table>`;
 }
@@ -129,7 +133,9 @@ export function handleChange(el) {
     X.announce(el.value ? `${p.l} will learn to play ${POSITIONS[el.value].name.toLowerCase()}.` : 'No longer learning a position.');
     return true;
   }
-  if (d.ttarget !== undefined) { clubTraining(world.clubs[world.followed]).tt = el.value; X.announce('Done.'); return true; }
+  if (d.ttarget !== undefined) { clubTraining(world.clubs[world.followed]).tt = el.value; X.go('training', null, false); const t = document.getElementById(el.value === 'custom' ? 't-ttf' : 't-tt'); if (t) t.focus(); X.announce(el.value === 'custom' ? 'Choose the formation and style to install.' : 'Done.'); return true; }
+  if (d.ttf !== undefined) { clubTraining(world.clubs[world.followed]).ttf = el.value; X.announce(`Installing ${formationLabel(el.value)}.`); return true; }
+  if (d.tts !== undefined) { clubTraining(world.clubs[world.followed]).tts = el.value; X.announce(`Installing the ${STYLE_OPTIONS.style.values[el.value][0].toLowerCase()} style.`); return true; }
   if (d.tfocus !== undefined) { clubTraining(world.clubs[world.followed]).focus = el.value; X.go('training', null, false); const f = document.getElementById('t-focus'); if (f) f.focus(); X.announce(`${TEAM_FOCUS[el.value].note} ${intensityNote(clubTraining(world.clubs[world.followed]).intensity)}`); return true; }
   if (d.tint !== undefined) { clubTraining(world.clubs[world.followed]).intensity = el.value; document.getElementById('t-note').textContent = `${TEAM_FOCUS[clubTraining(world.clubs[world.followed]).focus].note} ${intensityNote(el.value)}`; return true; }
   return false;
