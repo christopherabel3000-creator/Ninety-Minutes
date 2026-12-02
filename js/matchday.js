@@ -9,7 +9,7 @@ import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, 
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
 import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel, STYLE_OPTIONS, aiStyle } from './tactics.js';
 import { chance } from './rng.js';
-import { ROLES, rolesFor, slotRole, roleEdge, fitWord, bestRole } from './roles.js';
+import { ROLES, rolesFor, slotRole, roleEdge, fitWord, bestRole, keySkills } from './roles.js';
 import { famValue, famWord } from './familiar.js';
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, FK_ROUTINES, aiSetPieces } from './match.js';
 import { TALKS, teamTalk, harmony } from './dressing.js';
@@ -380,7 +380,21 @@ export function tacticsView() {
   <thead><tr><th scope="col">Position</th><th scope="col">Player</th><th scope="col">Role</th><th scope="col">Rating there</th><th scope="col">Condition</th><th scope="col">Morale</th></tr></thead><tbody>${rows}</tbody></table>
   <table><caption>Substitutes: name ${u.bench.length}, use up to ${benchRules(club.tier).subs}</caption>
   <thead><tr><th scope="col">Place</th><th scope="col">Player</th><th scope="col">Rating</th></tr></thead><tbody>${benchRows}</tbody></table>
-  ${setPieceSection(squad)}`;
+  ${setPieceSection(squad)}
+  ${rolesGuide()}`;
+}
+
+// What each role does, by position, with the skills that matter most in it.
+export function rolesGuide() {
+  const groups = [['Goalkeepers', ['GK']], ['Centre-backs', ['CB']], ['Full-backs', ['RB']], ['Wing-backs', ['RWB']], ['Defensive midfielders', ['DM']], ['Central midfielders', ['CM']], ['Attacking midfielders', ['AM']], ['Wide midfielders and wingers', ['RM', 'RW']], ['Strikers', ['ST']]];
+  const shown = new Set();
+  const PLACE = { GK: 'goalkeeper', CB: 'centre-back', RB: 'full-back', LB: 'full-back', RWB: 'wing-back', LWB: 'wing-back', DM: 'defensive midfield', CM: 'central midfield', AM: 'attacking midfield', RM: 'wide midfield', LM: 'wide midfield', RW: 'wing', LW: 'wing', ST: 'striker' };
+  const where = k => [...new Set(ROLES[k].pos.map(x => PLACE[x]))];
+  return `<h3>Player roles</h3><p>A role changes how a player does his job and which skills count. "Fit" in each role menu says how well a player suits it.</p>` + groups.map(([name, ps]) => {
+    const ks = [...new Set(ps.flatMap(x => rolesFor(x)))].filter(k => !shown.has(k));
+    ks.forEach(k => shown.add(k));
+    return `<h4>${name}</h4><ul>${ks.map(k => { const w = where(k); return `<li>${esc(ROLES[k].name)}: ${esc(ROLES[k].note || '')} Key skills: ${keySkills(k).map(a => ATTRS[a].toLowerCase()).join(', ')}.${w.length > 1 ? ` Can be used at ${w.join(' or ')}.` : ''}</li>`; }).join('')}</ul>`;
+  }).join('');
 }
 
 function matchdayHtml(m, u, tc, venue, opp, firstLeg, changes, missing, barred, squad, rows, benchRows, avg, st) {
