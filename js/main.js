@@ -264,9 +264,10 @@ VIEWS.home = () => {
   ${c.board && c.board.obj ? `<p>The board want you to ${esc(c.board.obj.toLowerCase())}. They are ${confWord(c.board.conf)}.</p>` : ''}
   ${(world.mgrOffers || []).length ? '<p>You have offers waiting on the Career page.</p>' : ''}
   <div class="actions">
-    ${off && today ? `<button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : off ? (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : today ? `
+    ${off && today ? `<button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : off ? `<button type="button" data-act="next-week">Play one week</button> ` + (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : today ? `
     <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>
     <button type="button" data-act="end-season">Play to the end of the season</button>` : `
+    <button type="button" data-act="next-week">Play one week</button>
     <button type="button" data-act="next-match">Play to our next match</button>
     <button type="button" data-act="next-day">Play the next day of fixtures</button>
     <button type="button" data-act="end-season">Play to the end of the season</button>`}
@@ -723,14 +724,33 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'next-week': {
-      const target = world.date + 7;
+      // One week: other fixtures play, everyone trains. Stops early for our own match, and before the season
+      // starts (that has its own button).
+      const target = world.date + 7, had = world.followed;
+      let stopMatch = false;
       withRng(() => {
         let g = 0;
-        while (nextEventDay(world) <= target && g++ < 50) { if (userMatchOn(nextEventDay(world))) break; advanceDay(world); }
-        if (world.date < target && world.phase === 'season') prepareDay(world, target);
+        while (g++ < 50) {
+          const nd = nextEventDay(world);
+          if (nd > target) break;
+          if (userMatchOn(nd)) { stopMatch = true; break; }
+          if (world.phase === 'offseason' && nd >= world.startDay) break;
+          advanceDay(world);
+          if (had && !world.followed) break;
+        }
+        const nd = nextEventDay(world);
+        let lim = target;
+        if (stopMatch || (world.phase === 'offseason' && nd >= world.startDay)) lim = Math.min(lim, nd - 1);
+        if (world.date < lim && (!had || world.followed)) prepareDay(world, lim);
       });
-      go('home', null, false);
-      announce(world.followed ? `You are the new manager of ${cname(world.followed)}.` : `${formatDate(world.date)}. ${world.vacancies.length} clubs are looking for a manager.`);
+      if (stopMatch) {
+        const mi = userMatchOn(nextEventDay(world));
+        go('matchday');
+        announce(`Match day: ${cname(mi.h)} against ${cname(mi.a)}, ${formatDate(mi.day)}.`);
+      } else {
+        go('home', null, false);
+        announce(had && world.followed ? `${formatDate(world.date)}. A week of training is done.` : world.followed ? `You are the new manager of ${cname(world.followed)}.` : had ? (world.news[0] ? world.news[0].text : 'You have lost your job.') : `${formatDate(world.date)}. ${world.vacancies.length} clubs are looking for a manager.`);
+      }
       autosave();
       return;
     }
