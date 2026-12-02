@@ -234,6 +234,7 @@ function abroadHome(id) {
   ${(world.mgrOffers || []).length ? '<p>You have offers waiting on the Career page.</p>' : ''}
   <div class="actions">${today ? `
     <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : `
+    <button type="button" data-act="next-week">Play one week</button>
     <button type="button" data-act="next-match">Play to our next match</button>
     <button type="button" data-act="next-day">Play the next day of fixtures</button>`}
     <button type="button" data-act="end-season">Play to the end of our season</button>
@@ -725,8 +726,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     case 'next-week': {
-      // One week: other fixtures play, everyone trains. Stops early for our own match, and before the season
-      // starts (that has its own button).
+      // One week: other fixtures play, everyone trains. Stops early for our own match.
       const target = world.date + 7, had = world.followed;
       let stopMatch = false;
       withRng(() => {
@@ -735,13 +735,12 @@ document.addEventListener('click', async (e) => {
           const nd = nextEventDay(world);
           if (nd > target) break;
           if (userMatchOn(nd)) { stopMatch = true; break; }
-          if (world.phase === 'offseason' && nd >= world.startDay) break;
           advanceDay(world);
           if (had && !world.followed) break;
         }
         const nd = nextEventDay(world);
         let lim = target;
-        if (stopMatch || (world.phase === 'offseason' && nd >= world.startDay)) lim = Math.min(lim, nd - 1);
+        if (stopMatch) lim = Math.min(lim, nd - 1);
         if (world.date < lim && (!had || world.followed)) prepareDay(world, lim);
       });
       if (stopMatch) {
