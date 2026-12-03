@@ -237,7 +237,6 @@ function abroadHome(id) {
     <button type="button" data-act="next-week">Play one week</button>
     <button type="button" data-act="next-match">Play to our next match</button>
     <button type="button" data-act="next-day">Play the next day of fixtures</button>`}
-    <button type="button" data-act="end-season">Play to the end of our season</button>
   </div>
   ${digestHtml(world, { esc, shortDate, nationName })}`;
 }
@@ -267,12 +266,10 @@ VIEWS.home = () => {
   ${(world.mgrOffers || []).length ? '<p>You have offers waiting on the Career page.</p>' : ''}
   <div class="actions">
     ${off && today ? `<button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : off ? `<button type="button" data-act="next-week">Play one week</button> ` + (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : today ? `
-    <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>
-    <button type="button" data-act="end-season">Play to the end of the season</button>` : `
+    <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : `
     <button type="button" data-act="next-week">Play one week</button>
     <button type="button" data-act="next-match">Play to our next match</button>
-    <button type="button" data-act="next-day">Play the next day of fixtures</button>
-    <button type="button" data-act="end-season">Play to the end of the season</button>`}
+    <button type="button" data-act="next-day">Play the next day of fixtures</button>`}
   </div>
   ${digestHtml(world, { esc, shortDate, nationName })}`;
 };
@@ -684,7 +681,7 @@ document.addEventListener('click', async (e) => {
   if (srClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
-  if (world && ['next-match', 'next-day', 'end-season', 'next-week', 'start-season'].includes(d.act)) markSeen(world);
+  if (world && ['next-match', 'next-day', 'next-week', 'start-season'].includes(d.act)) markSeen(world);
   if (d.nav) { if (d.nav === 'saves') return openSaves(); return go(d.nav); }
   if (d.club) return go('club', +d.club);
   if (d.lclub) return go('lclub', d.lclub);
@@ -754,7 +751,7 @@ document.addEventListener('click', async (e) => {
       autosave();
       return;
     }
-    case 'next-match': case 'next-day': case 'end-season':
+    case 'next-match': case 'next-day':
       b.disabled = true;
       await new Promise(r => setTimeout(r, 10));
       play(d.act);

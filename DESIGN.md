@@ -568,7 +568,7 @@ Changes are made only when the ball is out of play: "Make changes at the next st
 ## 26. Finding your way: the news digest and search
 
 ### What has changed since you last played
-- Every news item gets a running number the first time the game looks at it. Pressing any button that plays on (to the next match, the next day, the end of the season, the start of the season, the next week) marks everything up to then as read.
+- Every news item gets a running number the first time the game looks at it. Pressing any button that plays on (to the next match, the next day, the start of the season, the next week) marks everything up to then as read.
 - The home page (club, national team or out of work) then shows "Since you last played: N items" in place of the latest five, under level-4 headings with counts, in this order: Needs your attention (job approaches, players asking for a word, transfer requests, contracts ending, the board), Your club (or Your team: anything naming our club, our players, our nation or "we"), Competitions, International, Around the game. At most 10 items under each heading; the rest are on the News page. With nothing new, it shows the latest few as before.
 - The News page starts new items with "New." so they can be found by ear.
 - Grouping is by the wording of the item, so it needs no change where news is written. Old saves start with everything read.

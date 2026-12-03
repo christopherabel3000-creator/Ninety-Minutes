@@ -15,7 +15,6 @@ const SECTIONS = [
   <ul>
     <li>Play to our next match: everything up to the day of your next match.</li>
     <li>Play one day, or Play the next day of fixtures, for a closer look.</li>
-    <li>Play to the end of the season, when you just want the results.</li>
     <li>In the summer, buttons take you on to the transfer window and to the start of the next season.</li>
   </ul>
   <p>On a match day the Home page shows Go to match day instead. The game stops to tell you about anything that needs you: a job offer, a player asking for a word, a bid for one of your players.</p>
