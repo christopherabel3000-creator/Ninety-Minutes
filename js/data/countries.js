@@ -128,18 +128,20 @@ const BATCH1 = [
   },
   {
     // Major League Soccer (closed, 30 clubs). The game starts straight in the summer-to-spring format the league
-    // adopts from 2027-28: five divisions of six, 34 games (division rivals twice, everyone else once, the last
-    // five games against division rivals), a winter break from mid-December to early February, and a 16-club
-    // play-off (two-legged round of 16 and quarter-finals, then one-off semi-finals and final at the higher seed).
+    // announced on 3 December 2026 for 2027-28: a single table of 30, five divisions of six by region, 34 games (the
+    // Division Series, home and away against division rivals, on one matchday a month from July to November and the
+    // last five matchdays; every other club once), a winter break from mid-December to early February, pauses for
+    // the international windows, and a 16-club play-off (the five division winners and the next eleven, seeded by
+    // the single table; two-legged first round and quarter-finals, then one-off semi-finals and final at the higher seed).
     code: 'USA', name: 'United States and Canada', conf: 'North and Central America', mls: true, tiebreak: 'wins',
-    start: [7, 18], end: [5, 1], breaks: [[12, 13, 2, 5]],
+    start: [7, 18], end: [5, 1], breaks: [[12, 13, 2, 5], [9, 21, 10, 6], [11, 9, 11, 17], [3, 22, 3, 31]],
     tiers: [
       { name: 'Continental Soccer League', size: 6, closed: true, quality: 63, spread: 4, groups: [
         { name: 'Northeast Division', towns: ['New York', 'Boston', 'Philadelphia', 'Montreal', 'Toronto'] },
         { name: 'Southeast Division', towns: ['Washington', 'Charlotte', 'Atlanta', 'Miami', 'Orlando', 'Nashville'] },
         { name: 'Central Division', towns: ['Chicago', 'Columbus', 'Cincinnati', 'St. Louis', 'Kansas City', 'Minneapolis'] },
-        { name: 'South Division', towns: ['Dallas', 'Houston', 'Austin', 'Los Angeles', 'San Diego'] },
-        { name: 'West Division', towns: ['Seattle', 'Portland', 'Vancouver', 'San Jose', 'Salt Lake City', 'Denver'] },
+        { name: 'Southwest Division', towns: ['Dallas', 'Houston', 'Austin', 'Los Angeles', 'San Diego'] },
+        { name: 'Northwest Division', towns: ['Seattle', 'Portland', 'Vancouver', 'San Jose', 'Salt Lake City', 'Denver'] },
       ] },
     ],
     feeder: null,

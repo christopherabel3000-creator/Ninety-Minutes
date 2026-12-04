@@ -9,7 +9,7 @@
 import { initTraining } from './homegrown.js';
 import { assignDual } from './dual.js';
 import { homeNat, homeNats, roomFor } from './foreign.js';
-import { CFG, liteHooks, liteTable } from './lite.js';
+import { CFG, liteHooks, liteTable, overallDiv } from './lite.js';
 import { COUNTRY } from './world.js';
 import { makePlayer, squadTemplate, clubStrength } from './players.js';
 import { namesFor, langGroup } from './data/names2.js';
@@ -478,8 +478,12 @@ export function liteDivOf(world, id) {
 export function abroadPosition(world, id) {
   const c = world.clubs[id], L = world.lite.c[c.abroad], d = liteDivOf(world, id);
   if (!d) return null;
-  const rows = liteTable(L, d), r = rows.find(x => x.id === id);
-  return r ? { pos: r.pos, n: rows.length, played: r.p, pts: r.pts, div: d, row: r } : null;
+  // North American league: the place in the one table of all its clubs.
+  // Its division's Division Series standings are given as well.
+  const mls = !!CFG[c.abroad].mls, all = mls ? overallDiv(L) : d;
+  const rows = liteTable(L, all), r = rows.find(x => x.id === id);
+  const ser = mls ? liteTable(L, d, true).find(x => x.id === id) : null;
+  return r ? { pos: r.pos, n: rows.length, played: r.p, pts: r.pts, div: all, row: r, ser: ser && { pos: ser.pos, n: d.clubs.length, pts: ser.pts, played: ser.p, name: d.name.split(', ').pop() } } : null;
 }
 // The board's aim: by the club's standing among its league rivals.
 export function setAbroadObjective(world, club) {

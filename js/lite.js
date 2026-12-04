@@ -256,19 +256,7 @@ function newSeason(world, L, y) {
     });
     const divs = L.divs.filter(d => d.t === t);
     if (C.mls) {
-      // 34 games: every other club once, then the five return games against division rivals at the end.
-      const all = divs.flatMap(d => d.clubs);
-      const rounds = doubleRR(all).slice(0, all.length - 1);
-      const back = divs.map(d => {
-        const first = new Set(rounds.flat().filter(([h, a]) => d.clubs.includes(h) && d.clubs.includes(a)).map(([h, a]) => `${h}-${a}`));
-        const pairs = [];
-        for (const h of d.clubs) for (const a of d.clubs) if (first.has(`${a}-${h}`)) pairs.push([h, a]);
-        return scheduleRounds(pairs, d.clubs);
-      });
-      const nb = Math.max(...back.map(b => b.length));
-      for (let i = 0; i < nb; i++) rounds.push(back.flatMap(b => b[i] || []));
-      const ds = dates(cal, cal.start, cal.end, rounds.length);
-      rounds.forEach((g, r) => g.forEach(([h, a]) => divs[0].fx.push([ds[r], h, a, -1, -1])));
+      mlsSchedule(divs, cal, y);
     } else {
       for (const d of divs) {
         const rounds = rrRounds(d.clubs, tier.rr || 2);
@@ -281,6 +269,58 @@ function newSeason(world, L, y) {
   });
   L.cups = (C.cups || []).map(cu => makeCup(L, C, cu, cal, y));
   if (liteHooks.seasonStart) liteHooks.seasonStart(world, L);
+}
+
+// The North American league from 2027-28 (format announced 3 December 2026): 34 matchdays.
+//   - Division Series: each club plays its five division rivals home and away (10 games), on ten matchdays kept for
+//     division games only: one a month from July to November before the winter break, then the last five matchdays
+//     of the regular season.
+//   - Every other club once (24 games): each club hosts three clubs from each of the other four divisions and
+//     visits the other three. Hosting swaps every season, so every club hosts every other at least every two years.
+// The 24 cross-division matchdays: each division is split into two halves of three, and the ten halves are paired
+// by the eight rounds of a round robin of ten in which the halves of one division never meet (the circle method,
+// with the left-out round being the five division pairs). Each pairing of two halves is played as three rounds.
+function mlsSchedule(divs, cal, y) {
+  const fixed = divs.map(d => d.clubs.slice().sort((a, b) => a - b));
+  // Hosting between divisions a < b: club i of a hosts club j of b when (j - i) mod 6 is 0, 1 or 2; swapped in odd years.
+  const host = (x, y2) => {
+    const a = fixed.findIndex(c => c.includes(x)), b = fixed.findIndex(c => c.includes(y2));
+    const [lo, hi, i, j] = a < b ? [x, y2, fixed[a].indexOf(x), fixed[b].indexOf(y2)] : [y2, x, fixed[b].indexOf(y2), fixed[a].indexOf(x)];
+    const n = fixed[a < b ? b : a].length, k = ((j - i) % n + n) % n;
+    const loHosts = (k < n / 2) !== (y % 2 === 1);
+    return loHosts ? [lo, hi] : [hi, lo];
+  };
+  // Halves: ten groups of three. Circle vertices: 9 is the fixed point, 0..8 turn.
+  const halves = [];
+  shuffle(fixed.map(c => shuffle(c.slice()))).forEach(c => { halves.push(c.slice(0, 3), c.slice(3)); });
+  // Division pairs sit on round 0 of the circle: {9,0}, {1,8}, {2,7}, {3,6}, {4,5}.
+  const at = [[9, 0], [1, 8], [2, 7], [3, 6], [4, 5]];
+  const vert = []; at.forEach(([u, v], d) => { vert[u] = halves[2 * d]; vert[v] = halves[2 * d + 1]; });
+  const cross = [];
+  for (let r = 1; r <= 8; r++) {
+    const pairs = [[9, r]];
+    for (let k = 1; k <= 4; k++) pairs.push([(r + k) % 9, (r - k + 9) % 9]);
+    for (let s2 = 0; s2 < 3; s2++) cross.push(pairs.flatMap(([u, v]) => vert[u].map((x, i) => host(x, vert[v][(i + s2) % 3]))));
+  }
+  const series = fixed.map(c => doubleRR(c)); // ten rounds: five, then the five return games
+  const ds = dates(cal, cal.start, cal.end, 34);
+  // One Division Series matchday in each month from July to November (the middle matchday of the month), and the last five.
+  const divDays = new Set(ds.map((d, i) => i).slice(-5));
+  const firstHalf = [];
+  for (let m = 6; m <= 10; m++) {
+    const idx = ds.map((d, i) => i).filter(i => new Date(ds[i] * 86400000).getUTCMonth() === m && !divDays.has(i));
+    if (idx.length) firstHalf.push(idx[Math.floor((idx.length - 1) / 2)]);
+  }
+  // Should a month have no matchday at all, take the earliest free ones.
+  for (let i = 0; firstHalf.length < 5 && i < ds.length; i++) if (!firstHalf.includes(i) && !divDays.has(i)) firstHalf.push(i);
+  firstHalf.sort((a, b) => a - b).forEach(i => divDays.add(i));
+  const order = shuffle(cross);
+  let c = 0, sr = 0;
+  ds.forEach((day, i) => {
+    const games = divDays.has(i) ? series.flatMap(rounds => rounds[sr]) : order[c++];
+    if (divDays.has(i)) sr++;
+    games.forEach(([h, a]) => divs[0].fx.push([day, h, a, -1, -1]));
+  });
 }
 
 // Short tournaments (Apertura and Clausura): two separate league phases in one season, each with its own
@@ -375,8 +415,31 @@ function record(L, h, a, hg, ag) {
 
 // ---------- Tables ----------
 
-export function liteTable(L, div) {
+// North American league: a division's standings count only its Division Series games (the ten against division
+// rivals). All fixtures are kept in the first division's list.
+function seriesRows(L, div) {
+  const ids = new Set(div.clubs), st = {};
+  div.clubs.forEach(id => { st[id] = [0, 0, 0, 0, 0, 0, 0]; });
+  for (const f of L.divs.filter(d => d.t === div.t).flatMap(d => d.fx)) {
+    if (f[HG] < 0 || !ids.has(f[H]) || !ids.has(f[A])) continue;
+    for (const [id, g, ag] of [[f[H], f[HG], f[AG]], [f[A], f[AG], f[HG]]]) {
+      const s = st[id]; s[0]++; s[4] += g; s[5] += ag;
+      if (g > ag) { s[1]++; s[6] += 3; } else if (g < ag) s[3]++; else { s[2]++; s[6]++; }
+    }
+  }
+  const rows = div.clubs.map(id => { const s = st[id]; return { id, p: s[0], w: s[1], d: s[2], l: s[3], f: s[4], a: s[5], gd: s[4] - s[5], pts: s[6] }; });
+  rows.sort((x, y) => y.pts - x.pts || y.w - x.w || y.gd - x.gd || y.f - x.f || x.id - y.id);
+  return rows;
+}
+export const isSeriesDiv = (L, div) => !!(CFG[L.code].mls && div && div.g >= 0 && !div.annual);
+// series: for the North American league, a division's Division Series standings rather than all its clubs' games.
+export function liteTable(L, div, series = false) {
   const C = CFG[L.code];
+  if (series && isSeriesDiv(L, div)) {
+    const rows = seriesRows(L, div);
+    rows.forEach((r, i) => { r.pos = i + 1; r.zone = i === 0 ? 'Division leader, play-offs' : ''; });
+    return rows;
+  }
   const rows = div.clubs.map(id => { const s = div.st[id]; return { id, p: s[0], w: s[1], d: s[2], l: s[3], f: s[4], a: s[5], gd: s[4] - s[5], pts: s[6] }; });
   const tb = C.tiebreak;
   if (tb === 'h2h') {
@@ -421,7 +484,7 @@ export function zoneFor(L, div, pos, n, id) {
   const C = CFG[L.code], tier = C.tiers[div.t];
   if (C.mls) {
     if (div.g === -1) { const q = mlsQualifiers(L); return q.leaders.includes(id) ? 'Division leader, play-offs' : q.ids.includes(id) ? 'Play-offs' : ''; }
-    return pos === 1 ? 'Division leader' : '';
+    return seriesRows(L, div)[0].id === id ? 'Division leader' : '';
   }
   if (tier.apcl) {
     if (div.phase !== undefined) return tier.apcl.po.n === 0 ? (pos === 1 ? 'Leader' : '') : pos <= tier.apcl.po.n ? 'Play-offs' : '';
@@ -725,7 +788,7 @@ function postComplete(L, C) {
 
 // The 16 play-off clubs: the five division winners and the next eleven in the overall table, seeded by points.
 export function mlsQualifiers(L) {
-  const all = overallRows(L), leaders = L.divs.map(d => liteTable(L, d)[0].id);
+  const all = overallRows(L), leaders = L.divs.filter(d => d.t === 0).map(d => seriesRows(L, d)[0].id);
   const ids = [...leaders];
   for (const r of all) { if (ids.length >= 16) break; if (!ids.includes(r.id)) ids.push(r.id); }
   const order = all.map(r => r.id).filter(id => ids.includes(id));
@@ -952,6 +1015,8 @@ function finishSeason(world, L) {
   const tables = [];
   C.tiers.forEach((tier, t) => {
     if (tier.apcl) { const d = annualDiv(L, t); tables.push({ d, rows: liteTable(L, d) }); }
+    // North American league: one table of all its clubs (division standings only decide the division winners).
+    else if (C.mls) { const d = { ...overallDiv(L), name: tier.name }; tables.push({ d, rows: liteTable(L, d) }); }
     else L.divs.filter(d => d.t === t).forEach(d => tables.push({ d, rows: liteTable(L, d) }));
   });
   // Short-tournament relegation: last in the overall table and last on average (the next-worst overall if the same club).
@@ -984,6 +1049,10 @@ function finishSeason(world, L) {
     const all = tables.flatMap(x => x.rows).sort((a, b) => b.pts - a.pts || b.w - a.w || b.gd - a.gd);
     tables.forEach(x => x.rows.forEach(r => { if (notes[r.id] === 'Best regular-season record') delete notes[r.id]; }));
     notes[all[0].id] = 'Best regular-season record';
+    for (const d of L.divs.filter(x => x.t === 0)) {
+      const id = seriesRows(L, d)[0].id, w = `${d.name.split(', ').pop()} winners`;
+      notes[id] = notes[id] ? `${notes[id]}; ${w}` : w;
+    }
   }
   for (const K of L.ko) {
     if (K.kind === 'po') K.winners.forEach(id => {
@@ -1101,10 +1170,12 @@ export function liteRules(L, div) {
   const C = CFG[L.code], tier = C.tiers[div.t], parts = [];
   const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   if (C.mls) {
-    parts.push('Five divisions of six. Each club plays its division rivals home and away and every other club once, 34 games, with the last five against division rivals');
-    parts.push('the five division winners and the next eleven in the overall table reach the 16-club play-offs, seeded by points: the round of 16 and quarter-finals over two legs (the higher seed at home in the second leg; extra time and penalties if level on aggregate), then one-off semi-finals and final at the higher seed');
+    parts.push('One table of all 30 clubs, played from July to May with a winter break from mid-December to early February and pauses for the international windows');
+    parts.push('the clubs are in five divisions of six by region. 34 games: the Division Series, home and away against the five division rivals (one matchday a month from July to November, then the last five matchdays), and every other club once, hosting three clubs from each other division and visiting the other three, with hosting swapped each season');
+    parts.push('division standings count only the ten Division Series games, and the five division winners reach the play-offs whatever their place in the overall table; the next eleven in the overall table join them');
+    parts.push('the 16 are seeded by the overall table in a fixed bracket (1 against 16, 8 against 9, and so on): the first round and quarter-finals over two legs on aggregate, with no away goals (the higher seed at home in the second leg; the league has yet to decide between extra time and straight penalties, and the game uses extra time and penalties), then one-off semi-finals and final at the higher seed');
     parts.push('there is no promotion or relegation');
-    return `<p>${parts.join('; ')}. Clubs level on points are split by wins, then goal difference.</p>`;
+    return `<p>${parts.join('; ')}. Clubs level on points are split by wins, then goal difference, then goals scored.</p>`;
   }
   if (tier.apcl) {
     const ap = tier.apcl, po = ap.po;

@@ -226,7 +226,7 @@ function abroadHome(id) {
   return `
   <h2>${esc(c.name)}</h2>
   <p>Today is ${formatDate(world.date)}. ${esc(C.name)}, ${esc(L.label)} season.</p>
-  <p>${pos ? `${esc(pos.div.name)}. ${ordinal(pos.pos)} of ${pos.n}, ${pos.pts} points from ${pos.played} ${pos.played === 1 ? 'game' : 'games'}${pos.row.zone && pos.played ? `, in the ${esc(pos.row.zone.toLowerCase())} places` : ''}.` : `${esc(C.tiers[c.lt] ? C.tiers[c.lt].name : 'Feeder leagues')}.`}</p>
+  <p>${pos ? `${esc(pos.div.name)}. ${ordinal(pos.pos)} of ${pos.n}, ${pos.pts} points from ${pos.played} ${pos.played === 1 ? 'game' : 'games'}${pos.row.zone && pos.played ? `, in the ${esc(pos.row.zone.toLowerCase())} places` : ''}.${pos.ser ? ` Division Series, ${esc(pos.ser.name)}: ${ordinal(pos.ser.pos)} of ${pos.ser.n}, ${pos.ser.pts} points from ${pos.ser.played} ${pos.ser.played === 1 ? 'game' : 'games'}.` : ''}` : `${esc(C.tiers[c.lt] ? C.tiers[c.lt].name : 'Feeder leagues')}.`}</p>
   ${lastText ? `<p>Last match: ${lastText}.</p>` : ''}
   ${nm ? `<p>Next match: ${esc(nm.label)}, ${where(nm)} ${esc(cname(nm.h === id ? nm.a : nm.h))}, ${formatDate(nd)}.</p>` : `<p>No matches scheduled yet.</p>`}
   ${squadNews(id)}

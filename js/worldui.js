@@ -1,6 +1,6 @@
 // Screens for the cups and for the other countries.
 import { COUNTRY, formatDate, shortDate, seasonLabel } from './world.js';
-import { CFG, liteTable, liteRules, liteName, liteKOText, overallDiv, salaryBudget, annualDiv, averages } from './lite.js';
+import { CFG, liteTable, isSeriesDiv, liteRules, liteName, liteKOText, overallDiv, salaryBudget, annualDiv, averages } from './lite.js';
 import { tieText, tieLeg } from './ko.js';
 import { roundRule, ENGLISH_CUPS } from './cups.js';
 import { loadNames, exportNames, renameLeague, renameGroup, renameCup, renameClub, renameComp, resetNames, countryNames, COMPETITIONS } from './names.js';
@@ -39,9 +39,10 @@ export function liteTablesView(code, i) {
     .concat(L.divs.map((d, k) => [k, `${d.name}${C.tiers.length > 1 ? `, level ${d.t + 1}` : ''}`]));
   const isSel = k => k === -1 ? div.g === -1 : k <= -10 ? (div.annual && div.t === -10 - k) : L.divs[k] === div;
   const sel = `<label for="ldiv-select">Table</label><select id="ldiv-select" data-country="${code}">${opts.map(([k, n]) => `<option value="${k}" ${isSel(k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-  const rows = liteTable(L, div);
+  const series = isSeriesDiv(L, div);
+  const rows = liteTable(L, div, series);
   const tableHtml = `<table>
-    <caption>${esc(div.name)} table, ${esc(L.label)}</caption>
+    <caption>${esc(div.name)} ${series ? 'Division Series standings (the ten games against division rivals only)' : 'table'}, ${esc(L.label)}</caption>
     <thead><tr><th scope="col">Pos</th><th scope="col">Club</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th><th scope="col">For</th><th scope="col">Against</th><th scope="col">GD</th><th scope="col">Points</th><th scope="col">Status</th></tr></thead>
     <tbody>${rows.map(r => `<tr><td>${r.pos}</td><th scope="row">${lbtn(L, r.id)}</th><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f}</td><td>${r.a}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td>${r.pts}</td><td>${r.zone}</td></tr>`).join('')}</tbody>
   </table>`;
@@ -80,8 +81,9 @@ export function liteClubView(arg) {
   const world = W();
   const [code, sid] = arg.split('-'), id = +sid;
   const L = world.lite.c[code], c = L.clubs[id], C = CFG[code];
-  const div = L.divs.find(d => d.st[id]);
+  let div = L.divs.find(d => d.st[id]);
   let where = 'in the feeder leagues, below the modelled levels';
+  if (div && C.mls) div = overallDiv(L);
   if (div) {
     const r = liteTable(L, div).find(x => x.id === id);
     where = `in ${esc(div.name)} (level ${div.t + 1}): ${ordinal(r.pos)} of ${div.clubs.length}, ${r.pts} points from ${r.p} ${r.p === 1 ? 'game' : 'games'}`;

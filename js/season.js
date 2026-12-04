@@ -14,7 +14,7 @@ import { scoutNetworkWeek } from './scouting.js';
 import { dist } from './geo.js';
 import { playFast } from './match.js';
 import { setupCups, cupBlankDays, playCupsDay, nextCupDay } from './cups.js';
-import { liteAdvance, liteStep, liteTable } from './lite.js';
+import { liteAdvance, liteStep, liteTable, overallDiv, CFG } from './lite.js';
 import { attach as attachAbroad, nextLiteUserDay, liteMatchDay, abroadWeek, partialWeek } from './abroad.js';
 import { contAdvance, playContDay, nextContDay, nextClubContDay, englishContDates, dropGuests } from './continental.js';
 import { clearContClashes } from './cups.js';
@@ -339,7 +339,7 @@ export function positionsMap(world) {
   // Clubs in countries run in full detail: their league tables.
   for (const code of Object.keys(world.full || {})) {
     const L = world.lite.c[code];
-    for (const d of L.divs) {
+    for (const d of (CFG[L.code].mls ? [overallDiv(L)] : L.divs)) {
       if (d.annual) continue;
       const rows = liteTable(L, d);
       rows.forEach(r => { if (!out[r.id]) out[r.id] = { pos: r.pos, n: rows.length, played: r.p }; });
