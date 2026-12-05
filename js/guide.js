@@ -18,6 +18,7 @@ const SECTIONS = [
     <li>In the summer, buttons take you on to the transfer window and to the start of the next season.</li>
   </ul>
   <p>On a match day the Home page shows Go to match day instead. The game stops to tell you about anything that needs you: a job offer, a player asking for a word, a bid for one of your players.</p>
+  <p>A league match that falls on, or next to, one of your cup or continental matches is postponed to a free midweek, at home and abroad, and the news tells you the new date. Abroad, a play-off round that clashes is put back a few days.</p>
   <p>After you play on, the Home page shows Since you last played: what happened, grouped under headings (Needs your attention, Your club, Competitions, International, Around the game), each with a count. The News page has everything, with new items starting with the word New.</p>`],
   ['matchday', 'Match day', `
   <p>Go to match day opens the team sheet. Pick my best team fills it for you; you can then change any position. Each select lists the squad with each player's rating in that position. Players who cannot play (injured, suspended, away with their country, or not registered for this competition) are listed under Unavailable with the reason.</p>

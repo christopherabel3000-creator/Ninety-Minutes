@@ -9,6 +9,7 @@ See [DESIGN.md](DESIGN.md) for the full design.
 - England levels 1 to 5 (down to the top non-league division), using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers.
 - 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.
 - Fixtures on real-style calendars (Saturdays plus midweek rounds), results, tables, play-offs with extra time and penalties, end-of-season promotion and relegation, and a feeder pool below level 5.
+- League matches are postponed when they clash, in England and abroad: a league match on, or next to, one of a club's cup or continental matches moves to a free midweek, a clashing play-off round abroad is put back, and the news tells you when it is your match.
 - Pick a club at level 5 and follow it while the whole country plays.
 - Autosave, three save slots, and save file export and import.
 

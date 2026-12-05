@@ -18,6 +18,7 @@ import { liteAdvance, liteStep, liteTable, overallDiv, CFG } from './lite.js';
 import { attach as attachAbroad, nextLiteUserDay, liteMatchDay, abroadWeek, partialWeek } from './abroad.js';
 import { contAdvance, playContDay, nextContDay, nextClubContDay, englishContDates, dropGuests } from './continental.js';
 import { clearContClashes } from './cups.js';
+import { clearLiteClashes } from './clashes.js';
 import { intlAdvance, intlBlankDays } from './national.js';
 
 // Fixture row: [day, home, away, homeGoals, awayGoals]; goals are -1 until played.
@@ -367,6 +368,7 @@ export function prepareDay(world, day) {
   world.date = day;
   liteAdvance(world, day);
   contAdvance(world, day);
+  clearLiteClashes(world);
   // Our national team's match day is held back until it is played (advanceDay plays it).
   const hold = !world.followed && world.mgr && world.mgr.nt && world.intl && !world.intl.ntOverride && ntUserMatch(world, day);
   intlAdvance(world, hold ? day - 1 : day);
@@ -384,6 +386,7 @@ export function advanceDay(world, override = null) {
       if (day === dayNumber(world.season, 6, 15)) report.windowOpened = true;
       playContDay(world, day, override, report);
       liteMatchDay(world, day, override, liteStep);
+      clearLiteClashes(world);
       return report;
     }
     summerDay(world);
@@ -422,6 +425,7 @@ export function advanceDay(world, override = null) {
   playCupsDay(world, day, override, report);
   playContDay(world, day, override, report);
   liteMatchDay(world, day, override, liteStep);
+  clearLiteClashes(world);
   if (day >= world.endDay && pendingDay(world) === Infinity) {
     endSeason(world, report);
     report.seasonEnded = true;
