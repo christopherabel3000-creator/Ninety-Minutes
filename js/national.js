@@ -94,7 +94,50 @@ function natStr(world, code) {
   return s;
 }
 const byElo = (world, list) => list.slice().sort((a, b) => natElo(world, b) - natElo(world, a));
-export function natRanking(world) { return NATIONS.filter(n => !n.nonFifa).map(n => ({ code: n.code, elo: Math.round(natElo(world, n.code)), conf: n.conf })).sort((a, b) => b.elo - a.elo); }
+
+// ---------- The world ranking ----------
+
+// The world ranking works as FIFA's does: it starts from FIFA's points of 25 November 2026 and moves after every
+// full international between FIFA members by importance x (result - expected result), the expected result coming
+// from the points difference (no home advantage). A win on penalties counts 0.75 and a defeat on penalties 0.5,
+// and in the knockout rounds of a finals tournament nobody loses points. Its order is the world ranking; the
+// hidden rating (natElo) is what decides matches.
+export function natRanking(world) {
+  ensureRanking(world);
+  const F = world.intl.fifa;
+  return NATIONS.filter(n => !n.nonFifa).map(n => ({ code: n.code, pts: F[n.code] ?? n.fifa ?? 0, elo: Math.round(natElo(world, n.code)), conf: n.conf })).sort((a, b) => b.pts - a.pts);
+}
+// A world from before the ranking followed FIFA's: every nation's rating goes back to its new starting rating (in
+// the order of FIFA's ranking) and its ranking points to FIFA's.
+function ensureRanking(world) {
+  const I = world.intl;
+  if (!I || I.fifa) return;
+  for (const n of NATIONS) I.elo[n.code] = n.elo;
+  I.fifa = Object.fromEntries(NATIONS.filter(n => n.fifa).map(n => [n.code, n.fifa]));
+}
+// How much a match counts, as in FIFA's ranking: friendlies 10, Nations League league and group matches 15, Nations
+// League knockouts, qualifiers and play-offs 25, continental finals 35 (40 from the quarter-finals), World Cup
+// finals 50 (60 from the quarter-finals).
+function fifaImportance(comp, m) {
+  if (!comp) return 10;
+  const late = !!(m.round && /quarter|semi|final|third/i.test(m.round.name));
+  if (comp.kind === 'finals') return comp.key === 'wc' ? (late ? 60 : 50) : (late ? 40 : 35);
+  if (comp.kind === 'nl' || comp.kind === 'cnlA' || comp.kind === 'cnlBC') return m.round ? 25 : 15;
+  return 25;
+}
+function fifaUpdate(world, h, a, res, imp, finalsKo) {
+  ensureRanking(world);
+  const F = world.intl.fifa;
+  if (F[h] === undefined || F[a] === undefined) return;
+  const gh = res.hg + (res.et ? res.et[0] : 0), ga = res.ag + (res.et ? res.et[1] : 0);
+  const wh = res.pens ? (res.winner === 0 ? 0.75 : 0.5) : gh > ga ? 1 : gh < ga ? 0 : 0.5;
+  const wa = res.pens ? (res.winner === 1 ? 0.75 : 0.5) : 1 - wh;
+  const eh = 1 / (Math.pow(10, -(F[h] - F[a]) / 600) + 1);
+  let dh = imp * (wh - eh), da = imp * (wa - (1 - eh));
+  if (finalsKo) { dh = Math.max(0, dh); da = Math.max(0, da); }
+  F[h] = Math.round((F[h] + dh) * 100) / 100;
+  F[a] = Math.round((F[a] + da) * 100) / 100;
+}
 
 function eloUpdate(world, h, a, res, neutral, k) {
   const Rh = natElo(world, h) + (neutral ? 0 : 80), Ra = natElo(world, a);
@@ -705,6 +748,7 @@ function playNat(world, comp, m, day) {
   ntResult(world, m.h, m.a, res, comp.key, day);
   m.apply(res);
   eloUpdate(world, m.h, m.a, res, m.neutral, K_FACTOR[comp.kind] || 40);
+  fifaUpdate(world, m.h, m.a, res, fifaImportance(comp, m), comp.kind === 'finals' && !!m.round);
   record(world, comp.key, m.h, m.a, res, day);
   capsFor(world, m.h, m.a, res, true, comp.kind === 'finals');
   // Prize money for wins at a finals tournament.
@@ -726,6 +770,7 @@ function friendlies(world, day, busy) {
     const res = natResult(world, ar.h, ar.a, false, null);
     ntResult(world, ar.h, ar.a, res, 'friendly', day);
     eloUpdate(world, ar.h, ar.a, res, false, 14);
+    fifaUpdate(world, ar.h, ar.a, res, 10, false);
     record(world, 'friendly', ar.h, ar.a, res, day);
     capsFor(world, ar.h, ar.a, res);
     busy.add(ar.h); busy.add(ar.a);
@@ -738,6 +783,7 @@ function friendlies(world, day, busy) {
     const res = simStr(natStr(world, h), natStr(world, a), false, null);
     ntResult(world, h, a, res, 'friendly', day);
     eloUpdate(world, h, a, res, false, 14);
+    fifaUpdate(world, h, a, res, 10, false);
     record(world, 'friendly', h, a, res, day);
     capsFor(world, h, a, res);
   }
@@ -1540,7 +1586,7 @@ function fedYear(world) {
 // ---------- Advancing ----------
 
 export function createIntl(world) {
-  world.intl = { v: 1, elo: Object.fromEntries(NATIONS.map(n => [n.code, n.elo])), comps: [], hist: [], made: {}, recent: [], squads: {}, opened: {}, nlLeagues: null, first: world.season };
+  world.intl = { v: 1, elo: Object.fromEntries(NATIONS.map(n => [n.code, n.elo])), fifa: Object.fromEntries(NATIONS.filter(n => n.fifa).map(n => [n.code, n.fifa])), comps: [], hist: [], made: {}, recent: [], squads: {}, opened: {}, nlLeagues: null, first: world.season };
 }
 
 function startDue(world, day) {
@@ -1574,6 +1620,7 @@ function playDayIntl(world, day) {
 // Everything international up to and including `day` (no international match involves a full-detail club).
 export function intlAdvance(world, day) {
   if (!world.intl) return;
+  ensureRanking(world);
   const I = world.intl;
   I.friendly = I.friendly || {};
   if (I.cursor === undefined) I.cursor = world.date - 1;

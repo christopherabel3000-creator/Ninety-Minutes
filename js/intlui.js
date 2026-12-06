@@ -12,6 +12,7 @@ import { ROLES } from './club.js';
 import { money } from './money.js';
 import { ntUserMatch, nextNtDay } from './ntplay.js';
 import { NATION } from './data/nations.js';
+const nth = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
 
 let X = null;
 // Continental screen: show every club, or only clubs from England.
@@ -133,7 +134,7 @@ export function internationalView(arg) {
     const show = rk.slice(0, 60);
     const mod = new Set(followedNations(world));
     const extra = rk.map((r, i) => ({ ...r, i })).filter(r => r.i >= 60 && mod.has(r.code));
-    body = `<table><caption>World ranking by rating</caption><thead><tr><th scope="col">Rank</th><th scope="col">Nation</th><th scope="col">Confederation</th><th scope="col">Rating</th></tr></thead><tbody>${[...show.map((r, i) => ({ ...r, i })), ...extra].map(r => `<tr${mod.has(r.code) ? ' class="mine"' : ''}><td>${r.i + 1}</td><th scope="row">${esc(nationName(r.code))}</th><td>${esc(r.conf === 'OFC' ? 'Oceania' : (CONF_NAMES[r.conf] || r.conf))}</td><td>${r.elo}</td></tr>`).join('')}</tbody></table><p>${rk.length} nations in all.</p>`;
+    body = `<table><caption>World ranking (points as in FIFA's ranking)</caption><thead><tr><th scope="col">Rank</th><th scope="col">Nation</th><th scope="col">Confederation</th><th scope="col">Points</th></tr></thead><tbody>${[...show.map((r, i) => ({ ...r, i })), ...extra].map(r => `<tr${mod.has(r.code) ? ' class="mine"' : ''}><td>${r.i + 1}</td><th scope="row">${esc(nationName(r.code))}</th><td>${esc(r.conf === 'OFC' ? 'Oceania' : (CONF_NAMES[r.conf] || r.conf))}</td><td>${r.pts.toFixed(2)}</td></tr>`).join('')}</tbody></table><p>${rk.length} nations in all. The ranking starts from FIFA's of 25 November 2026 and moves the way FIFA's does after every full international.</p>`;
   } else if (tab === 'results') {
     const rs = world.intl.recent.slice(0, 60);
     body = `<ul>${rs.map(r => `<li>${shortDate(r[0])}, ${esc(natCompName(r[1]))}: ${esc(nationName(r[2]))} ${r[4]}, ${esc(nationName(r[3]))} ${r[5]}${r[6] ? ` (${esc(nationName(r[6]))} win on penalties)` : ''}</li>`).join('') || '<li>No international matches yet.</li>'}</ul>`;
@@ -322,7 +323,7 @@ export function ntHomeView(today) {
   const offers = (world.mgrOffers || []).filter(o => !o.renewal).length;
   const last = world.intl.recent.find(r => (r[2] === c || r[3] === c) && !YOUTH_KEYS.has(r[1]));
   return `<h2>Manager of ${esc(nationName(c))}</h2>
-  <p>Today is ${formatDate(world.date)}. Won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. ${pos ? `${esc(nationName(c))} are ranked ${pos} in the world.` : ''} Reputation ${Math.round(m.rep)}.</p>
+  <p>Today is ${formatDate(world.date)}. Won ${m.nt.w}, drawn ${m.nt.d}, lost ${m.nt.l}. ${pos ? `${esc(nationName(c))} are ranked ${nth(pos)} in the world, with ${rk[pos - 1].pts.toFixed(2)} ranking points.` : ''} Reputation ${Math.round(m.rep)}.</p>
   ${last ? `<p>Last match: ${esc(natCompName(last[1]))}, ${esc(nationName(last[2]))} ${last[4]}, ${esc(nationName(last[3]))} ${last[5]}, ${shortDate(last[0])}.</p>` : ''}
   <p>${nm ? `Next match: ${esc(nm.label)}, ${esc(nationName(nm.h))} against ${esc(nationName(nm.a))}, ${formatDate(nd)}.` : 'No match arranged yet.'}</p>
   <p>The federation want you to ${esc((m.nt.obj || ntObjectiveFor(world, c)).text)}; they are ${confWord(m.nt.conf ?? 60)}.</p>
