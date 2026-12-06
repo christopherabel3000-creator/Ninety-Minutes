@@ -115,6 +115,27 @@ function ensureRanking(world) {
   for (const n of NATIONS) I.elo[n.code] = n.elo;
   I.fifa = Object.fromEntries(NATIONS.filter(n => n.fifa).map(n => [n.code, n.fifa]));
 }
+// A World Championship drawn before the draw kept to FIFA's rules: if its groups break the confederation rule and
+// no match has been played, it is drawn again (on the same days).
+function ensureDraws(world) {
+  const I = world.intl;
+  if (I.drawRules) return;
+  I.drawRules = 1;
+  for (const comp of I.comps) {
+    if (comp.key !== 'wc' || comp.kind !== 'finals' || comp.done || comp.stages.length !== 1) continue;
+    const st = comp.stages[0];
+    if (st.type !== 'rr' || st.fx.some(f => f[3] >= 0) || drawOk(st.groups)) continue;
+    const days = [...new Set(st.fx.map(f => f[0]))].sort((a, b) => a - b);
+    const groups = drawWithin(world, st.groups.flat(), st.groups.map(g => g.length), { hosts: HOSTS[comp.y] || [], order: list => byRanking(world, list) });
+    comp.stages[0] = rrStage(st.name, groups, days, false, { names: st.names, neutral: st.neutral });
+    comp.data.drawNo = (comp.data.drawNo || 0) + 1;
+    const and = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}` : l[0] || '');
+    if (world.news) for (const code of followedNations(world)) {
+      const gi = groups.findIndex(g => g.includes(code));
+      if (gi >= 0) world.news.unshift({ d: world.date, text: `The ${natCompName('wc')} ${comp.label} has been drawn again under FIFA's rules. ${nationName(code)} are in ${st.names ? st.names[gi] : `group ${gi + 1}`}, with ${and(groups[gi].filter(c => c !== code).map(nationName))}.` });
+    }
+  }
+}
 // How much a match counts, as in FIFA's ranking: friendlies 10, Nations League league and group matches 15, Nations
 // League knockouts, qualifiers and play-offs 25, continental finals 35 (40 from the quarter-finals), World Cup
 // finals 50 (60 from the quarter-finals).
@@ -204,16 +225,150 @@ function potGroups(world, list, sizes) {
   }
   return groups;
 }
+// Nations in the order of the world ranking (FIFA's points), best first.
+function byRanking(world, list) {
+  ensureRanking(world);
+  const F = world.intl.fifa;
+  const pts = c => F[c] ?? (NATION[c] && NATION[c].fifa) ?? 0;
+  return list.slice().sort((a, b) => pts(b) - pts(a) || natElo(world, b) - natElo(world, a));
+}
+const confOf = c => (NATION[c] ? NATION[c].conf : '');
+// How many teams of each confederation a group may have: one at most, unless a confederation has more teams than
+// there are groups (Europe at the World Championship), when every group has at least one and at most two (as even
+// a spread as the numbers allow).
+function confLimits(teams, G) {
+  const total = {};
+  for (const c of teams) total[confOf(c)] = (total[confOf(c)] || 0) + 1;
+  return { total, lo: k => Math.floor((total[k] || 0) / G), hi: k => Math.ceil((total[k] || 0) / G) };
+}
+// Do these groups keep to the confederation rule?
+function drawOk(groups) {
+  const { total, lo, hi } = confLimits(groups.flat(), groups.length);
+  return groups.every(g => Object.keys(total).every(k => { const n = g.filter(c => confOf(c) === k).length; return n >= lo(k) && n <= hi(k); }));
+}
+// The draw of a world tournament, as FIFA makes it: the hosts head the first groups (A1, B1 and so on), the pots
+// follow the world ranking with the hosts in the first, and the pots are drawn in turn into groups A onwards, each
+// team going to the first group where it keeps to the confederation rule (above) and the rest of the draw can
+// still be completed. Returns the groups, or null if no draw can keep to the rules.
+function worldDraw(world, teams, sizes, { hosts = [], order = list => byElo(world, list) } = {}) {
+  const G = sizes.length;
+  const hs = hosts.filter(c => teams.includes(c)).slice(0, G);
+  const ranked = [...hs, ...order(teams.filter(c => !hs.includes(c)))];
+  const pots = [];
+  for (let k = 0, i = 0; i < ranked.length && sizes.some(z => z > k); k++) {
+    const n = sizes.filter(z => z > k).length;
+    pots.push(ranked.slice(i, i + n));
+    i += n;
+  }
+  const { total, lo, hi } = confLimits(ranked, G);
+  const mins = Object.keys(total).filter(k => lo(k) > 0);
+  // Each group's places, one for each pot.
+  const groups = sizes.map(z => Array(z).fill(null)), cnt = sizes.map(() => ({}));
+  const put = (c, g, k) => { groups[g][k] = c; cnt[g][confOf(c)] = (cnt[g][confOf(c)] || 0) + 1; };
+  const take = (c, g, k) => { groups[g][k] = null; cnt[g][confOf(c)]--; };
+  const fits = (c, g, k) => sizes[g] > k && groups[g][k] === null && (cnt[g][confOf(c)] || 0) < hi(confOf(c));
+  // Can every group still get each confederation's minimum, from the teams left in the pots it still has a place
+  // for?
+  const viable = rest => {
+    for (const K of mins) {
+      const left = pots.map(() => 0);
+      let all = 0;
+      for (const [c, k] of rest) if (confOf(c) === K) { left[k]++; all++; }
+      let need = 0;
+      for (let g = 0; g < G; g++) {
+        const d = lo(K) - (cnt[g][K] || 0);
+        if (d <= 0) continue;
+        need += d;
+        let can = 0;
+        for (let k = 0; k < sizes[g]; k++) if (groups[g][k] === null) can += left[k];
+        if (can < d) return false;
+      }
+      if (need > all) return false;
+    }
+    return true;
+  };
+  // Finish the draw with the teams left (each with its pot), if it can be done: the team with the fewest groups
+  // open to it is placed first (its groups tried in a random order when mix is set). A finished draw is kept in
+  // found.
+  let budget = 0, mix = false, found = null;
+  const finish = rest => {
+    if (--budget < 0) return false;
+    if (!rest.length) { found = groups.map(g => g.slice()); return true; }
+    let best = -1, opts = null;
+    for (let i = 0; i < rest.length; i++) {
+      const [c, k] = rest[i], o = [];
+      for (let g = 0; g < G; g++) if (fits(c, g, k)) o.push(g);
+      if (!o.length) return false;
+      if (!opts || o.length < opts.length) { best = i; opts = o; if (o.length === 1) break; }
+    }
+    const [c, k] = rest[best];
+    const next = rest.slice(0, best).concat(rest.slice(best + 1));
+    for (const g of mix ? shuffle(opts) : opts) {
+      put(c, g, k);
+      const ok = viable(next) && finish(next);
+      take(c, g, k);
+      if (ok) return true;
+    }
+    return false;
+  };
+  hs.forEach((c, g) => put(c, g, 0));
+  // First, one complete draw within the rules (the witness), if there is one; every team is then placed in the first
+  // group that leaves a complete draw, the witness's group at the latest, so the draw can never get stuck.
+  const all = pots.flatMap((p, k) => p.filter(c => !hs.includes(c)).map(c => [c, k]));
+  if (!viable(all)) return null;
+  let wit = null;
+  for (let i = 0; i < 40 && !wit; i++) { mix = i > 0; budget = 20000; if (finish(all)) wit = found; }
+  mix = false;
+  if (!wit) return null;
+  for (let k = 0; k < pots.length; k++) {
+    const draw = shuffle(pots[k].filter(c => !hs.includes(c)));
+    for (let t = 0; t < draw.length; t++) {
+      const c = draw[t];
+      const rest = [...draw.slice(t + 1).map(x => [x, k]), ...pots.slice(k + 1).flatMap((p, j) => p.map(x => [x, k + 1 + j]))];
+      const wg = wit.findIndex(gr => gr[k] === c);
+      for (let g = 0; g < G; g++) {
+        if (!fits(c, g, k)) continue;
+        put(c, g, k);
+        if (g === wg) break;
+        budget = 3000;
+        if (viable(rest) && finish(rest)) { wit = found; break; }
+        take(c, g, k);
+      }
+    }
+  }
+  return groups;
+}
+// A world tournament's groups by FIFA's draw (or, should no draw keep to the rules, by pots alone).
+function drawWithin(world, teams, sizes, draw) {
+  for (let i = 0; i < 5; i++) { const g = worldDraw(world, teams, sizes, draw); if (g) return g; }
+  return potGroups(world, teams, sizes);
+}
+// The first knockout round never brings two teams from the same group together again: a pairing that would is
+// changed with the nearest one that puts both right (the better-placed teams keep their places in the draw).
+function apart(pairs, groupOf) {
+  const same = ([a, b]) => groupOf[a] !== undefined && groupOf[a] === groupOf[b];
+  for (let i = 0; i < pairs.length; i++) {
+    if (!same(pairs[i])) continue;
+    for (let d = 1; d < pairs.length && same(pairs[i]); d++) for (const j of [i + d, i - d]) {
+      if (j < 0 || j >= pairs.length || !same(pairs[i])) continue;
+      const A = [pairs[i][0], pairs[j][1]], B = [pairs[j][0], pairs[i][1]];
+      if (!same(A) && !same(B)) { pairs[i] = A; pairs[j] = B; }
+    }
+  }
+  return pairs;
+}
 const gnames = n => Array.from({ length: n }, (_, i) => `Group ${String.fromCharCode(65 + i)}`);
 function sizesFor(n, groups) { const base = Math.floor(n / groups), extra = n % groups; return Array.from({ length: groups }, (_, i) => base + (i < extra ? 1 : 0)); }
 
 function tieOrder(T) { if (T <= 1) return [0]; const prev = tieOrder(T / 2); return prev.flatMap(i => [i, T - 1 - i]); }
 
 // A finals tournament: single round-robin groups of four at neutral venues, then knockouts.
-function finalsComp(world, key, label, y, teams, groups, gDates, ko, thirds, extra = {}) {
+// A world tournament gives its draw's rules (draw: hosts, and the order of the pots); the others are drawn by pots.
+function finalsComp(world, key, label, y, teams, groups, gDates, ko, thirds, extra = {}, draw = null) {
   const comp = newComp(world, key, label, y, extra);
   comp.data.ko = ko; comp.data.thirds = thirds; comp.kind = 'finals';
-  comp.stages.push(rrStage('Group stage', potGroups(world, teams, extra.sizes || Array(groups).fill(4)), gDates, false, { names: gnames(groups), neutral: true }));
+  const sizes = extra.sizes || Array(groups).fill(4);
+  comp.stages.push(rrStage('Group stage', draw ? drawWithin(world, teams, sizes, draw) : potGroups(world, teams, sizes), gDates, false, { names: gnames(groups), neutral: true }));
   delete comp.sizes;
   return comp;
 }
@@ -227,7 +382,9 @@ function finalsNext(world, comp) {
     const w = rankRows(tables.map(t => t[0])).map(r => r.key), r2 = rankRows(tables.map(t => t[1])).map(r => r.key);
     const t3 = rankRows(tables.map(t => t[2]).filter(Boolean)).slice(0, comp.data.thirds).map(r => r.key);
     const seeds = [...w, ...r2, ...t3];
-    const pairs = seededPairs(seeds);
+    const groupOf = {};
+    st.groups.forEach((g, gi) => g.forEach(c => { groupOf[c] = gi; }));
+    const pairs = apart(seededPairs(seeds), groupOf);
     const order = tieOrder(pairs.length);
     const [name, day] = comp.data.ko[0];
     comp.stages.push(koStage('Knockout stage', koRound(name, order.map(i => pairs[i]), [day], { neutral: true })));
@@ -523,11 +680,18 @@ function wcqPlayoff(world, W) {
   const pool = world.intl.comps.filter(c => c.key === 'wcq' && c.y === W && c.data.toPO).flatMap(c => c.data.toPO);
   const comp = newComp(world, 'wcq', `${W}, intercontinental play-off`, W, { sub: 'po-' });
   comp.conf = 'FIFA'; comp.kind = 'qual';
-  const s = byElo(world, pool);
+  const s = byRanking(world, pool);
   comp.data.seeds = s.slice(0, 2);
   const rest = s.slice(2);
   if (rest.length < 4) { comp.data.qualified = s.slice(0, 2); return done(world, comp); }
-  comp.stages.push(koStage('Play-off', koRound('Play-off semi-finals', [[rest[0], rest[3]], [rest[1], rest[2]]], [D(W, [3, 26])], { neutral: true })));
+  // Two pathways, as FIFA draws them: each seed meets the winner of a semi-final in its pathway's final (the first
+  // seed the second semi-final's), with no two teams from the same confederation in a pathway.
+  let semis = [[rest[0], rest[3]], [rest[1], rest[2]]];
+  for (let i = 0; i < 60; i++) {
+    const r = shuffle(rest.slice(0, 4)), ps = [[r[0], r[1]], [r[2], r[3]]];
+    if ([[s[0], ...ps[1]], [s[1], ...ps[0]]].every(p => new Set(p.map(confOf)).size === p.length)) { semis = ps; break; }
+  }
+  comp.stages.push(koStage('Play-off', koRound('Play-off semi-finals', semis, [D(W, [3, 26])], { neutral: true })));
 }
 function wcqPoNext(world, comp) {
   const st = comp.stages[comp.stages.length - 1];
@@ -543,7 +707,8 @@ function wcFinals(world, W) {
   if (teams.length < 48) teams.push(...byElo(world, FIFA_CODES().filter(c => !teams.includes(c))).slice(0, 48 - teams.length));
   teams = teams.slice(0, 48);
   finalsComp(world, 'wc', String(W), W, teams, 12, [D(W, [6, 13]), D(W, [6, 18]), D(W, [6, 23])],
-    [['Round of 32', D(W, [6, 28])], ['Round of 16', D(W, [7, 3])], ['Quarter-finals', D(W, [7, 8])], ['Semi-finals', D(W, [7, 13])], ['Final', D(W, [7, 19])]], 8);
+    [['Round of 32', D(W, [6, 28])], ['Round of 16', D(W, [7, 3])], ['Quarter-finals', D(W, [7, 8])], ['Semi-finals', D(W, [7, 13])], ['Final', D(W, [7, 19])]], 8,
+    {}, { hosts: HOSTS[W] || [], order: list => byRanking(world, list) });
 }
 
 // ---------- Other confederations' tournaments ----------
@@ -1067,7 +1232,7 @@ function youthFinals(world, key, y) {
   while (teams.length < sizes.reduce((a, b) => a + b, 0) && spare.length) teams.push(spare.shift());
   const rounds = Math.max(...sizes.map(z => (z % 2 ? z : z - 1)));
   const g = Array.from({ length: rounds }, (_, i) => D(y, Y.start) + 3 * i);
-  const comp = finalsComp(world, key, String(y), y, teams.slice(0, sizes.reduce((a, b) => a + b, 0)), Y.groups, g, Y.ko.map(([n, md]) => [n, D(y, md)]), Y.thirds, { sizes });
+  const comp = finalsComp(world, key, String(y), y, teams.slice(0, sizes.reduce((a, b) => a + b, 0)), Y.groups, g, Y.ko.map(([n, md]) => [n, D(y, md)]), Y.thirds, { sizes }, Y.world ? { hosts: host ? [host] : [] } : null);
   comp.youth = true; comp.data.str = str;
   // Squads for the nations whose players are in the game.
   comp.data.ysq = {};
@@ -1621,6 +1786,7 @@ function playDayIntl(world, day) {
 export function intlAdvance(world, day) {
   if (!world.intl) return;
   ensureRanking(world);
+  ensureDraws(world);
   const I = world.intl;
   I.friendly = I.friendly || {};
   if (I.cursor === undefined) I.cursor = world.date - 1;
