@@ -13,7 +13,7 @@ import { initCareerUI, newCareerView, jobPreviewView, careerView, unemployedHome
 import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
-import { saveGame, loadGame, listSaves, exportSave, readSaveFile } from './storage.js';
+import { saveGame, loadGame, listSaves, exportSave, readSaveFile, saveErrorText, keepSaves } from './storage.js';
 import { compName, contFixtures } from './continental.js';
 import { initIntlUI, continentalView, internationalView, intlChange, intlReviewHtml, intlClick, ntHomeView } from './intlui.js';
 import { nationName } from './national.js';
@@ -80,6 +80,9 @@ function divLabel(t, s) {
 // ---------- Saving ----------
 
 let saving = null;
+let saveFail = null; // why the last autosave failed, until one works again
+function saveWarning() { return saveFail ? `<p class="warn" role="alert"><strong>Not saved:</strong> the last autosave failed because ${esc(saveFail)}. Export a save file from Save and load to keep your progress.</p>` : ''; }
+function refreshSaveWarning() { if (view === 'home' || view === 'saves') render(); }
 function meta() {
   const c = world.followed ? club(world.followed) : null;
   const who = world.mgr ? world.mgr.name : '';
@@ -89,7 +92,16 @@ function meta() {
 function autosave() {
   if (!world) return;
   clearTimeout(saving);
-  saving = setTimeout(() => { saveGame('auto', world, meta()).catch(() => {}); }, 300);
+  saving = setTimeout(() => {
+    saveGame('auto', world, meta()).then(() => {
+      if (saveFail) { saveFail = null; announce('Saving works again. Your game is saved.'); refreshSaveWarning(); }
+    }).catch(e => {
+      // Said once, not after every action; the warning stays on the Home and Save and load pages until it works.
+      const first = !saveFail;
+      saveFail = saveErrorText(e);
+      if (first) { announce(`Warning: the game could not be saved, because ${saveFail}. Your progress since the last save may be lost. Export a save file from Save and load to keep it.`); refreshSaveWarning(); }
+    });
+  }, 300);
 }
 
 // ---------- Navigation ----------
@@ -243,7 +255,7 @@ function abroadHome(id) {
   ${digestHtml(world, { esc, shortDate, nationName })}`;
 }
 
-VIEWS.home = () => {
+const homeView = () => {
   if (!world.followed && world.mgr && world.mgr.nt) return ntHomeView(userMatchOn(nextEventDay(world)));
   if (!world.followed) return unemployedHome();
   if (club(world.followed).abroad) return abroadHome(world.followed);
@@ -275,6 +287,8 @@ VIEWS.home = () => {
   </div>
   ${digestHtml(world, { esc, shortDate, nationName })}`;
 };
+
+VIEWS.home = () => homeView().replace('</h2>', '</h2>' + saveWarning());
 
 function nextCupLine(id) {
   const out = [];
@@ -518,13 +532,13 @@ VIEWS.saves = (saves) => {
   const s = saves || {};
   const line = k => s[k] ? `${esc(s[k].club)}, ${esc(s[k].date)}` : 'Empty';
   return `<h2>Save and load</h2>
-  <p>The game saves itself automatically after every action. You can also keep up to three saves of your own.</p>
+  ${saveWarning()}<p>The game saves itself automatically after every action. You can also keep up to three saves of your own.</p>
   <table><caption>Saves on this device</caption>
   <thead><tr><th scope="col">Save</th><th scope="col">Contents</th><th scope="col">Actions</th></tr></thead>
   <tbody>
   <tr><th scope="row">Autosave</th><td>${line('auto')}</td><td>${s.auto ? '<button type="button" data-load="auto">Load autosave</button>' : ''}</td></tr>
   ${['slot1', 'slot2', 'slot3'].map((k, i) => `<tr><th scope="row">Save ${i + 1}</th><td>${line(k)}</td><td>
-    ${world && world.followed ? `<button type="button" data-save="${k}">Save to save ${i + 1}</button>` : ''}
+    ${world && world.mgr ? `<button type="button" data-save="${k}">Save to save ${i + 1}</button>` : ''}
     ${s[k] ? `<button type="button" data-load="${k}">Load save ${i + 1}</button>` : ''}</td></tr>`).join('')}
   </tbody></table>
   <h3>Save files</h3>
@@ -657,7 +671,9 @@ function startGameWith(id) {
 }
 
 async function loadSlot(slot) {
-  const save = await loadGame(slot);
+  let save;
+  try { save = await loadGame(slot); }
+  catch (e) { announce(`That save could not be read, because ${saveErrorText(e)}.`); return; }
   if (!save) { announce('That save is empty.'); return; }
   if (!migrate(save.data)) { announce('That save is from an incompatible version.'); return; }
   world = save.data; setWorld(world);
@@ -696,7 +712,8 @@ document.addEventListener('click', async (e) => {
   if (d.press !== undefined) return pressPick(+d.press);
   if (d.load) return loadSlot(d.load);
   if (d.save) {
-    await saveGame(d.save, world, meta());
+    try { await saveGame(d.save, world, meta()); }
+    catch (e) { announce(`That save failed, because ${saveErrorText(e)}. Export a save file instead to keep your progress.`); return; }
     announce('Game saved.');
     return openSaves();
   }
@@ -760,7 +777,8 @@ document.addEventListener('click', async (e) => {
       play(d.act);
       return;
     case 'export':
-      exportSave(world, `ninety-minutes-${meta().club.replace(/\W+/g, '-').toLowerCase()}-${world.season}.json`);
+      try { exportSave(world, `ninety-minutes-${meta().club.replace(/\W+/g, '-').toLowerCase()}-${world.season}.json`); }
+      catch { announce('The save file could not be made. Try again, or free some space on the device.'); return; }
       announce('Save file exported.');
       return;
   }
@@ -914,6 +932,7 @@ function finishMatchDay(rep) {
 
 (async function init() {
   render();
+  keepSaves();
   try {
     const saves = await listSaves();
     if (saves.auto) {

@@ -835,3 +835,10 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Sounds: a bigger roar for late or decisive goals, hat-tricks and big moments in finals and derbies; groans for the woodwork and disallowed goals; boos for a straight red card.
 - Your players' names can be changed on their pages, with a nickname for the commentators, or an option to always use their name.
 
+## 39. Saving safely
+
+- A failed autosave is announced once (with the reason in plain words: out of space, storage unavailable, or refused), and a warning stays at the top of the Home and Save and load pages until a save works again, which is announced too. Manual saves, loads and save-file exports say when they fail.
+- A full device aborts the storage transaction rather than failing it; saves used to hang silently then. Both are now caught.
+- The game asks the browser to keep its saves even when the device is short of space.
+- National team managers can save to their own slots too (the buttons were only shown to club managers).
+

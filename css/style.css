@@ -33,3 +33,5 @@ li.key { font-weight: 700; }
 #scoreboard { font-size: 1.2rem; font-weight: 700; }
 .plain.inline { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .plain.inline button[aria-current="page"] { background: var(--accent); color: var(--bg); }
+
+.warn { border: 2px solid currentColor; padding: 0.5em; }

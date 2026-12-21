@@ -4,6 +4,7 @@ const STORE = 'saves';
 
 function open() {
   return new Promise((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') { reject(Object.assign(new Error('No storage'), { name: 'InvalidStateError' })); return; }
     const req = indexedDB.open(DB, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(STORE);
     req.onsuccess = () => resolve(req.result);
@@ -14,12 +15,30 @@ function open() {
 async function tx(mode, fn) {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const t = db.transaction(STORE, mode);
-    const store = t.objectStore(STORE);
-    const req = fn(store);
+    let t, req;
+    try {
+      t = db.transaction(STORE, mode);
+      req = fn(t.objectStore(STORE));
+    } catch (e) { reject(e); return; } // e.g. a world that cannot be stored
     t.oncomplete = () => resolve(req && req.result);
-    t.onerror = () => reject(t.error);
+    t.onerror = () => reject(t.error || (req && req.error));
+    // A full device aborts the transaction rather than failing it: without this the save would never finish.
+    t.onabort = () => reject(t.error || (req && req.error) || new Error('The save was stopped.'));
   });
+}
+
+// Why a save failed, in plain words.
+export function saveErrorText(e) {
+  const n = (e && e.name) || '';
+  if (n === 'QuotaExceededError' || /quota/i.test((e && e.message) || '')) return 'the device has run out of space for saves';
+  if (n === 'InvalidStateError' || n === 'UnknownError') return 'the browser\'s storage is not available (private browsing can cause this)';
+  if (n === 'DataCloneError') return 'part of the game could not be stored';
+  return 'the browser refused to store it';
+}
+
+// Ask the browser to keep our saves even when the device is short of space.
+export function keepSaves() {
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch { /* not supported */ }
 }
 
 export function saveGame(slot, world, meta) {
