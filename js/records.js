@@ -61,6 +61,11 @@ function noteMatch(world, res, hId, aId, league) {
     const M = k && (R.month[k] = R.month[k] || { label: leagueLabel(c), players: {}, clubs: {} });
     if (T) { T.label = leagueLabel(c); for (const X of [T, M]) addClub(X.clubs, cid, goals[side], goals[1 - side]); }
     const crec = R.club[cid];
+    // Our own matches count for our records however they were played: on the match day screen or simulated.
+    if (world.mgr && world.mgr.club === cid && cid === world.followed) {
+      const o = world.clubs[side ? hId : aId];
+      ourMatch(world, { gf: goals[side], ga: goals[1 - side], opp: o ? o.name : 'the opposition', kind: o && (o.abroad || 'ENG') !== (c.abroad || 'ENG') ? 'cont' : 'club', club: c.name });
+    }
     for (const l of lines) {
       const p = world.players[l.id];
       if (!p) continue;

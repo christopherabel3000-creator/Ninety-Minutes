@@ -1850,6 +1850,7 @@ function ntResult(world, h, a, res, key, day) {
   const won = res.winner !== null && res.winner !== undefined ? res.winner === side : gf > ga;
   const lost = res.winner !== null && res.winner !== undefined ? res.winner !== side : gf < ga;
   if (won) job.w++; else if (lost) job.l++; else job.d++;
+  if (hooks.recOurMatch) hooks.recOurMatch(world, { gf: gf + (res.et ? res.et[side] : 0), ga: ga + (res.et ? res.et[1 - side] : 0), opp: nationName(side ? h : a), kind: 'nt' });
   bumpStand(world.mgr, won ? 0.3 : lost ? -0.3 : 0);
   afterOurMatch(world, won, lost, world.user && world.user.tactics && world.user.tactics.style);
   // The federation's confidence moves with results against what was expected.

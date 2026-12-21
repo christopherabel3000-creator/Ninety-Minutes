@@ -819,5 +819,6 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Effects: winners' morale rises and they are worth a little more and ask a little more (prestige, up to 15%, halved each summer); our manager awards give XP and a little reputation.
 - Hall of fame: players who won a world award or Player of the Season in a top division, when they retire.
 - Trophy record: every country's league champions and main cup winners, England's division champions and cups, continental and senior international winners, kept for about two years.
+- Our own matches count for our records however they are played: on the match day screen, as an instant result, or simulated.
 - Simplifications: world awards can only consider players who exist in full detail (England, the country we manage in, the top divisions of our confederation and scouted clubs); a player who moves mid-season has the whole season under his new club.
 
