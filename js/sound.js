@@ -94,6 +94,12 @@ export function play(kind, ours) {
       else swell(0.6, 0.25, 1.6, 2.2, 900, 0.5);
       break;
     case 'ooh': swell(0.3, 0.2, 0.2, 0.9, 500, 0.8); break;
+    case 'goalbig':
+      if (ours === false) swell(0.22, 0.15, 0.6, 1.5, 400, 0.5);
+      else { swell(0.75, 0.2, 2.6, 3, 950, 0.45); swell(0.35, 0.5, 2, 2.5, 1500, 0.6); }
+      break;
+    case 'groan': swell(0.28, 0.15, 0.3, 1.4, 330, 0.9); break;
+    case 'boo': swell(0.3, 0.3, 1, 1.2, 180, 1.2); break;
     case 'card': tone(2900, 0, 0.5); swell(0.15, 0.1, 0.2, 0.6, 300, 0.8); break;
     case 'sub': swell(0.12, 0.3, 0.6, 0.8, 1200, 0.6); break;
     default: break;

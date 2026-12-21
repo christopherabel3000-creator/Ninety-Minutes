@@ -193,6 +193,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
     // Solidarity payments come out of the fee before the player leaves (they depend on where he trained).
     solidarity(world, p, seller, buyer, fee);
     removeFrom(seller, p.id, world);
+    p.ex = [seller.id, ...(p.ex || []).filter(x => x !== seller.id)].slice(0, 5); // his former clubs
     // An academy player signed by another club leaves the academy too (otherwise he could be in two squads).
     if (seller.academy) seller.academy = seller.academy.filter(x => x !== p.id);
     p.acad = false;

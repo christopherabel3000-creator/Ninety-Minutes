@@ -6,7 +6,9 @@ import { matchLimits, limitCounts } from './foreign.js';
 import { rand, normal, chance, pick } from './rng.js';
 import { POSITIONS, familiarity, roleScore, ratingAt } from './players.js';
 import { autoPick, FORMATIONS, defaultTactics, reshape, aiStyle } from './tactics.js';
-import { commentary as C } from './commentary.js';
+import { commentary as C, buildup } from './commentary.js';
+import { dist } from './geo.js';
+import { attendance } from './club.js';
 import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 import { injuryRiskFactor } from './club.js';
 import { ROLES, slotRole, roleFactor } from './roles.js';
@@ -79,8 +81,15 @@ export function createMatch(world, hId, aId, opts = {}) {
     teams: [makeTeam(world, hId, 0, lineup(0), opts.tactics && opts.tactics[0], rules), makeTeam(world, aId, 1, lineup(1), opts.tactics && opts.tactics[1], rules)],
     period: 1, pmin: 0, added: [randStoppage(1), randStoppage(2), 1, 1], score: [0, 0], score90: null,
     events: [], phase: 'pre', over: false, pens: null, pensLog: [], lastAttack: -1, dirty: true, quiet: 0,
-    detail: opts.detail !== false,
+    detail: opts.detail !== false, lowest: [0, 0], pr: { side: -1, n: 0 },
   };
+  // What is at stake, for the commentary: passed in for our matches (finals, title races...), plus derbies and the crowd.
+  m.cx = { ...(opts.cx || {}) };
+  if (m.detail) {
+    const h = world.clubs[hId], a = world.clubs[aId];
+    if (h && a && !h.nt && h.lat != null && a.lat != null && (h.town === a.town || dist(h.lat, h.lon, a.lat, a.lon) < 25)) m.cx.derby = true;
+    if (h && h.stadium && !m.neutral && !h.nt) { const n = attendance(world, h, aId); m.cx.crowd = n; m.cx.full = n >= h.stadium.cap * 0.97; }
+  }
   if (m.knockout && !m.knockout.agg) m.knockout.agg = [0, 0];
   if (opts.sp) for (const k in opts.sp) if (m.teams[k]) m.teams[k].sp = { ...opts.sp[k] };
   // Our instructions for individual opponents.
@@ -264,6 +273,9 @@ export function step(m) {
     const att = rand() < wA / (wA + wB) ? A : B;
     attack(m, att, m.teams[1 - att.side]);
     happened = true;
+    // A side that keeps coming forward: the commentary notices the pressure.
+    if (m.pr.side === att.side) m.pr.n++; else m.pr = { side: att.side, n: 1 };
+    if (m.pr.n === 5 && m.detail) ev(m, 'pressure', att.side, C.pressure(m, att), false);
   }
   // Injuries: more likely for tired and injury-prone players.
   for (const t of m.teams) for (const s of onPitch(t)) {
@@ -276,7 +288,7 @@ export function step(m) {
 
   if (!happened && m.detail) {
     m.quiet++;
-    if (m.quiet >= 2 && chance(0.45)) { flavour(m, pA); m.quiet = 0; }
+    if (m.quiet >= 3 && chance(0.4)) { flavour(m, pA); m.quiet = 0; }
   } else m.quiet = 0;
   return m.events.slice(before);
 }
@@ -402,12 +414,12 @@ function foul(m, D, A) {
     D.banLen[fid] = second ? 1 : 3; // serious foul play: three matches
     rate(D, fid, -1.5);
     sendOff(m, D, fid);
-    ev(m, 'red', D.side, second ? C.secondYellow(m, D, fid, A, vid) : C.red(m, D, fid, A, vid), true, { sound: 'card' });
+    ev(m, 'red', D.side, second ? C.secondYellow(m, D, fid, A, vid) : C.red(m, D, fid, A, vid), true, { sound: second ? 'card' : 'boo' });
   } else if (yellow) {
     D.yellow.add(fouler.pid); D.st.yel++;
     rate(D, fouler.pid, -0.4);
     ev(m, 'yellow', D.side, C.yellow(m, D, fouler.pid, A, victim.pid), true, { sound: 'card' });
-  } else if (m.detail && (dangerous || chance(0.35))) {
+  } else if (m.detail && (dangerous || chance(0.25))) {
     ev(m, 'foul', D.side, C.foul(m, D, fouler.pid, A, victim.pid, dangerous), false);
   }
   if (dangerous && !m.over) setPiece(m, A, D, 'freekick');
@@ -473,7 +485,7 @@ function attack(m, A, D) {
     if (chance(0.2)) return setPiece(m, A, D, 'corner');
     const stopper = weightedPick(onPitch(D), s => UNIT_W[s.role][0] + 0.05);
     rate(D, stopper.pid, 0.05);
-    if (m.detail && chance(0.55)) ev(m, 'move', A.side, C.breakdown(m, A, D, stopper.pid), false);
+    if (m.detail && chance(0.4)) ev(m, 'move', A.side, C.breakdown(m, A, D, stopper.pid), false);
     if (chance(0.02 * (1 + effTactics(m, D).line - 1))) { A.st.offside++; if (m.detail) ev(m, 'offside', A.side, C.offside(m, A, pick(onPitch(A).filter(s => SHOOT_W[s.role] > 1) .concat(onPitch(A))).pid), false); }
     return;
   }
@@ -524,6 +536,8 @@ function attack(m, A, D) {
     const taker = spTaker(m, A, 'pen', a => a.fin + a.cmp);
     return shot(m, A, D, taker, null, 'pen', defn);
   }
+  // A penalty appeal waved away.
+  if ((type === 'dribble' || type === 'through') && m.detail && chance(0.02)) ev(m, 'appeal', A.side, C.appeal(m, A, shooter.pid, D), false);
   if (knock) return shot(m, A, D, shooter, knock, 'knock', defn);
   if (overTop) return shot(m, A, D, shooter, creator === shooter ? null : creator, 'through', defn, 0.8);
   shot(m, A, D, shooter, creator === shooter ? null : creator, header ? 'header' : type, defn);
@@ -582,7 +596,7 @@ function setPiece(m, A, D, kind) {
     if (m.detail) ev(m, kind === 'corner' ? 'corner' : 'fk', A.side, kind !== 'corner' ? C.freekickShort(m, A, taker.pid) : rt === 'short' ? C.cornerShort(m, A, taker.pid) : C.cornerEdge(m, A, taker.pid), false);
     const tq = P(m, taker.pid).a[rt === 'short' ? 'pas' : 'cro'];
     if (!chance((rt === 'short' ? 0.3 : 0.37) * (0.75 + 0.5 * tq / 100) * (A.spF || 1) / vs) || !others.length) {
-      if (m.detail && chance(0.6)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
+      if (m.detail && chance(0.45)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
       return;
     }
     const shooter = rt === 'short'
@@ -597,7 +611,7 @@ function setPiece(m, A, D, kind) {
   const best6 = (t, f) => { const v = onPitch(t).filter(x => x.role !== 'GK').map(x => f(P(m, x.pid).a)).sort((a, b) => b - a).slice(0, 6); return v.reduce((a, b) => a + b, 0) / Math.max(1, v.length) * 0.6 + 8; };
   const air = best6(A, R.air) * (0.9 + 0.2 * P(m, taker.pid).a.cro / 100), dair = best6(D, mk.air);
   if (!chance(R.win * (air / Math.max(10, dair)) * (A.spF || 1) / vs)) {
-    if (m.detail && chance(0.6)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
+    if (m.detail && chance(0.45)) ev(m, 'clear', D.side, C.cleared(m, D, weightedPick(onPitch(D), s => P(m, s.pid).a.hea).pid), false);
     return;
   }
   const header = weightedPick(others, s => (R.w[s.role] || R.other) * Math.pow(R.air(P(m, s.pid).a) / 50, 2) * markF(D, s.pid));
@@ -672,32 +686,51 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
   const gkName = gkSlot ? gkSlot.pid : null;
   const big = xg >= 0.22;
   const blocked = type !== 'pen' && type !== 'freekick' && chance((isHeader ? 0.08 : 0.2) * Math.sqrt(D.units.def / Math.max(10, A.units.att)));
-  const ctx = { A, D, sid, cid: creatorSlot ? creatorSlot.pid : null, did: defSlot ? defSlot.pid : null, gid: gkName, type, big };
+  const ctx = { A, D, sid, cid: creatorSlot ? creatorSlot.pid : null, did: defSlot ? defSlot.pid : null, gid: gkName, type, big, crole: creatorSlot ? creatorSlot.role : null };
+  // The big chances from open play are described from the start of the move.
+  let pre = '';
+  if (big && m.detail && ['cross', 'header', 'through', 'dribble', 'cutback', 'knock'].includes(type) && chance(0.75)) {
+    const st = onPitch(A).filter(s => s.role !== 'GK' && s.pid !== sid && s.pid !== ctx.cid && UNIT_W[s.role][1] >= 0.4);
+    ctx.starter = st.length ? pick(st).pid : null;
+    pre = buildup(m, A, ctx) + ' ';
+  }
+  ctx.pre = pre;
   if (blocked) {
     rate(D, ctx.did, 0.1);
-    ev(m, 'block', A.side, C.blocked(m, ctx), big, { sound: big ? 'ooh' : null });
+    if (big || !m.detail || chance(0.7)) ev(m, 'block', A.side, pre + C.blocked(m, ctx), big, { sound: big ? 'ooh' : null });
     if (chance(0.35)) setPiece(m, A, D, 'corner');
     return;
   }
   const onT = clamp(0.3 + xg * 0.8 + (eng(skill) - 60) / 250, 0.18, 0.9);
   if (!chance(onT)) {
     rate(A, sid, big ? -0.25 : -0.03);
-    ev(m, 'miss', A.side, C.miss(m, ctx), big, { sound: big ? 'ooh' : null });
+    ctx.wood = type !== 'pen' && chance(big ? 0.15 : 0.06);
+    // Not every speculative shot is described (it still counts in the match stats).
+    if (big || ctx.wood || !m.detail || chance(0.7)) ev(m, 'miss', A.side, pre + C.miss(m, ctx), big || ctx.wood, { sound: ctx.wood ? 'groan' : big ? 'ooh' : null });
     return;
   }
   A.st.on++;
   const gkMod = 1.22 * Math.exp((58 - gk) / 70);
-  const pGoal = clamp(xg / onT * gkMod, 0.02, 0.96);
+  // About one open-play goal in 20 is ruled out for offside (goal()); the chance of beating the keeper allows for it.
+  const pGoal = clamp(xg / onT * gkMod * (OFFSIDE_TYPES.has(type) ? 1.064 : 1), 0.02, 0.96);
   if (chance(pGoal)) return goal(m, ctx);
   D.st.saves++;
   rate(D, gkName, big ? 0.4 : 0.15);
   rate(A, sid, 0.05);
-  ev(m, 'save', A.side, C.save(m, ctx), big || type === 'pen', { sound: big || type === 'pen' ? 'ooh' : null });
+  ctx.line = big && type !== 'pen' && ctx.did && chance(0.07);
+  ev(m, 'save', A.side, pre + C.save(m, ctx), big || type === 'pen', { sound: big || type === 'pen' ? 'ooh' : null });
   if (chance(0.3)) setPiece(m, A, D, 'corner');
 }
 
+const OFFSIDE_TYPES = new Set(['cross', 'header', 'through', 'cutback', 'knock']);
 function goal(m, ctx) {
   const { A, D, sid, cid } = ctx;
+  if (OFFSIDE_TYPES.has(ctx.type) && chance(0.06)) {
+    A.st.offside++;
+    ev(m, 'offgoal', A.side, (ctx.pre || '') + C.disallowed(m, A, sid), true, { sound: 'groan' });
+    return;
+  }
+  for (const s of [0, 1]) m.lowest[s] = Math.min(m.lowest[s], m.score[s] - m.score[1 - s]);
   m.score[A.side]++;
   A.goals[sid] = (A.goals[sid] || 0) + 1;
   if (['corner', 'shortc', 'edge', 'freekick'].includes(ctx.type)) A.st.spg = (A.st.spg || 0) + 1;
@@ -705,7 +738,8 @@ function goal(m, ctx) {
   if (assist) A.assists[assist] = (A.assists[assist] || 0) + 1;
   rate(A, sid, 1.0); rate(A, assist, 0.6);
   for (const s of onPitch(D)) rate(D, s.pid, s.role === 'GK' ? -0.35 : UNIT_W[s.role][0] > 0.5 ? -0.15 : -0.05);
-  ev(m, 'goal', A.side, C.goal(m, { ...ctx, cid: assist }), true, { sound: 'goal', pid: sid, assist });
+  const diff = Math.abs(m.score[0] - m.score[1]), big = (clockMinute(m) >= 85 && diff <= 1) || A.goals[sid] === 3 || (m.cx && (m.cx.final || m.cx.derby) && diff <= 1);
+  ev(m, 'goal', A.side, (ctx.pre || '') + C.goal(m, { ...ctx, cid: assist }), true, { sound: big ? 'goalbig' : 'goal', pid: sid, assist });
   m.dirty = true;
 }
 
@@ -714,7 +748,8 @@ function flavour(m, pA) {
   const ps = onPitch(t).filter(s => s.role !== 'GK');
   if (ps.length < 2) return;
   const a = weightedPick(ps, s => UNIT_W[s.role][1] + 0.1), b = weightedPick(ps.filter(s => s !== a), s => UNIT_W[s.role][2] + 0.1);
-  ev(m, 'flavour', t.side, C.flavour(m, t, a.pid, b && b.pid), false);
+  if (chance(0.35)) ev(m, 'flavour', null, C.atmos(m), false);
+  else ev(m, 'flavour', t.side, C.flavour(m, t, a.pid, b && b.pid), false);
 }
 
 // ---------- Penalty shootout ----------

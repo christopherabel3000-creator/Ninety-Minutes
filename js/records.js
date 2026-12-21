@@ -8,6 +8,8 @@ import { addXp, bumpStand } from './ability.js';
 import { nationName, natCompName } from './national.js';
 import { compName } from './continental.js';
 hooks.nationName = nationName;
+import { setNatWord } from './commentary.js';
+setNatWord(nationName);
 
 // ---------- Storage ----------
 

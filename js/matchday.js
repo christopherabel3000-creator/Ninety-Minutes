@@ -3,9 +3,9 @@ import { abOf } from './ability.js';
 import { notListed } from './registration.js';
 import { matchLimits, limitCounts, lineupProblem } from './foreign.js';
 import { uefaLeftOut } from './homegrown.js';
-import { liteUserMatch } from './abroad.js';
+import { liteUserMatch, abroadPosition } from './abroad.js';
 import { COUNTRY, formatDate } from './world.js';
-import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, D, H, A, HG } from './season.js';
+import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, table, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
 import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel, STYLE_OPTIONS, aiStyle } from './tactics.js';
 import { chance } from './rng.js';
@@ -448,6 +448,24 @@ let live = null;
 
 function ourSide() { return live.m.teams[0].club === ourId() ? 0 : 1; }
 
+// What is at stake in our match, for the commentary: finals, continental knockouts, title races and relegation fights.
+function stakesFor(world, mi) {
+  const s = {}, lab = (mi.label || '').toLowerCase();
+  if (/semi-final|semi final/.test(lab)) s.semi = true;
+  else if (/\bfinal\b/.test(lab) && !/quarter/.test(lab)) s.final = true;
+  if (mi.cont && mi.knockout) s.contko = true;
+  if (mi.knockout || mi.nt) return s;
+  const id = ourId(), c = world.clubs[id];
+  if (!c) return s;
+  let pos, n, played, total;
+  if (c.abroad) { const p = abroadPosition(world, id); if (!p) return s; pos = p.pos; n = p.n; played = p.played; total = 2 * (n - 1); }
+  else { const div = divisionOf(world, id); if (!div) return s; const r = table(world, div).find(x => x.id === id); if (!r) return s; pos = r.pos; n = div.clubs.length; played = r.p; total = 2 * (n - 1); }
+  const left = total - played;
+  if (left <= 6 && pos <= 2) s.title = true;
+  if (left <= 8 && pos > n - 4) s.releg = true;
+  return s;
+}
+
 export function startLive(instant) {
   const world = W();
   let mi = userMatchOn(X.nextDay());
@@ -460,7 +478,7 @@ export function startLive(instant) {
   const tactics = {}; tactics[side] = { ...u.tactics };
   const sp = {}; sp[side] = { ...ourSp() };
   const opp = {}; opp[side] = { ...oppInstr(mi) };
-  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { league: leagueNow, tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics, sp, opp }));
+  const m = X.withRng(() => createMatch(world, mi.h, mi.a, { cx: stakesFor(world, mi), league: leagueNow, tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics, sp, opp }));
   live = { m, mi, timer: null, paused: false, pending: [], instant };
   // The pre-match team talk.
   if (u.talk && u.talk !== 'none') giveTalk(u.talk, 0);

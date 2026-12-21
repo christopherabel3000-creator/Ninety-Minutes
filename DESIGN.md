@@ -822,3 +822,16 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Our own matches count for our records however they are played: on the match day screen, as an instant result, or simulated.
 - Simplifications: world awards can only consider players who exist in full detail (England, the country we manage in, the top divisions of our confederation and scouted clubs); a player who moves mid-season has the whole season under his new club.
 
+## 38. Commentary
+
+- Bigger phrase banks (about 750 different lines across 46 test matches, against about 200 before; 80% of lines now come from about 200 wordings, against 40), and a line is not reused for the same kind of moment until several others have been.
+- Context: the score (equalisers, comebacks, leads, routs), the clock (early goals, late winners and equalisers, stoppage time), the stakes (finals, semi-finals, continental knockouts, title races and relegation fights near the end of a season, derbies between clubs in the same town or within 25 km) and the crowd (the attendance at kick-off, a full house erupting, the away end, a restless home crowd).
+- Players: hat-tricks and braces, goals on a debut, a first goal for the club, scoring runs, a season's tally, a goal against a former club, young players and the captain. Full names on first mention, surnames after, and now and then a nickname or a description (the captain, the 19-year-old, the big centre-back, the veteran, the left-back...).
+- Big chances from open play are usually described from the start of the move (who won it, who carried it, down which side), in the same line.
+- Goals, saves and misses in more detail: which foot, the distance, volleys, tap-ins, chips, rounding the keeper; the woodwork, fingertip saves and clearances off the line.
+- New moments: about 6% of open-play goals from crosses, through balls, cut-backs and knock-downs are ruled out for offside (the chance of scoring is raised to match, so goals per match are unchanged); penalty appeals waved away; a fouled player carrying on; sustained pressure.
+- About 15% fewer lines: fewer filler lines (some replaced by the crowd and the touchline), and not every speculative shot or clearance is described (they still count in the stats).
+- Half-time and full-time summaries: who has been on top (possession and shots), the goals, and the standout player or player of the match.
+- Sounds: a bigger roar for late or decisive goals, hat-tricks and big moments in finals and derbies; groans for the woodwork and disallowed goals; boos for a straight red card.
+- Your players' names can be changed on their pages, with a nickname for the commentators, or an option to always use their name.
+

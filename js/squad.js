@@ -233,6 +233,7 @@ export function afterMatch(world, res, hId, aId, tierIdx, playoff, league = !pla
       s.apps++; if (l.sub) s.sub++; s.min += l.min; s.g += l.g; s.a += l.a; s.rs += l.rating;
       s.xg = Math.round(((s.xg || 0) + (l.xg || 0)) * 100) / 100; s.xa = Math.round(((s.xa || 0) + (l.xa || 0)) * 100) / 100;
       p.car.apps++; p.car.g += l.g;
+      p.gs = l.g ? (p.gs || 0) + 1 : 0; // matches in a row with a goal
       p.mor = Math.max(5, Math.min(100, p.mor + (resMor + (l.rating - 6.6) * 3 + (l.g ? 2 : 0)) * moraleSwing(p)));
       if (l.y && !playoff) {
         s.y++; p.yel++;

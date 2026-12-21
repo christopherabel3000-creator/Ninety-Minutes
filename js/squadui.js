@@ -57,6 +57,13 @@ export function playerView(id) {
   <p><button type="button" data-club="${c ? c.id : world.followed}">Back to ${esc(c ? c.name : 'club')}</button></p>
   <p>${POSITIONS[p.pos].name}, age ${p.age}, ${esc(nationalityText(world, p, n => NAT_NAMES[n] || (NATION[n] ? NATION[n].name : n)))}${p.caps ? `, ${p.caps} caps and ${p.igoals || 0} international goals` : ''}${p.ycaps ? `, ${p.ycaps} youth caps (${p.ygoals || 0} goals)` : ''}${p.hgC ? `. Homegrown in ${esc(NATION[p.hgC] ? NATION[p.hgC].name : p.hgC)}${c && p.hgK === c.id ? ', trained at the club' : ''}` : ''}. ${FOOT[p.foot]} foot${p.foot === 'B' ? 'ed' : ''}. Rating ${p.ovr}${mine ? (p.pot > p.ovr + 2 ? `, could reach about ${Math.round(p.pot / 5) * 5}` : ', close to his best') : ''}.</p>
   <p>Knows: ${known.map(r => POSITIONS[r].name.toLowerCase()).join(', ')}.</p>
+  ${mine ? `<details><summary>Name and nickname</summary>
+  <p>Change his name, or give him a nickname for the commentators to use now and then. With no nickname they sometimes use a description, such as the captain or the 19-year-old.</p>
+  <label for="pn-f-${p.id}">First name</label> <input id="pn-f-${p.id}" type="text" maxlength="30" value="${esc(p.f)}">
+  <label for="pn-l-${p.id}">Last name</label> <input id="pn-l-${p.id}" type="text" maxlength="30" value="${esc(p.l)}">
+  <label for="pn-n-${p.id}">Nickname</label> <input id="pn-n-${p.id}" type="text" maxlength="30" value="${esc(p.nick || '')}">
+  <label><input id="pn-d-${p.id}" type="checkbox" ${p.nodesc ? 'checked' : ''}> No nickname or descriptions: always his name</label>
+  <button type="button" data-pname="${p.id}">Save name and nickname</button></details>` : ''}
   ${mine ? `<p>Condition ${Math.round(p.cond)}%, match sharpness ${Math.round(p.sharp)}%, morale ${moraleWord(p.mor).toLowerCase()}. ${esc(availabilityText(p))}.</p>` : `<p>${esc(availabilityText(p))}.</p>`}
   <p>This season: ${st.apps} ${st.apps === 1 ? 'game' : 'games'}${st.sub ? ` (${st.sub} as a substitute)` : ''}, ${st.min} minutes, average rating ${seasonAverage(p)}, ${st.y} yellow and ${st.r} red ${st.r === 1 ? 'card' : 'cards'}. Career: ${p.car.apps} games, ${p.car.g} goals.${p.caps ? ` International: ${p.caps} ${p.caps === 1 ? 'cap' : 'caps'}, ${p.igoals || 0} ${p.igoals === 1 ? 'goal' : 'goals'}.` : ''}</p>
   <p>Goals: ${st.g} from ${x1(st.xg)} expected, ${versus(st.g, st.xg)}. Assists: ${st.a} from ${x1(st.xa)} expected, ${versus(st.a, st.xa)}.${st.min >= 450 ? ` Per 90 minutes: ${(st.g * 90 / st.min).toFixed(2)} goals, ${((st.xg || 0) * 90 / st.min).toFixed(2)} expected goals, ${(st.a * 90 / st.min).toFixed(2)} assists, ${((st.xa || 0) * 90 / st.min).toFixed(2)} expected assists.` : ''}</p>
@@ -120,6 +127,18 @@ export function topScorers(div) {
 
 export function handleClick(b) {
   if (b.dataset.player) { X.go('player', +b.dataset.player); return true; }
+  if (b.dataset.pname) {
+    const p = W().players[+b.dataset.pname], v = k => (document.getElementById(`pn-${k}-${p.id}`) || {}).value || '';
+    const f = v('f').trim(), l = v('l').trim(), n = v('n').trim();
+    if (!f || !l) { X.announce('A first and last name are both needed.'); return true; }
+    p.f = f; p.l = l;
+    if (n) p.nick = n; else delete p.nick;
+    if ((document.getElementById(`pn-d-${p.id}`) || {}).checked) p.nodesc = true; else delete p.nodesc;
+    if (X.autosave) X.autosave();
+    X.go('player', p.id, false);
+    X.announce(`Saved: ${f} ${l}${n ? `, known as ${n}` : ''}.`);
+    return true;
+  }
   return false;
 }
 

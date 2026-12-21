@@ -860,7 +860,7 @@ initIntlUI({ world: () => world, esc });
 const careerCtx = { world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus), pendingName: '' };
 initCareerUI(careerCtx);
 
-initSquadUI({ world: () => world, esc, announce, go: (v, arg, focus = true) => go(v, arg, focus) });
+initSquadUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initMatchday({
   world: () => world, esc, cname, withRng, announce, announceAppend, autosave,
