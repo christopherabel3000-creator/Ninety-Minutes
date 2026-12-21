@@ -184,7 +184,7 @@ To keep a 210-country world fast (as built; section 20 has the detail):
 8d. **Tactics depth (built):** player roles, more formations, team styles, familiarity and Tactics training, saved tactics, changes only at stoppages (section 25).
 8c. **International youth and national pools (built):** youth qualifying in every confederation, Oceania's youth championships, the Olympic rules, a national manager's youth side, and thin national pools filled (section 24).
 8b. **Club depth (built):** personalities and the dressing room, set pieces and opposition instructions, a scouting network with regional knowledge (section 23).
-9. **Balance and polish (next):** long-run world testing (50+ seasons), realism checks, performance. See section 22.
+9. **Balance and polish (in progress):** long-run world testing, realism checks, performance. Star players, club money and clubs abroad were put right first (section 36). See section 22.
 10. **App Store preparation:** iPhone wrapper, store materials, review.
 
 Milestone 1 is the first playable test: run seasons in one country, watch teams go up and down.
@@ -456,7 +456,7 @@ Stage 5 finished the managing-abroad work. The vision above still has these gaps
 
 ### Testing that is still owed
 - Play the national-team job and the new youth tournaments in the browser (the last two rounds were checked in Node only, because the local web server could not be started).
-- Long runs: 20 to 50 seasons in each mode (club at home, club abroad, national team) to check that leagues, ratings, finances, coefficients, youth development and the dual-nationality and homegrown counts stay realistic and that saves stay a manageable size.
+- Long runs: done for clubs at home and abroad (section 36). Still owed: a long national-team run, and long-run checks of coefficients and the dual-nationality and homegrown counts.
 
 ### Speed and save size (Milestone 9)
 - A national manager's world is about 43 MB and 1,700 clubs. Ideas: keep partial-detail clubs' players as compact records, store saves compressed, and spread a season's heavy work (youth intake, contract renewals) across weeks.
@@ -779,4 +779,33 @@ All else equal, a manager averaging 90 gives roughly a 5 to 8% edge over one ave
 - Courses: six weeks, +4 points, costing about 400 plus half the square of the ability (about 700 at 25, 2,200 at 60).
 - Effects: style ability changes team strength by up to 2.5% either way (50 is neutral); reading the game up to 2% in the second half; set pieces scale corner and free-kick success from 0.88 to 1.12; discipline scales card chances from 1.15 to 0.85 and moves dressing-room harmony a few points; motivation scales team talks (good words up to 1.4 times as strong, bad ones down to 0.6); man management adds or takes up to 0.15 on every chance in a player talk; media handling scales press answers the same way as motivation and softens the board's weekly worry when results are behind target; negotiation moves asking prices, wage demands and what buyers will pay by up to 8%; judging ability narrows estimates of unscouted players; judging potential and the head of youth (half each) set how close academy potential guesses are; youth development (with the head of youth) speeds the growth of players aged 21 or under by up to 6%; tactical teaching and the style abilities set how fast formations and styles are learned (0.6 to 1.4 times). With a national team, negotiation wins over up to 45% of the dual nationals who would otherwise pick the other country.
 - Computer managers get abilities made from their reputation (about 0.85 times it plus 8, with spread) and a favourite style; a club's own style is the one the game already works out from its squad.
+
+## 36. Star players, club money and clubs abroad (balance, part 1)
+
+Long runs (23 seasons in England, 14 in Scotland, five countries side by side) showed three problems: the best players faded away (35 rated 85 or more at the start, none after about 15 seasons), top clubs piled up money (a typical Premier Division club went from about 80 million to 2 billion pounds), and clubs abroad were never paid league gate money, so nearly all of them fell into debt and their leagues lost strength.
+
+### Players
+- Potential at intake: a youngster's potential is centred about 3.5 below his club's level, with a spread of 5, so most fall a little short and a few beat it. Academy quality (0 to 20: 60% youth facilities, 40% head of youth development blended with the manager) lifts the whole intake when it is better than usual for the level (up to 5 points), and sets the chance of a potential superstar: 0.045% times 1.21 to the power of the academy quality (about 1 in 1,000 at a poor academy, 1 in 150 at a typical top-division one, 1 in 45 at the very best). A superstar's potential is 84 plus a long tail (about 1 in 10 reach 90), never more than 30 above his club's level. A news item says when the coaches think an intake has one.
+- Training: the level a player can reach is his natural potential plus his club's training edge, from about 3 below (poor training ground and coaches) to about 4 above (the best), half training ground and half coaches. Players aged 26 to 29 still move slowly toward that level. In tests, identical 17-year-olds with potential 70 peak at about 66 with poor training and about 72 with the best, in every country tested.
+- Potential no longer rises when a player's rating passes it.
+- Each level of each country is measured against its own real strength (levels.js), never against England's. A level that drifts takes in slightly better or worse youngsters, and players aged 25 or under get a nudge of at most one point a year. The old correction, which took up to four points a year off every player in a level, including clubs abroad, is gone.
+- Reputations abroad drift toward the club's own league's strength rather than the nearest English level's.
+- Players far better than a small club rarely drop that far: computer clubs below a level of 60 only sign players at most 4 to 6 points above their need. Computer clubs only take on training compensation they can afford, and the top divisions of smaller countries are in the lower compensation categories.
+
+### Money
+- Running costs at the top two levels rose to real levels (29% and 24% of income). Players ask rich clubs, ours included, for more (up to 1.5 times the going rate, from how far the club's wage budget goes). Rich computer clubs bid more often in windows, look to improve their weakest position, and pay up to a quarter over the asking price.
+- Year end at every club in every country: the board keep a reserve of 40% of a year's income. Of anything above it, half (at most half a year's income) is added to next season's transfer budget, 15% (at most a tenth of income) to wages, 15% is set aside for building work, and the owners take the rest. The Finances page explains it, a news item gives our club's figures, and the accounts have a Paid to the owners line.
+- A board short of money tightens the wage budget (to 92% with under a tenth of a year's income in the bank, 80% in debt). Clubs abroad use their own wage shares (62% at the top, less lower down), with no parachute money.
+- Computer clubs only build facilities up to what a club of their standing would have.
+
+### Clubs abroad
+- League and cup matches abroad pay gate receipts (spread over the number of home games a season there has), move the supporters' mood and, for league matches, the board's confidence. Our own matches abroad now count for the manager's record, experience points and abilities, as in England. League prize money is paid at the end of each season abroad, and continental prize money goes to clubs from every country. Clubs only partly in detail, or below the levels their country plays out, receive their gate money weekly.
+- England's season now ends on 1 June even when our club abroad, or English clubs in continental qualifying, have matches to come. Before, while managing in North America, England's season could run a year late and a cup tie could crash the game.
+
+### Results (long runs)
+- England, 25 seasons: 30 to 48 players rated 85 or more at any time, 2 to 9 rated 90 or more; each level within about 2 points of its target; a typical Premier Division club keeps about 75 to 90% of a year's income in the bank, with wages at about 55 to 63% of income.
+- Abroad (the USA, Mexico, Saudi Arabia, Morocco, Japan, Scotland, San Marino): money healthy at every level tested, wages at 45 to 75% of income, leagues within about 3 points of their targets (San Marino 3 above after ten seasons; it was 13 above before the signing limit).
+
+### Saves
+- Save version 15. Youngsters' potential (25 and under) above their club's level comes down by about half the difference, except at our own club. Computer clubs' balances are trimmed to at most 80% of a year's income. Clubs abroad short of money (they were never paid their gates) have their balance restored to a quarter of a year's income, our club included, with a news item.
 

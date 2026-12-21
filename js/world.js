@@ -17,7 +17,7 @@ import { createIntl } from './national.js';
 import { COUNTRIES } from './data/countries.js';
 const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
-export const SAVE_VERSION = 14;
+export const SAVE_VERSION = 15;
 export const COUNTRY = ENGLAND;
 // The stretched rating scale (scale.js) for England's levels and feeder leagues.
 for (const t of COUNTRY.tiers) rescaleTier(t);
@@ -129,7 +129,6 @@ export function createWorld(seed) {
   setupMarket(world);
   setupManagers(world);
   world.target = tierStrengths(world);
-  world.qAdj = world.target.map(() => 0);
   // Season begins on 1 July.
   world.date = dayNumber(world.season, 7, 1);
   world.nextWeek = world.date + 7;
@@ -234,6 +233,29 @@ export function migrate(world) {
     for (const L of Object.values((world.lite && world.lite.c) || {})) for (const lc of Object.values(L.clubs || {})) if (lc.keep) fix(lc.keep.fac, lc.keep.projects);
     for (const f of Object.values((world.intl && world.intl.fed) || {})) fix(f, f.projects);
     world.version = 14;
+  }
+  if (world.version === 14) {
+    // Star players and club money put right. The yearly correction that wore the best players down is gone, so
+    // youngsters' potential comes down to match (our own club's are left as they were). Computer clubs' piled-up
+    // cash is trimmed once; clubs abroad, which were never paid their gate money, have their debts cleared.
+    delete world.devAdj; delete world.qAdj;
+    world.lv = {};
+    for (const p of Object.values(world.players || {})) {
+      const c = world.clubs[p.club];
+      if (p.age > 25 || !c || p.club === world.followed || (p.loan && p.loan.from === world.followed)) continue;
+      const lim = (c.rep || 50) + 1;
+      if (p.pot > lim) p.pot = Math.max(p.ovr, Math.round(lim + (p.pot - lim) * 0.45));
+    }
+    for (const c of Object.values(world.clubs || {})) {
+      if (!c.fin || !c.fin.income) continue;
+      const inc = c.fin.income;
+      if (c.id !== world.followed) c.fin.bal = Math.min(c.fin.bal, inc * 0.8);
+      if (c.abroad && c.fin.bal < inc * 0.2) {
+        c.fin.bal = Math.round(inc * 0.25);
+        if (c.id === world.followed) world.news.unshift({ d: world.date, text: `The owners have put money into the club to make up for missing gate receipts. The balance is now healthy.` });
+      }
+    }
+    world.version = 15;
   }
   // A save made in the middle of a match against a foreign club: take the visiting squad back out.
   for (const c of Object.values(world.clubs || {})) if (c.guest) { for (const id of c.squad) delete world.players[id]; delete world.clubs[c.id]; }

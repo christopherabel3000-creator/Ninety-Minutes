@@ -44,7 +44,7 @@ export function roundFee(v) {
 // Market value: ability (with potential for young players), age, and time left on the contract.
 export function playerValue(world, p) {
   let eff = p.ovr;
-  if (p.age <= 23) eff += (p.pot - p.ovr) * (0.55 - (p.age - 17) * 0.06);
+  if (p.age <= 23) eff += Math.max(0, p.pot - p.ovr) * (0.55 - (p.age - 17) * 0.06);
   // Ten times the value for every ten points up to the level of a good top-division player (76, about £13
   // million); above that the market flattens, as real fees do: about £45 million at 85, £90 million at 90 and
   // £175 million at 95, before the club's own premium for its key players.
@@ -83,14 +83,21 @@ export function seasonIncome(club) {
 
 // Share of income the board lets the manager spend on wages (close to each league's cost rules).
 const WAGE_SHARE = [0.62, 0.78, 0.55, 0.5, 0.72, 0.65];
+// Clubs abroad have no parachute payments or English transfer money coming down, so they keep a little more back.
+const WAGE_SHARE_ABROAD = [0.62, 0.62, 0.52, 0.48, 0.46, 0.46];
 // Running costs other than player wages (staff, stadium, travel, academy).
 const OPEX = 0.25;
 
 export function setBudgets(world, club) {
   const f = club.fin;
   f.income = club.stadium ? projectedIncome(world, club) : seasonIncome(club);
-  f.wBudget = Math.round(f.income * WAGE_SHARE[Math.min(club.tier, WAGE_SHARE.length - 1)] / 52);
-  f.tBudget = Math.max(0, Math.round(Math.min(f.bal * 0.6, f.income * 0.5) / 1000) * 1000);
+  // What the board released from last year's surplus (see yearEnd in club.js) comes on top of the usual budgets.
+  const sp = f.plan || { transfers: 0, wages: 0 };
+  const share = (club.abroad ? WAGE_SHARE_ABROAD : WAGE_SHARE)[Math.min(club.tier, WAGE_SHARE.length - 1)];
+  // A board short of money tightens the wage budget until the club is back on its feet.
+  const care = f.bal < 0 ? 0.8 : f.bal < f.income * 0.1 ? 0.92 : 1;
+  f.wBudget = Math.round((f.income * share * care + sp.wages) / 52);
+  f.tBudget = Math.max(0, Math.round(Math.min(f.bal * 0.9, Math.min(f.bal * 0.6, f.income * 0.5) + sp.transfers) / 1000) * 1000);
   // The board's budget for backroom staff tracks income too.
   if (club.staff) f.sBudget = Math.round(Math.max(staffWages(club) * 1.1, f.income * 0.004 * (club.tier <= 1 ? 1 : 2.5) / 52 * 52 / 52) / 50) * 50;
 }

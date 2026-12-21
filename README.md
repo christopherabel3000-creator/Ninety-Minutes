@@ -4,7 +4,7 @@ A screen-reader-first, single-player football (soccer) management career game. S
 
 See [DESIGN.md](DESIGN.md) for the full design.
 
-## Status (managing abroad, stage 1: start a career in any country): Milestone 8 (continental and international football)
+## Status: Milestone 9 (balance and polish) in progress
 
 - England levels 1 to 5 (down to the top non-league division), using the real 2026-27 structure and rules: division sizes, automatic promotion, play-off formats, relegation places and tie-breakers.
 - 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.
@@ -44,7 +44,7 @@ See [DESIGN.md](DESIGN.md) for the full design.
 
 - Names (Milestone 7): rename any league, group, cup, club or continental and international competition, and share or load a names list. A real-names list for your own use, with every country's leagues, cups and clubs, is in `names/real-names.txt`; load it from the Names screen.
 
-More countries arrive in further batches; continental and international football come in Milestone 8.
+- Balance (Milestone 9, part 1): star players keep coming through, better academies find more potential superstars, better training lifts players higher, clubs spend their money instead of hoarding it, and clubs abroad are paid their gate money. See DESIGN.md section 36.
 
 ## Testing
 

@@ -184,7 +184,7 @@ const PRIZE = {
   usc: { f: 3e6, champ: 1e6 }, ic: { f: 4e6, champ: 4e6 },
 };
 function pay(world, key, amount) {
-  if (!amount || !isEnglish(key)) return;
+  if (!amount) return;
   const c = world.clubs[parseKey(key)[1]];
   if (!c || !c.fin) return;
   c.fin.bal += amount;

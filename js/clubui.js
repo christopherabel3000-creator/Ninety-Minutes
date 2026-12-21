@@ -4,7 +4,7 @@ import { POSITIONS, POS_ORDER, playerName } from './players.js';
 import { money, totalWages } from './money.js';
 import {
   ROLES, ROLE_NOTES, staffWages, FACILITY, facilityWord, projectCost, projectDays, boardVerdict, startProject,
-  fansWord, potentialGuess, promote, releaseYouth, COST_LIMIT, newLedger, staffWage, commercial, tvMoney,
+  fansWord, potentialGuess, promote, releaseYouth, COST_LIMIT, newLedger, staffWage, commercial, tvMoney, RESERVE,
 } from './club.js';
 import { bTeamOf, bTeamLite, sendDown, bringUp, FREE_AGE } from './bteam.js';
 import { liteTable } from './lite.js';
@@ -19,7 +19,7 @@ const wk = v => `${money(v)} a week`;
 function ledgerTable(led, caption) {
   const l = led || newLedger();
   const inc = [['Gate receipts', l.gate], ['TV and central payments', l.tv], ['Commercial and sponsorship', l.comm], ['Prize money', l.prize], ['Player sales', l.sales]];
-  const out = [['Player wages', l.wages], ['Staff wages', l.staff], ['Manager', l.mgr], ['Running costs', l.running], ['Transfer fees', l.fees], ['Building work', l.works], ['Interest on debt', l.interest]];
+  const out = [['Player wages', l.wages], ['Staff wages', l.staff], ['Manager', l.mgr], ['Running costs', l.running], ['Transfer fees', l.fees], ['Building work', l.works], ['Interest on debt', l.interest], ['Paid to the owners', l.owners || 0]];
   const ti = inc.reduce((a, x) => a + x[1], 0), to = out.reduce((a, x) => a + x[1], 0);
   return `<table><caption>${caption}</caption><thead><tr><th scope="col">Item</th><th scope="col">Amount</th></tr></thead><tbody>
   ${inc.map(([k, v]) => `<tr><th scope="row">${k}</th><td>${money(v)}</td></tr>`).join('')}
@@ -38,21 +38,22 @@ export function clubView(section) {
   let html = `<h2>${esc(c.name)}: ${tabs.find(t => t[0] === sec)[1]}</h2>
   <ul class="plain inline">${tabs.map(([k, l]) => `<li><button type="button" data-clubsec="${k}" ${k === sec ? 'aria-current="page"' : ''}>${l}</button></li>`).join('')}</ul>`;
   if (sec === 'finances') {
-    const lim = COST_LIMIT[c.tier];
+    const lim = c.abroad ? null : COST_LIMIT[c.tier];
     const led = f.led || newLedger();
     const inc = led.gate + led.tv + led.comm + led.prize + led.sales;
     const ratio = inc > 0 ? led.wages / inc : 0;
     html += `<p>Balance ${money(f.bal)}${f.bal < 0 ? ', in debt: interest is charged and the board will not approve new wages' : ''}. Transfer budget ${money(f.tBudget)}. Player wages ${wk(totalWages(world, c))} of a ${wk(f.wBudget)} budget. Staff wages ${wk(staffWages(c))} of ${wk(f.sBudget || 0)}.</p>
     <p>Expected income this season about ${money(f.income)}: ${money(tvMoney(c))} from TV and central payments, ${money(commercial(c))} commercial.</p>
-    <p>${lim ? `${esc(tier.name)} cost rules: player wages may be at most ${Math.round(lim * 100)}% of income. This season so far: ${Math.round(ratio * 100)}%.` : 'There is no wage-to-income rule at this level.'}${c.embargo === world.season ? ' The club is under a transfer embargo this season: no fees can be paid.' : ''}</p>
+    <p>${lim ? `${esc(tier.name)} cost rules: player wages may be at most ${Math.round(lim * 100)}% of income. This season so far: ${Math.round(ratio * 100)}%.` : c.abroad === 'USA' ? 'The league\'s salary budget applies: see the Transfers page.' : 'There is no wage-to-income rule at this level.'}${c.embargo === world.season ? ' The club is under a transfer embargo this season: no fees can be paid.' : ''}</p>
+    <p>At the end of each season the board keep a reserve of about ${money(f.income * RESERVE)}. Money above that goes to the next season's transfer and wage budgets, building work and the owners.${f.plan ? ` This season's budgets include ${money(f.plan.transfers)} for transfers and ${money(f.plan.wages)} for wages from last year's surplus.` : ''}</p>
     ${ledgerTable(f.led, 'This season so far')}
     ${f.lastLed ? ledgerTable(f.lastLed, 'Last season') : ''}`;
   }
   if (sec === 'facilities') {
     const projects = c.projects.map(p => `<li>${FACILITY[p.kind]}: finishes ${formatDate(p.done, false)} (${money(p.cost)})</li>`).join('');
     html += `<p>Stadium capacity ${c.stadium.cap.toLocaleString('en-GB')}${c.lastCrowd ? `; last home crowd ${c.lastCrowd.toLocaleString('en-GB')}` : ''}. The supporters are ${fansWord(c.fans)}.</p>
-    <p>Training ground: ${facilityWord(c.facilities.train)}, ${c.facilities.train} out of 20. Better facilities help every player develop.</p>
-    <p>Youth academy facilities: ${facilityWord(c.facilities.youth)}, ${c.facilities.youth} out of 20. Better facilities bring better youngsters.</p>
+    <p>Training ground: ${facilityWord(c.facilities.train)}, ${c.facilities.train} out of 20. Better facilities, with better coaches, help every player develop faster and reach a higher level.</p>
+    <p>Youth academy facilities: ${facilityWord(c.facilities.youth)}, ${c.facilities.youth} out of 20. Better facilities, with a better head of youth development, bring better youngsters and a better chance of a potential superstar.</p>
     ${projects ? `<h3>Work under way</h3><ul>${projects}</ul>` : ''}
     <h3>Ask the board</h3>
     <ul class="plain">${['train', 'youth', 'stadium'].map(k => `<li><button type="button" data-project="${k}">${k === 'stadium' ? 'Expand the stadium' : `Upgrade the ${FACILITY[k].toLowerCase()}`}: about ${money(projectCost(c, k))}, ${Math.round(projectDays(k) / 30)} months${k !== 'stadium' ? `, up one level from ${c.facilities[k]}` : ''}</button></li>`).join('')}</ul>`;

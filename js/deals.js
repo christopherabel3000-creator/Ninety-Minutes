@@ -111,7 +111,8 @@ const BIG = new Set(['ENG', 'ESP', 'GER', 'ITA', 'FRA']);
 export function category(club) {
   const lvl = club.abroad ? (club.lt ?? 2) : club.tier;
   const big = BIG.has(countryOf(club));
-  if (lvl === 0) return big ? 0 : 1;
+  // The top divisions of smaller football countries are in the lower categories.
+  if (lvl === 0) return big ? 0 : club.tier <= 1 ? 1 : club.tier === 2 ? 2 : 3;
   if (lvl === 1) return big ? 1 : 2;
   return lvl === 2 ? 2 : 3;
 }
@@ -135,6 +136,14 @@ export function solidarity(world, p, seller, buyer, fee) {
   }
   if (total) say(world, seller, `${money(total)} of the fee for ${playerName(p)} went to the clubs that trained him (solidarity payments).`);
   return total;
+}
+
+// What training compensation would come to if this club signed him on a free transfer now.
+export function trainingCost(world, p, buyer) {
+  const last = !p.club && p.lc && world.clubs[p.lc];
+  if (!last || p.age >= 23 || countryOf(last) === countryOf(buyer)) return 0;
+  const rate = CATEGORY[category(buyer)];
+  return trainers(world, p, buyer).reduce((s, [c, n]) => s + (countryOf(c) === countryOf(buyer) ? 0 : roundFee(rate * Math.min(n, 7))), 0);
 }
 
 // Every club that trained him abroad is paid, not only the last one.

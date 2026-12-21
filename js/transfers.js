@@ -9,7 +9,7 @@ import { makePlayer, squadKey, squadTemplate, playerName, POSITIONS, ratingAt } 
 import { academyIntake, academySummer, scoutDays, scoutWidth } from './club.js';
 import { onDeparture, resetHappiness, personality, offerTurnedDown } from './dressing.js';
 import { knowledge, playerRegion } from './scouting.js';
-import { solidarity, trainingComp, addAddon, addonsWeek, releaseClause, hasClause, addonText, optionText, CLAUSE_COUNTRIES } from './deals.js';
+import { solidarity, trainingComp, trainingCost, addAddon, addonsWeek, releaseClause, hasClause, addonText, optionText, CLAUSE_COUNTRIES } from './deals.js';
 import { onJoin } from './registration.js';
 import { draftWeek } from './draft.js';
 import { bTeamWeek } from './bteam.js';
@@ -115,6 +115,14 @@ function expectedStatus(world, buyer, p) {
   return statusForRank(rankInSquad(world, buyer, p), buyer.squad.length, p.age);
 }
 
+// How far a club's wage budget goes beyond the going rate for a squad at its level (leagues with a salary budget
+// have their own rules).
+function wealthF(c) {
+  if (!c.fin || c.abroad === 'USA' || c.abroad === 'MNP') return 1;
+  const usual = 23 * marketWage({ ovr: Math.round(c.rep || 50) - 1, age: 26 });
+  return Math.max(1, Math.min(1.5, Math.sqrt(c.fin.wBudget / Math.max(1, usual))));
+}
+
 // What the player wants to join `buyer`.
 export function playerDemand(world, p, buyer) {
   const fromTier = p.club && world.clubs[p.club] ? world.clubs[p.club].tier : 9;
@@ -122,6 +130,8 @@ export function playerDemand(world, p, buyer) {
   let wage = Math.max(marketWage(p) * (buyer.tier < fromTier ? 1.1 : 1), p.con ? p.con.wage * 1.1 : 0);
   // Out-of-work players lower their sights the longer they wait.
   if (!p.con && p.freeSince !== undefined) wage *= Math.max(0.55, 1 - (world.date - p.freeSince) / 7 * 0.04);
+  // Clubs with money to spend on wages pay over the going rate, and players know it.
+  wage *= wealthF(buyer);
   // Stepping down a level needs persuading.
   let willing = true, reason = '';
   if (buyer.tier > fromTier) {
@@ -378,25 +388,6 @@ export function contractDay(world) {
   }
 }
 
-// ---------- Youth intake (1 July) ----------
-
-export function youthIntake(world) {
-  for (const club of Object.values(world.clubs)) {
-    const n = club.tier <= 1 ? randInt(2, 4) : randInt(1, 3);
-    const adj = (world.qAdj && world.qAdj[Math.min(club.tier, COUNTRY.tiers.length)]) || 0;
-    for (let i = 0; i < n; i++) {
-      const code = pick(squadTemplate(20));
-      const p = makePlayer(world, club.id, club.rep - 8 + adj + normal() * 3, code, randInt(16, 17));
-      // Some youngsters are real prospects.
-      p.pot = Math.min(99, Math.max(p.pot, Math.round(p.ovr + 12 + rand() * 18 + (club.tier === 0 ? 4 : 0))));
-      p.con = { wage: Math.round(marketWage(p) * 0.6 / 50) * 50 || 150, end: world.season + 2, status: 'youth' };
-      p.jn = world.season;
-      club.squad.push(p.id);
-      news(world, club.id, `${playerName(p)}, ${p.age}, has joined the first-team squad from the academy (${POSITIONS[p.pos].name.toLowerCase()}).`);
-    }
-  }
-}
-
 // Keep a realistic pool of free agents (released players, players back from abroad).
 export function topUpFreeAgents(world) {
   const want = 140;
@@ -449,12 +440,28 @@ function needFor(world, club) {
   return null;
 }
 
+// The position group whose best player falls furthest behind the club's level.
+function upgradeFor(world, club) {
+  const { best } = groupsOf(world, club);
+  const key = Object.keys(best).sort((a, b) => best[a] - best[b])[0];
+  return key && best[key] < club.rep + 3 ? { key, q: club.rep + 1, depth: false } : null;
+}
+
 function roomForWages(world, club) {
   if (club.fin.bal < 0) return 0; // in debt: no new wages
   return club.fin.wBudget * 1.05 - totalWages(world, club);
 }
 
+// Compensation due on a free signing: computer clubs only take on what they can comfortably pay.
+function compOk(world, p, club) {
+  if (p.club) return true;
+  let cost = trainingCost(world, p, club);
+  if (p.comp && p.comp.until >= world.date && p.age < 24 && world.clubs[p.comp.club]) cost += marketWage(p) * 52 * 1.2;
+  return cost <= 0 || cost <= Math.max(0, club.fin.bal) * 0.25;
+}
+
 function willMove(world, p, buyer) {
+  if (!compOk(world, p, buyer)) return null;
   const d = playerDemand(world, p, buyer);
   return d.willing ? d : null;
 }
@@ -465,7 +472,9 @@ function candidates(world, club, need, pool) {
     if (!p || world.players[p.id] !== p || p.club === club.id || p.loan || p.pre || p.acad || p.draft || p.bt || p.waiv || p.reent || p.rights) continue;
     if (squadKey(p.pos) !== need.key) continue;
     if (noFeeInLeague(club, world.clubs[p.club])) continue; // clubs in that league trade instead
-    if (p.ovr < need.q - 2 || p.ovr > need.q + 9 || p.age > 32 || (p.age < 18)) continue;
+    // Players far better than a small club rarely drop that far: at the lowest wages there is little money to tempt
+    // them, so the gap shrinks lower down the game.
+    if (p.ovr < need.q - 2 || p.ovr > need.q + (need.q >= 60 ? 9 : need.q >= 50 ? 6 : 4) || p.age > 32 || (p.age < 18)) continue;
     if (p.inj && p.inj.days > 21) continue;
     out.push(p);
   }
@@ -483,7 +492,9 @@ function marketIndex(world) {
 }
 
 function aiTry(world, club, kind) {
-  const need = needFor(world, club);
+  // A club with plenty to spend buys to get better, not only to fill gaps, and will pay over the odds.
+  const rich = kind === 'window' && club.fin.tBudget > (club.fin.income || 1) * 0.25;
+  const need = needFor(world, club) || (rich && chance(0.5) ? upgradeFor(world, club) : null);
   if (!need) return;
   const room = roomForWages(world, club);
   const pool = [];
@@ -499,12 +510,12 @@ function aiTry(world, club, kind) {
     if (seller && kind !== 'window') continue;
     if (seller && club.embargo === world.season) continue; // under a transfer embargo
     if (seller && seller.id !== world.followed && rankInSquad(world, seller, p) < 2 && seller.tier <= club.tier) continue; // rivals keep their best
-    const fee = seller ? askingPrice(world, p) : 0;
+    const fee = seller ? roundFee(askingPrice(world, p) * (rich ? 1 + 0.25 * rand() : 1)) : 0;
     if (fee > club.fin.tBudget) continue;
     const d = willMove(world, p, club);
     if (!d || d.wage > room) continue;
     if (!canRegister(world, club, p, false).ok) continue;
-    const score = p.ovr + (p.age <= 23 ? (p.pot - p.ovr) * 0.3 : 0) - (p.age >= 30 ? (p.age - 29) * 1.5 : 0) - fee / Math.max(1, club.fin.tBudget) * 3;
+    const score = p.ovr + (p.age <= 23 ? Math.max(0, p.pot - p.ovr) * 0.3 : 0) - (p.age >= 30 ? (p.age - 29) * 1.5 : 0) - fee / Math.max(1, club.fin.tBudget) * 3;
     if (score > bestScore) { bestScore = score; best = { p, fee, d }; }
   }
   if (!best) return;
@@ -603,7 +614,7 @@ export function marketWeek(world) {
     const slow = club.partial;
     if (slow && (wk + (+club.id || 0)) % 2) continue;
     const k = slow ? 2 : 1;
-    if (w && chance(Math.min(0.95, k * (w.kind === 'summer' ? 0.55 : 0.3)))) aiTry(world, club, 'window');
+    if (w && chance(Math.min(0.95, k * (w.kind === 'summer' ? 0.55 : 0.3) * (club.fin.tBudget > (club.fin.income || 1) * 0.25 ? 1.5 : 1)))) aiTry(world, club, 'window');
     aiFreeAgent(world, club);
     const tmpl = COUNTRY.tiers[Math.min(club.tier, COUNTRY.tiers.length - 1)].squad;
     if (club.squad.length < tmpl - 1) ensureMinimum(world, club, tmpl - 1, true);
@@ -745,7 +756,7 @@ export function setupMarket(world) {
     ranked.forEach((p, i) => initialContract(world, p, club, i, ranked.length));
     // Start every club with a wage bill a little inside its budget.
     const tot = ranked.reduce((a, p) => a + p.con.wage, 0);
-    const k = Math.min(1.3, (club.fin.wBudget * (0.85 + rand() * 0.1)) / Math.max(1, tot));
+    const k = Math.min(1.8, (club.fin.wBudget * (0.85 + rand() * 0.1)) / Math.max(1, tot));
     ranked.forEach(p => { p.con.wage = Math.max(100, Math.round(p.con.wage * k / 50) * 50); });
   }
   topUpFreeAgents(world);
@@ -773,7 +784,7 @@ export function ensureMinimum(world, club, min = 16, quiet = false) {
     const target = club.rep - 3;
     const pool = world.free.map(id => world.players[id]).filter(p => (squadKey(p.pos) === need.key || guard > 5) && (p.ovr <= club.rep + 2 || guard > 8))
       .sort((a, b) => Math.abs(a.ovr - target) - Math.abs(b.ovr - target));
-    const p = pool.find(x => canRegister(world, club, x, false).ok);
+    const p = pool.find(x => canRegister(world, club, x, false).ok && (compOk(world, x, club) || guard > 12));
     if (!p) { if (guard > 10) topUpFreeAgents(world); continue; }
     const levelWage = marketWage({ ovr: Math.round(club.rep), age: 26 });
     completeTransfer(world, p, club, 0, { wage: Math.min(marketWage(p), levelWage), years: 1, status: 'back' });
@@ -822,7 +833,7 @@ export function scoutingWeek(world) {
       const p = world.players[s.pid];
       grow(world, 'jab', 0.15); grow(world, 'jpot', 0.05);
       world.scouting = world.scouting.filter(x => x !== s);
-      if (p) world.news.unshift({ d: world.date, text: `Scouting report ready: ${playerName(p)} is rated ${p.ovr} and could reach about ${Math.round(p.pot / 5) * 5}.` });
+      if (p) world.news.unshift({ d: world.date, text: `Scouting report ready: ${playerName(p)} is rated ${p.ovr} and could reach about ${Math.round(Math.max(p.ovr, p.pot) / 5) * 5}.` });
     }
   }
 }

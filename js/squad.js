@@ -3,7 +3,8 @@ import { NATION } from './data/nations.js';
 import { rand, normal, chance, pick, randInt } from './rng.js';
 import { COUNTRY } from './world.js';
 import { POSITIONS, OUTFIELD, GK_ATTRS, yearlyTrend, recomputeOvr, newStats, playerName, ratingAt } from './players.js';
-import { trainingFactor, recoveryFactor, physioFactor, injuryRiskFactor } from './club.js';
+import { levelAdj } from './levels.js';
+import { trainingFactor, trainEdge, recoveryFactor, physioFactor, injuryRiskFactor } from './club.js';
 import { proFactor, moraleSwing, notePlayingTime, happinessNewSeason } from './dressing.js';
 import { famWeek } from './familiar.js';
 import { abOf, weeklyGrowth } from './ability.js';
@@ -105,8 +106,9 @@ export function trainWeek(world, p, club, wk = 1) {
   const tr = clubTraining(club);
   const focus = TEAM_FOCUS[tr.focus] || TEAM_FOCUS.balanced, inten = INTENSITY[tr.intensity] || INTENSITY.normal;
   if (p.inj) return;
-  const drift = world.devAdj ? (world.devAdj[Math.min(club.tier, world.devAdj.length - 1)] || 0) : 0;
-  const trend = (yearlyTrend(p) + drift) / 52 * wk;
+  // A small nudge for players still developing keeps each league near its real standard (levels.js).
+  const drift = p.age <= 25 ? levelAdj(world, club).d : 0;
+  const trend = (yearlyTrend(p, trainEdge(world, club)) + drift) / 52 * wk;
   const keys = p.pos === 'GK' ? [...GK_ATTRS, 'pos', 'cmp'] : OUTFIELD;
   const gf = groupFocus(club, p);
   const indiv = gf === 'gk' ? GK_ATTRS : gf ? [gf] : [];

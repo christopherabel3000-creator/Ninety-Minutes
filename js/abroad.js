@@ -14,9 +14,9 @@ import { COUNTRY } from './world.js';
 import { makePlayer, squadTemplate, clubStrength } from './players.js';
 import { namesFor, langGroup } from './data/names2.js';
 import { randomFormation } from './tactics.js';
-import { setupClub } from './club.js';
+import { setupClub, homeGate, fansAfterMatch, leaguePrize, payPrize } from './club.js';
 import { initFinances, initialContract } from './money.js';
-import { makeAIManager, salaryFor, levelRep, leaveJob, abroadHooks, badgeOk } from './manager.js';
+import { boardAfterMatch, makeAIManager, salaryFor, levelRep, leaveJob, abroadHooks, badgeOk } from './manager.js';
 import { playFast } from './match.js';
 import { afterMatch } from './squad.js';
 import { tieLeg } from './ko.js';
@@ -101,7 +101,7 @@ function makeFullClub(world, code, lc) {
   const ranked = club.squad.map(id => world.players[id]).sort((a, b) => b.ovr - a.ovr);
   ranked.forEach((p, i) => initialContract(world, p, club, i, ranked.length));
   const tot = ranked.reduce((a, p) => a + p.con.wage, 0);
-  const k = Math.min(1.3, (club.fin.wBudget * (0.85 + rand() * 0.1)) / Math.max(1, tot));
+  const k = Math.min(1.8, (club.fin.wBudget * (0.85 + rand() * 0.1)) / Math.max(1, tot));
   ranked.forEach(p => { p.con.wage = Math.max(100, Math.round(p.con.wage * k / 50) * 50); });
   club.mgr = makeAIManager(world, 30 + (lc.str - 50) * 1.2 + normal() * 6);
   club.board = { conf: 55 + rand() * 20, obj: null, objPos: 0 };
@@ -307,6 +307,11 @@ export function partialWeek(world) {
 const LANG_NAME = { ES: 'Spanish', PT: 'Portuguese', FR: 'French', IT: 'Italian', DE: 'German', NL: 'Dutch', AR: 'Arabic', JA: 'Japanese', TR: 'Turkish', SL: 'Polish', NO: 'Swedish', RU: 'Russian', KO: 'Korean', ZH: 'Mandarin' };
 export function languageOf(code) { return code === 'ENG' ? null : LANG_NAME[langGroup(code)] || null; }
 hooks.languageOf = languageOf;
+// The real strength of a club's own level, and how far its clubs spread around it.
+const ownTier = c => CFG[c.abroad].tiers[Math.min(c.lt ?? 0, CFG[c.abroad].tiers.length - 1)];
+hooks.levelQuality = c => ((c.lt ?? 0) >= CFG[c.abroad].tiers.length && CFG[c.abroad].feeder ? CFG[c.abroad].feeder.quality : ownTier(c).quality);
+hooks.levelCount = c => CFG[c.abroad].tiers.length;
+hooks.levelSpread = c => ownTier(c).spread ?? 2.5;
 const speaks = (m, code) => { const l = languageOf(code); return !l || m.langs.includes(l); };
 // A club's details for the career page, whether in full detail or at results level.
 export function jobClub(world, id, code) {
@@ -401,6 +406,11 @@ function play(L, h, a, neutral, ko) {
   if (o && o.h === h && o.a === a) { res = o.result; L.ovr = null; }
   else res = playFast(world, h, a, { tier: COUNTRY.tiers[ch.tier], neutral, knockout: ko || null, league: !ko });
   afterMatch(world, res, h, a, ch.tier, false);
+  // Gate receipts, the supporters and the board follow every match, as in England.
+  if (!neutral) homeGate(world, h, a);
+  const w = res.winner ?? (res.hg > res.ag ? 0 : res.ag > res.hg ? 1 : null);
+  fansAfterMatch(world, h, w === 0, w === 1); fansAfterMatch(world, a, w === 1, w === 0);
+  if (!ko) { boardAfterMatch(world, h, w === 0, w === null, w === 1); boardAfterMatch(world, a, w === 1, w === null, w === 0); }
   // Keep strengths current through the season.
   ch.str = clubStrength(world, ch); ca.str = clubStrength(world, ca);
   L.clubs[h].str = ch.str; L.clubs[a].str = ca.str;
@@ -521,6 +531,7 @@ function seasonEnd(world, L) {
     const c = world.clubs[lc.id];
     const h = lc.hist[lc.hist.length - 1];
     if (c && h && h.s === L.label) c.lastLite = { s: h.s, pos: h.pos, n: h.n, div: h.div, note: h.note || '' };
+    if (c && c.fin && h && h.s === L.label && h.n) payPrize(c, leaguePrize(c, h.pos, h.n));
     if (c && h && h.s === L.label && c.board && c.board.obj) judge(world, c, h, L);
   }
 }

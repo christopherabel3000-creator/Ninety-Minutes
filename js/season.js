@@ -1,3 +1,4 @@
+import { calibrate, levelQuality, levelSpread } from './levels.js';
 import { trainingYear } from './homegrown.js';
 import { dropNtSides, nextNtDay, ntUserMatch } from './ntplay.js';
 import { residencyYear } from './foreign.js';
@@ -312,8 +313,23 @@ function clubEventDay(world) {
   }
   // A club abroad: its own league's match days, and its continental days, are events too.
   const ab = world.clubs[world.followed] && world.clubs[world.followed].abroad;
-  const best = Math.min(pendingDay(world), ab ? (nextLiteUserDay(world) ?? Infinity) : Infinity, ab ? (nextClubContDay(world, world.followed) ?? Infinity) : Infinity);
+  let best = Math.min(pendingDay(world), ab ? (nextLiteUserDay(world) ?? Infinity) : Infinity, ab ? (nextClubContDay(world, world.followed) ?? Infinity) : Infinity);
+  // Once England's own season is played out, its last day is an event too, even while our club abroad (or English
+  // clubs in continental qualifying) still has matches to come: otherwise England's season would never end.
+  if (domesticDay(world) === Infinity) best = Math.min(best, Math.max(world.endDay, world.date));
   return best === Infinity ? Math.max(world.endDay, world.date) : best;
+}
+
+// The next day of England's own league, play-offs or cups, or Infinity when they are over.
+function domesticDay(world) {
+  let best = Infinity;
+  for (const div of world.divisions) {
+    for (const f of div.fx) { if (f[HG] < 0) { if (f[D] < best) best = f[D]; break; } }
+    const pd = nextPlayoffDay(div.po);
+    if (pd !== null && pd < best) best = pd;
+  }
+  const cd = nextCupDay(world);
+  return cd !== null && cd < best ? cd : best;
 }
 
 // The next day with a league match, play-off or cup tie, or Infinity when the season's football is over.
@@ -426,7 +442,7 @@ export function advanceDay(world, override = null) {
   playContDay(world, day, override, report);
   liteMatchDay(world, day, override, liteStep);
   clearLiteClashes(world);
-  if (day >= world.endDay && pendingDay(world) === Infinity) {
+  if (day >= world.endDay && domesticDay(world) === Infinity) {
     endSeason(world, report);
     report.seasonEnded = true;
   }
@@ -436,11 +452,6 @@ export function advanceDay(world, override = null) {
 // ---------- End of season ----------
 
 export const NOTE_CODES = ['', 'Champions', 'Champions, promoted', 'Promoted', 'Play-off winners, promoted', 'Relegated', 'Promoted from feeder leagues'];
-
-function tierRep(t) {
-  const tier = COUNTRY.tiers[t];
-  return tier ? tier.quality : COUNTRY.feederQuality;
-}
 
 export function endSeason(world, report) {
   const C = COUNTRY, y = world.season, label = seasonLabel(y);
@@ -530,6 +541,7 @@ export function endSeason(world, report) {
   });
 
   offseasonSquads(world, new Set(moves.up), new Set(moves.down));
+  tierStrengths(world);
   calibrate(world);
 
   // Champion news.
@@ -547,10 +559,8 @@ export function endSeason(world, report) {
 function offseasonSquads(world, promoted, relegated) {
   const C = COUNTRY;
   for (const club of Object.values(world.clubs)) {
-    const t = club.tier;
-    const sizeAdj = (club.size - 50) / 50 * 2.5;
-    // Reputation drifts toward the level the club now plays at, plus its natural size.
-    club.rep = club.rep * 0.72 + (tierRep(t) + sizeAdj) * 0.28;
+    // Reputation drifts toward the level the club now plays at (its own country's), plus its natural size.
+    club.rep = club.rep * 0.72 + (levelQuality(club) + (club.size - 50) / 50 * levelSpread(club)) * 0.28;
     if (promoted.has(club.id)) club.rep += 0.8;
     if (relegated.has(club.id)) club.rep -= 0.5;
     for (const id of club.squad.slice()) {
@@ -575,8 +585,7 @@ function offseasonSquads(world, promoted, relegated) {
   void C;
 }
 
-// Keep each level's playing standard steady over the decades: compare average strength with the
-// level's target and nudge the quality of new signings.
+// Every club's strength from its squad, and the average at each of England's levels.
 export function tierStrengths(world) {
   const n = COUNTRY.tiers.length + 1, sum = Array(n).fill(0), cnt = Array(n).fill(0);
   for (const c of Object.values(world.clubs)) {
@@ -586,16 +595,6 @@ export function tierStrengths(world) {
     sum[t] += c.str; cnt[t]++;
   }
   return sum.map((v, i) => v / Math.max(1, cnt[i]));
-}
-
-function calibrate(world) {
-  const now = tierStrengths(world);
-  if (!world.target) world.target = now;
-  world.qAdj = world.qAdj || now.map(() => 0);
-  now.forEach((v, t) => { world.qAdj[t] = (world.target[t] - v) * 1.5; });
-  // Development drifts a little toward each level's long-run standard so leagues keep their character.
-  world.devAdj = world.devAdj || now.map(() => 0);
-  now.forEach((v, t) => { world.devAdj[t] = Math.max(-4, Math.min(4, world.devAdj[t] * 0.5 + (world.target[t] - v) * 1.2)); });
 }
 
 export function divisionOf(world, clubId) {

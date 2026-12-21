@@ -151,7 +151,8 @@ export function makePlayer(world, clubId, quality, code, age) {
   const pos = resolvePos(code);
   const ageAdj = age < 21 ? -(21 - age) * 1.5 : age > 31 ? -(age - 31) * 1.2 : 0;
   const ovr = clamp(Math.round(quality + ageAdj + normal() * 4), 5, 95);
-  const growth = age <= 23 ? Math.max(0, Math.round((24 - age) * (1 + rand() * 2.2) + normal() * 3)) : 0;
+  // A youngster's natural potential: what he lacks for his age, a little more, and a spread of talent.
+  const growth = age <= 23 ? Math.max(0, Math.round((age < 21 ? (21 - age) * 1.5 : 0) + (24 - age) * 0.5 + normal() * 4)) : 0;
   const side = POSITIONS[pos].side;
   const foot = chance(0.1) ? 'B' : side ? (chance(0.85) ? side : (side === 'R' ? 'L' : 'R')) : (chance(0.75) ? 'R' : 'L');
   const pos2 = pos !== 'GK' && chance(0.45) ? pick(SECOND[pos]) : null;
@@ -212,11 +213,14 @@ const MENTAL = ['vis', 'pos', 'cmp', 'wor'];
 // The yearly part of development: birthdays. Growth and decline happen week by week in training (squad.js).
 export function ageOneYear(p) { p.age++; }
 
-// How much a player's overall level should move in a year at his age (before training effects).
-export function yearlyTrend(p) {
-  if (p.age <= 21) return (p.pot - p.ovr) * 0.28;
-  if (p.age <= 25) return (p.pot - p.ovr) * 0.22;
-  if (p.age <= 29) return 0;
+// How much a player's overall level should move in a year at his age (before training effects). `edge` is what his
+// club's training adds to, or takes from, the level he can reach (see trainEdge in club.js): with the best coaches
+// and training ground a player goes past his natural potential; with poor ones he never quite gets there.
+export function yearlyTrend(p, edge = 0) {
+  const gap = Math.min(98, p.pot + edge) - p.ovr;
+  if (p.age <= 21) return Math.max(0, gap) * 0.28;
+  if (p.age <= 25) return Math.max(0, gap) * 0.22;
+  if (p.age <= 29) return gap > 0 ? gap * 0.15 : Math.max(-0.4, gap * 0.12);
   if (p.age <= 31) return -0.8;
   if (p.age <= 33) return -2;
   return -3.5;
@@ -224,7 +228,6 @@ export function yearlyTrend(p) {
 
 export function recomputeOvr(p) {
   p.ovr = Math.round(roleScore(p, p.pos));
-  if (p.ovr > p.pot) p.pot = p.ovr;
 }
 
 export function retires(p) {

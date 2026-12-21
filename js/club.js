@@ -6,6 +6,8 @@ import { NAMES } from './data/names.js';
 import { makePlayer, squadTemplate, playerName, POSITIONS } from './players.js';
 import { money, marketWage, totalWages } from './money.js';
 import { blendStaff, abOf } from './ability.js';
+import { levelAdj } from './levels.js';
+import { hooks } from './hooks.js';
 
 const LV = t => Math.min(t, 5);
 
@@ -19,7 +21,7 @@ const COMMERCIAL = [[18e6, 190e6], [3e6, 15e6], [0.8e6, 3e6], [0.4e6, 1.5e6], [0
 // Rules (85%); Third and Fourth Division: the Salary Cost Management Protocol; no rule in the National Conference.
 export const COST_LIMIT = [0.85, 0.85, 0.6, 0.55, null];
 // Other running costs (non-playing staff, matchday operations, travel, the academy, insurance) as a share of income.
-const RUNNING = [0.2, 0.2, 0.3, 0.33, 0.24, 0.2];
+const RUNNING = [0.29, 0.24, 0.3, 0.33, 0.24, 0.2];
 const HOME_GAMES = [19, 23, 23, 23, 23, 19];
 
 const sizeF = c => Math.max(0, Math.min(1, (c.size - 20) / 80));
@@ -81,8 +83,8 @@ export function setupClub(world, c) {
   const demand = CROWD[t] * (0.55 + s * 1.1);
   c.stadium = { cap: Math.round(Math.max(1500, demand * (1.1 + rand() * 0.35)) / 100) * 100 };
   // Facilities are rated out of 20, leaving even the biggest clubs room to build.
-  const base = [13, 10, 7.5, 5.5, 4, 2.5][t];
-  c.facilities = { train: clampLvl(base + s * 4 + normal() * 1.5), youth: clampLvl(base + s * 4 + normal() * 1.5) };
+  const base = facBase(c);
+  c.facilities = { train: clampLvl(base + normal() * 1.5), youth: clampLvl(base + normal() * 1.5) };
   c.fans = 60;
   c.academy = [];
   c.projects = [];
@@ -91,6 +93,7 @@ export function setupClub(world, c) {
 }
 
 export const FAC_MAX = 20;
+const facBase = c => [13, 10, 7.5, 5.5, 4, 2.5][LV(c.tier)] + sizeF(c) * 4;
 const clampLvl = v => Math.max(1, Math.min(FAC_MAX, Math.round(v)));
 
 export function topUpStaffPool(world) {
@@ -126,18 +129,23 @@ function ledger(c) {
   if (!c.fin.led) c.fin.led = newLedger();
   return c.fin.led;
 }
-export function newLedger() { return { gate: 0, tv: 0, comm: 0, prize: 0, sales: 0, wages: 0, staff: 0, mgr: 0, running: 0, fees: 0, interest: 0, works: 0 }; }
+export function newLedger() { return { gate: 0, tv: 0, comm: 0, prize: 0, sales: 0, wages: 0, staff: 0, mgr: 0, running: 0, fees: 0, interest: 0, works: 0, owners: 0 }; }
 
 // A home match: gate receipts.
 export function homeGate(world, homeId, awayId) {
   const c = world.clubs[homeId];
   if (!c || !c.fin) return 0;
   const att = attendance(world, c, awayId);
-  const take = att * TICKET[LV(c.tier)];
+  // Seasons abroad are shorter or longer than England's: a year's gate money is spread over the home games there are.
+  const take = att * TICKET[LV(c.tier)] * (c.abroad ? HOME_GAMES[LV(c.tier)] / (c.hgLast || 17) : 1);
   c.fin.bal += take; ledger(c).gate += take;
+  c.hg = (c.hg || 0) + 1;
   c.lastCrowd = att;
   return att;
 }
+
+// A club abroad that has dropped below the levels its country plays out: it gets by, like England's feeder clubs.
+const offMap = c => !!(c.abroad && hooks.levelCount && (c.lt ?? 0) >= hooks.levelCount(c));
 
 // Weekly money for every club.
 export function clubFinanceWeek(world) {
@@ -147,6 +155,12 @@ export function clubFinanceWeek(world) {
     // Feeder-league clubs are not run in detail: they get by.
     if (!COUNTRY.tiers[c.tier]) { c.fin.bal = Math.max(c.fin.bal, 150000); continue; }
     const L = ledger(c);
+    c.wks = (c.wks || 0) + 1;
+    // Clubs only partly in detail play their league at results level: their gate and prize money comes in weekly.
+    if (c.partial || offMap(c)) {
+      const g = Math.max(0, projectedIncome(world, c) - tvMoney(c) - commercial(c)) / 52;
+      c.fin.bal += g; L.gate += g;
+    }
     const tv = tvMoney(c) / 52, comm = commercial(c) / 52;
     const wages = totalWages(world, c), staff = staffWages(c), mgr = c.mgrSalary || 0;
     const running = (c.fin.income || projectedIncome(world, c)) * RUNNING[LV(c.tier)] / 52;
@@ -159,14 +173,38 @@ export function clubFinanceWeek(world) {
   }
 }
 
+// League prize money by finishing place, in any country (by the English level closest to the club's).
+export function leaguePrize(c, pos, n) {
+  const t = LV(c.tier);
+  return t === 0 ? MERIT * (n + 1 - pos) * (c.abroad ? 20 / n : 1) : t === 1 ? 1e6 * (n + 1 - pos) / n : 0;
+}
+export function payPrize(c, amount) { c.fin.bal += amount; ledger(c).prize += amount; }
+
+// The board's year end, at every club in every country. The club keeps a reserve of 40% of a year's income. Of
+// anything above it, half goes to next season's transfer budget and a seventh to wages, some is set aside for
+// building work, and the owners take the rest: money is there to be used, not stockpiled.
+export const RESERVE = 0.4;
+export function yearEnd(world, c) {
+  const inc = c.fin.income || projectedIncome(world, c), over = c.fin.bal - RESERVE * inc;
+  c.fin.plan = null;
+  if (over <= inc * 0.01) return;
+  const plan = {
+    transfers: Math.round(Math.min(over * 0.5, inc * 0.5)), wages: Math.round(Math.min(over * 0.15, inc * 0.1)),
+    build: Math.round(Math.min(over * 0.15, inc * 0.2)),
+  };
+  const owners = Math.max(0, Math.round(over - plan.transfers - plan.wages - plan.build));
+  c.fin.bal -= owners; ledger(c).owners = (ledger(c).owners || 0) + owners;
+  c.fin.plan = plan;
+  if (c.id === world.followed) world.news.unshift({ d: world.date, text: `The board's year-end accounts: we keep a reserve of ${money(RESERVE * inc)}. Of the ${money(over)} above it, ${money(plan.transfers)} is added to next season's transfer budget, ${money(plan.wages)} to player wages, ${money(plan.build)} is set aside for building work, and ${money(owners)} goes to the owners.` });
+}
+
 // End of season: prize money, the cost-rule check, staff contracts.
 export function clubSeasonEnd(world, review) {
   for (const d of review.divisions) {
     const tier = COUNTRY.tiers[d.t];
     for (const c of Object.values(world.clubs).filter(x => x.fin && x.hist.length && x.hist[x.hist.length - 1][0] === review.season && x.hist[x.hist.length - 1][1] === d.t && x.hist[x.hist.length - 1][2] === d.s)) {
       const pos = c.hist[c.hist.length - 1][3], n = c.hist[c.hist.length - 1][4];
-      const prize = d.t === 0 ? MERIT * (n + 1 - pos) : d.t === 1 ? 1e6 * (n + 1 - pos) / n : 0;
-      c.fin.bal += prize; ledger(c).prize += prize;
+      payPrize(c, leaguePrize(c, pos, n));
       // Fans after the season.
       if (d.promoted.includes(c.id)) c.fans = Math.min(100, c.fans + 15);
       if (d.relegated.includes(c.id)) c.fans = Math.max(5, c.fans - 15);
@@ -184,6 +222,10 @@ export function clubSeasonEnd(world, review) {
   }
   for (const c of Object.values(world.clubs)) {
     if (!c.fin) continue;
+    if (!c.nt) yearEnd(world, c);
+    // Home games in a full year abroad (cups included).
+    if (c.abroad) c.hgLast = (c.wks || 0) >= 45 && c.hg ? Math.max(8, c.hg) : c.hgLast || null;
+    c.wks = 0; c.hg = 0;
     c.fin.lastLed = c.fin.led; c.fin.led = newLedger();
     // Staff whose contracts end: computer clubs renew or replace them.
     for (const role of Object.keys(ROLES)) {
@@ -196,11 +238,11 @@ export function clubSeasonEnd(world, review) {
         else { world.staffPool.push(s); c.staff[role] = makeStaff(world, role, STAFF_BASE[LV(c.tier)] + sizeF(c) * 8 + normal() * 7, c.tier); }
       }
     }
-    // Computer clubs with money invest in facilities.
-    if (c.id !== world.followed && c.fin.bal > 0 && chance(0.15)) {
+    // Computer clubs with money invest in facilities, up to what a club of their standing would have.
+    if (c.id !== world.followed && c.fin.bal > 0 && chance(0.2)) {
       const kind = pick(['train', 'youth', 'stadium']);
       const cost = projectCost(c, kind);
-      if (c.fin.bal > cost * 3 && (kind === 'stadium' ? (c.lastCrowd || 0) > c.stadium.cap * 0.9 : c.facilities[kind] < FAC_MAX)) startProject(world, c, kind);
+      if (c.fin.bal > cost * 3 && (kind === 'stadium' ? (c.lastCrowd || 0) > c.stadium.cap * 0.9 : c.facilities[kind] < Math.min(FAC_MAX, facBase(c) + 4))) startProject(world, c, kind);
     }
   }
   topUpStaffPool(world);
@@ -259,6 +301,18 @@ export function trainingFactor(c, k) {
   const fac = c.facilities ? c.facilities.train : 8;
   return (0.8 + 0.4 * cr / 100) * (0.88 + 0.0135 * fac);
 }
+// What a club's training ground (half) and coaches (half, each blended with the manager's own ability) do to the level
+// its players can reach: from about 3 points below a player's natural potential to about 4 above it.
+const COACHES = ['assistant', 'attack', 'defence', 'fitness', 'gk'];
+const edges = new WeakMap();
+export function trainEdge(world, c) {
+  const had = edges.get(c);
+  if (had && had.d === world.date) return had.v;
+  const co = COACHES.reduce((s, r) => s + staffRating(world, c, r), 0) / COACHES.length;
+  const v = 8 * (0.5 * ((c.facilities && c.facilities.train) || 8) / FAC_MAX + 0.5 * co / 100 - 0.5);
+  edges.set(c, { d: world.date, v });
+  return v;
+}
 export function recoveryFactor(c) { return 0.9 + 0.2 * staffRating(null, c, 'fitness') / 100; }
 export function physioFactor(c) { return 0.85 + 0.3 * staffRating(null, c, 'physio') / 100; } // speed of healing
 export function injuryRiskFactor(c) { return 1.15 - 0.3 * staffRating(null, c, 'physio') / 100; }
@@ -276,24 +330,43 @@ export function fansWord(v) { return v >= 80 ? 'delighted' : v >= 65 ? 'happy' :
 
 // ---------- Youth academy ----------
 
+// An academy's quality, 0 to 20: its facilities, and the head of youth development (blended with the manager).
+export function academyQuality(world, c) {
+  return 0.6 * (c.facilities ? c.facilities.youth : 6) + 0.4 * staffRating(world, c, 'youth') / 5;
+}
+// What an academy usually is at each level: better than this and the ordinary intake is better too.
+const ACADEMY_USUAL = [14.5, 12, 9.7, 8, 6.6, 5];
+// The chance that a youngster is a potential superstar: about 1 in 45 at the finest academies in the world, 1 in 150
+// at a typical top-division one, 1 in 1,000 at a semi-professional club.
+export const starChance = q => Math.min(0.05, 0.00045 * Math.pow(1.21, q));
+
 export function academyIntake(world) {
   for (const c of Object.values(world.clubs)) {
     if (!c.academy) c.academy = [];
-    const fac = c.facilities ? c.facilities.youth : 6, hoy = staffRating(world, c, 'youth');
+    const fac = c.facilities ? c.facilities.youth : 6;
+    const q = academyQuality(world, c), shift = Math.max(-3, Math.min(5, (q - ACADEMY_USUAL[LV(c.tier)]) * 0.5));
     const n = randInt(2, 4) + (fac >= 14 ? 1 : 0) + (fac >= 19 ? 1 : 0);
-    const adj = (world.qAdj && world.qAdj[Math.min(c.tier, COUNTRY.tiers.length)]) || 0;
+    const adj = levelAdj(world, c).a;
+    let stars = 0;
     for (let i = 0; i < n; i++) {
-      const p = makePlayer(world, c.id, c.rep - 14 + adj + (fac - 10) * 0.4 + (hoy - 50) / 12 + normal() * 3, pick(squadTemplate(20)), randInt(15, 16));
+      const age = randInt(15, 16);
+      // Most youngsters are a little short of their club's standard at their best; a few are better.
+      let pot = c.rep - 3.5 + adj + shift + normal() * 5;
+      const star = chance(starChance(q));
+      if (star) pot = Math.max(pot, Math.min(84 - 2.7 * Math.log(1 - rand()), c.rep + 30));
+      const now = pot - 13 - rand() * 11 - (17 - age) * 2;
+      const p = makePlayer(world, c.id, now + (21 - age) * 1.5, pick(squadTemplate(20)), age);
       // The national academy of the youngster's country helps too.
       const fed = world.intl && world.intl.fed && world.intl.fed[p.nat];
-      const nat = fed ? (fed.youth - 10) * 0.4 : 0;
-      p.pot = Math.min(99, Math.max(p.ovr + 8, Math.round(p.ovr + 14 + rand() * 18 + (fac - 10) * 0.6 + (hoy - 50) / 8 + (c.tier === 0 ? 3 : 0) + nat)));
+      if (fed) pot += (fed.youth - 10) * 0.2;
+      p.pot = Math.max(p.ovr + 3, Math.min(97, Math.round(pot)));
+      if (star) stars++;
       p.acad = true;
       p.tk = { [c.id]: 0 }; p.ty = { [c.abroad || 'ENG']: 0 };
       p.con = null;
       c.academy.push(p.id);
     }
-    if (c.id === world.followed) world.news.unshift({ d: world.date, text: `Youth intake: ${n} new players have joined the academy. See the Academy page.` });
+    if (c.id === world.followed) world.news.unshift({ d: world.date, text: `Youth intake: ${n} new players have joined the academy. ${stars ? 'The coaches are excited: they think one of them could be very special. ' : ''}See the Academy page.` });
   }
 }
 
@@ -304,7 +377,7 @@ export function potentialGuess(world, c, p) {
   const hoy = 0.5 * (s ? s.rating : 20) + 0.5 * abOf(world, c, 'jpot');
   const err = Math.round((100 - hoy) / 8);
   const off = ((p.id * 31) % (2 * err + 1)) - err;
-  return Math.round((p.pot + off) / 5) * 5;
+  return Math.round(Math.max(p.ovr, p.pot + off) / 5) * 5;
 }
 
 export function promote(world, c, p, years = 2) {
