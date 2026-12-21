@@ -842,3 +842,4 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - The game asks the browser to keep its saves even when the device is short of space.
 - National team managers can save to their own slots too (the buttons were only shown to club managers).
 
+- The home page only goes straight to match day when our next match is within a week. Before, it did so for any next match, so on 1 July the only button led to the first league match in August and pre-season (and any long break) was skipped in one go. Now the weeks before can be played one at a time for training and transfers, at home, abroad and with a national team.

@@ -227,11 +227,19 @@ function matchLine(f, id) {
   return `${res} ${us}–${them} ${home ? 'at home to' : 'away to'} ${esc(cname(opp))}, ${formatDate(f[D])}`;
 }
 
+// Our next match, if it is within a week: only then does the home page go straight to match day. A match further off
+// (the first game after pre-season, the end of a winter break) leaves the week-by-week buttons, so the weeks before it
+// can be used for training and transfers. Play one week stops before our match anyway.
+function matchSoon() {
+  const nd = nextEventDay(world);
+  return nd - world.date <= 7 ? userMatchOn(nd) : null;
+}
+
 // Home for a club in a country run in full detail: its own league, cups and continental matches.
 function abroadHome(id) {
   const c = club(id), L = world.lite.c[c.abroad], C = CFG[c.abroad];
   const pos = abroadPosition(world, id);
-  const today = userMatchOn(nextEventDay(world));
+  const today = matchSoon();
   const nd = nextLiteUserDay(world), nm = nd !== null ? liteUserMatch(world, nd) : null;
   const mine = L.divs.flatMap(d => d.fx).filter(f => f[3] >= 0 && (f[1] === id || f[2] === id)).sort((p, q) => p[0] - q[0]);
   const last = mine[mine.length - 1];
@@ -256,7 +264,7 @@ function abroadHome(id) {
 }
 
 const homeView = () => {
-  if (!world.followed && world.mgr && world.mgr.nt) return ntHomeView(userMatchOn(nextEventDay(world)));
+  if (!world.followed && world.mgr && world.mgr.nt) return ntHomeView(matchSoon());
   if (!world.followed) return unemployedHome();
   if (club(world.followed).abroad) return abroadHome(world.followed);
   const id = world.followed, c = club(id);
@@ -265,7 +273,7 @@ const homeView = () => {
   const last = [...fx].reverse().find(f => f[HG] >= 0);
   const off = world.phase === 'offseason';
   const po = playoffFor(id);
-  const today = userMatchOn(nextEventDay(world));
+  const today = matchSoon();
   return `
   <h2>${esc(c.name)}</h2>
   <p>Today is ${formatDate(world.date)}. Season ${seasonLabel(off ? world.season : world.season)}${off ? ' starts on 1 July' : ''}.</p>
