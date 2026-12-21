@@ -141,6 +141,7 @@ export function homeGate(world, homeId, awayId) {
   c.fin.bal += take; ledger(c).gate += take;
   c.hg = (c.hg || 0) + 1;
   c.lastCrowd = att;
+  if (hooks.recCrowd) hooks.recCrowd(world, c, att, (world.clubs[awayId] || {}).name || 'the visitors');
   return att;
 }
 

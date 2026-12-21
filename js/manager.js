@@ -130,7 +130,8 @@ export function takeJob(world, clubId, salary, years) {
   if (m.nt) ntResign(world, 'You left your national team job');
   m.club = clubId; m.salary = salary; m.conEnd = world.season + years; m.since = world.date; m.games = 0;
   m.unemployedSince = null; m.applied = [];
-  m.hist.push({ club: clubId, name: club.name, from: world.date, to: null, w: 0, d: 0, l: 0, honours: [] });
+  if (hooks.recTook) hooks.recTook(world, club);
+  m.hist.push({ club: clubId, code: club.abroad || 'ENG', name: club.name, from: world.date, to: null, w: 0, d: 0, l: 0, honours: [] });
   club.board = { conf: 60, obj: null, objPos: 0 };
   setObjective(world, club);
   if (club.abroad && abroadHooks.objective) abroadHooks.objective(world, club);
@@ -347,6 +348,7 @@ export function managerSeasonEnd(world, review) {
           addXp(world, (met ? 15 : 0) + (promoted ? 15 : 0) + (champ ? 20 : 0));
         } else mg.rep = Math.max(5, Math.min(99, mg.rep + rd + (levelRep(c.tier) - mg.rep) * 0.05));
         if (!mg.ai && m) {
+          if (hooks.recSeason) hooks.recSeason(world, { s: seasonLabel(review.season), cid: c.id, club: c.name, div: d.name, lvl: d.t, pos, n, pts: h[6] || 0 });
           const hh = m.hist[m.hist.length - 1];
           if (hh) { if (champ) hh.honours.push(`${d.name} champions ${seasonLabel(review.season)}`); else if (promoted) hh.honours.push(`Promoted from ${d.name} ${seasonLabel(review.season)}`); }
         }

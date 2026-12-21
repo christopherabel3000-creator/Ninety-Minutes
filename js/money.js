@@ -53,6 +53,8 @@ export function playerValue(world, p) {
   if (p.age <= 19) v *= 0.85;
   const left = yearsLeft(world, p);
   v *= left <= 0 ? 0.35 : left === 1 ? 0.65 : left === 2 ? 0.88 : 1;
+  // Award winners are worth a little more (up to 15%).
+  v *= 1 + Math.min(0.15, (p.prest || 0) * 0.03);
   return roundFee(Math.max(1000, v));
 }
 
@@ -63,6 +65,7 @@ export function marketWage(p) {
   let w = Math.min(500000, Math.pow(10, 3.25 + 0.08 * (Math.min(p.ovr, 66) - 57) + 0.075 * Math.max(0, p.ovr - 66)));
   if (p.age >= 30) w *= 0.92;
   if (p.age <= 20) w *= 0.6;
+  w *= 1 + Math.min(0.15, (p.prest || 0) * 0.03);
   return Math.max(150, Math.round(w / 50) * 50);
 }
 

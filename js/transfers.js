@@ -18,6 +18,7 @@ import { draftOrder } from './draft.js';
 import { abOf, grow } from './ability.js';
 import { eligibleForReentry, enterReentry, reentryWeek } from './reentry.js';
 import { countryOf } from './foreign.js';
+import { hooks } from './hooks.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
 // ---------- Windows (real 2026-27 pattern: 15 June – 1 September, 1 January – 1 February) ----------
@@ -222,6 +223,7 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   if (last && countryOf(last) !== countryOf(buyer)) trainingComp(world, p, buyer);
   p.lc = null;
   if (opts.addon && seller) addAddon(world, p, seller, buyer, opts.addon);
+  if (hooks.recFee) hooks.recFee(world, buyer, seller, fee, p, money);
   buyer.fin.bal -= fee; buyer.fin.spent += fee;
   if (buyer.fin.led) buyer.fin.led.fees += fee;
   buyer.fin.tBudget = Math.max(0, buyer.fin.tBudget - fee);

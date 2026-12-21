@@ -4,6 +4,7 @@ import { rand, normal, chance, pick, randInt } from './rng.js';
 import { COUNTRY } from './world.js';
 import { POSITIONS, OUTFIELD, GK_ATTRS, yearlyTrend, recomputeOvr, newStats, playerName, ratingAt } from './players.js';
 import { levelAdj } from './levels.js';
+import { hooks } from './hooks.js';
 import { trainingFactor, trainEdge, recoveryFactor, physioFactor, injuryRiskFactor } from './club.js';
 import { proFactor, moraleSwing, notePlayingTime, happinessNewSeason } from './dressing.js';
 import { famWeek } from './familiar.js';
@@ -204,7 +205,8 @@ function yellowBan(tier, count, matchNo) {
 }
 
 // rec: per-player lines from the match engine. Applies fitness, sharpness, stats, morale, cards and injuries.
-export function afterMatch(world, res, hId, aId, tierIdx, playoff) {
+export function afterMatch(world, res, hId, aId, tierIdx, playoff, league = !playoff) {
+  if (hooks.recMatch) hooks.recMatch(world, res, hId, aId, league);
   const tier = COUNTRY.tiers[tierIdx];
   const sides = [hId, aId];
   const goalsFor = [res.hg + (res.et ? res.et[0] : 0), res.ag + (res.et ? res.et[1] : 0)];
@@ -261,6 +263,7 @@ export function afterMatch(world, res, hId, aId, tierIdx, playoff) {
 export function newSeasonState(world) {
   for (const p of Object.values(world.players)) {
     if (p.sharp === undefined) initState(p);
+    if (hooks.recClose) hooks.recClose(world, p);
     p.st = newStats(); p.yel = 0;
     p.cond = 100; p.sharp = Math.max(p.sharp, 55); p.mor = 55 + rand() * 15;
   }

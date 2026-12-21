@@ -30,6 +30,7 @@ import { bTeamPlayerBlock } from './bteam.js';
 import { guideView, handleGuideClick } from './guide.js';
 import { initSearchUI, searchView, handleClick as srClick, handleSubmit as srSubmit } from './search.js';
 import { tieText as koText } from './ko.js';
+import { initRecordsUI, recordsView, playerCareer, handleClick as rcClick, handleChange as rcChange } from './recordsui.js';
 
 let world = null;
 let view = 'title';
@@ -95,9 +96,9 @@ function autosave() {
 
 const NAV = [
   ['home', 'Home'], ['search', 'Search'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['tactics', 'Tactics'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
-  ['career', 'Career'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'], ['guide', 'How to play'],
+  ['career', 'Career'], ['records', 'Records and awards'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'], ['guide', 'How to play'],
 ];
-const NAV_NO_CLUB = ['home', 'search', 'tables', 'cups', 'continental', 'international', 'career', 'review', 'news', 'names', 'saves', 'guide'];
+const NAV_NO_CLUB = ['home', 'search', 'tables', 'cups', 'continental', 'international', 'career', 'records', 'review', 'news', 'names', 'saves', 'guide'];
 
 function renderNav() {
   if (!world || !world.mgr || view === 'live' || view === 'report' || view === 'press' || view === 'newcareer') { $nav.hidden = true; return; }
@@ -134,14 +135,15 @@ VIEWS.live = () => liveView();
 VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
 VIEWS.tactics = () => tacticsView();
-VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + bTeamPlayerBlock(world, world.players[id], esc) + playerTransferBlock(world.players[id]) : '');
+VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + bTeamPlayerBlock(world, world.players[id], esc) + playerTransferBlock(world.players[id]) + playerCareer(world, world.players[id]) : '');
 VIEWS.dressing = () => dressingView();
 VIEWS.search = (arg) => searchView(arg);
 VIEWS.guide = () => guideView() + (world && world.mgr ? '' : '<div class="actions"><button type="button" data-act="title">Back</button></div>');
 VIEWS.scouting = () => scoutingView();
 VIEWS.ptalk = (id) => ptalkView(id);
 VIEWS.transfers = () => transfersView();
-VIEWS.career = () => careerView();
+VIEWS.career = () => careerView() + '<p>Your career records, trophies and awards are on the <button type="button" class="link" data-nav="records">Records and awards</button> page.</p>';
+VIEWS.records = arg => recordsView(arg);
 VIEWS.clubpage = (sec) => clubView(sec);
 VIEWS.newcareer = (offers) => { careerCtx.pendingArg = offers; return newCareerView(offers); };
 VIEWS.jobpreview = (arg) => jobPreviewView(arg);
@@ -679,6 +681,7 @@ document.addEventListener('click', async (e) => {
   if (drClick(b)) return;
   if (scClick(b)) return;
   if (srClick(b)) return;
+  if (rcClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
   if (world && ['next-match', 'next-day', 'next-week', 'start-season'].includes(d.act)) markSeen(world);
@@ -785,6 +788,7 @@ document.addEventListener('change', async (e) => {
   if (world && trChange(e.target)) { autosave(); return; }
   if (world && sqChange(e.target)) { autosave(); return; }
   if (world && drChange(e.target)) { autosave(); return; }
+  if (world && rcChange(e.target)) return;
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
   if (e.target.id === 'start-country') {
     // A country's jobs: it is brought up to full detail (and the one previewed before goes back to results level).
@@ -850,6 +854,7 @@ initDressingUI({ world: () => world, esc, announce, withRng, autosave, go: (v, a
 initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 
 initWorldUI({ world: () => world, esc, clubButton });
+initRecordsUI({ world: () => world, esc, go: (v, arg, focus = true) => go(v, arg, focus) });
 initIntlUI({ world: () => world, esc });
 
 const careerCtx = { world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus), pendingName: '' };

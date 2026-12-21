@@ -1,3 +1,5 @@
+import { seasonLabel } from './world.js';
+import { hooks } from './hooks.js';
 // English cups in full detail: every tie is a full match, including yours.
 // Real formats (2026-27), fictional names:
 //   English Cup (the FA Cup): fourth qualifying round with replays, then first round proper (levels 3-4 join),
@@ -296,6 +298,7 @@ function finishRound(world, cup) {
     pay(world, t.winner, rc.prize); pay(world, t.loser, rc.runnerUp);
     const w = world.clubs[t.winner];
     (w.honours = w.honours || []).push([world.season, cup.key]);
+    if (hooks.recTrophy) hooks.recTrophy(world, { kind: 'cup', cid: w.id, code: 'ENG', cname: w.name, name: `${cup.name} ${seasonLabel(world.season)}`, w: cup.key === 'fa' ? 1.4 : 0.6 });
     world.news.unshift({ d: world.date, text: `${w.name} win the ${cup.name}. ${tieText(name, t)}` });
     return;
   }

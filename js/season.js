@@ -1,4 +1,8 @@
+import { hooks } from './hooks.js';
 import { calibrate, levelQuality, levelSpread } from './levels.js';
+import { recordsWeek, seasonAwards, retired, closePlayerSeason, trophy } from './records.js';
+hooks.recClose = closePlayerSeason;
+hooks.seasonAwards = seasonAwards;
 import { trainingYear } from './homegrown.js';
 import { dropNtSides, nextNtDay, ntUserMatch } from './ntplay.js';
 import { residencyYear } from './foreign.js';
@@ -376,6 +380,7 @@ export function prepareDay(world, day) {
   while (world.nextWeek <= day) {
     world.date = world.nextWeek;
     weekTick(world); academyWeek(world, trainWeek); clubFinanceWeek(world); marketWeek(world); scoutingWeek(world); dressingWeek(world); aiDressingWeek(world); scoutNetworkWeek(world);
+    recordsWeek(world);
     if (world.phase === 'season') managerWeek(world, positionsMap(world)); else managerWeek(world, {});
     if (world.mgr) abroadWeek(world);
     partialWeek(world);
@@ -485,6 +490,9 @@ export function endSeason(world, report) {
   }
   review.cups = (world.cups || []).filter(c => c.done).map(c => ({ key: c.key, name: c.name, winner: c.winner, runnerUp: c.runnerUp, final: c.log[c.log.length - 1] || '' }));
   world.review = review;
+  // Every division's champions go into the trophy record, and the season's awards are given.
+  for (const d of review.divisions) if (world.clubs[d.champion]) trophy(world, { kind: 'league', cid: d.champion, code: 'ENG', cname: world.clubs[d.champion].name, name: `${d.name} ${label}`, w: 3 * Math.max(0.1, Math.min(1.2, (C.tiers[d.t].quality - 50) / 26)) });
+  seasonAwards(world, 'ENG');
   world.history.push({ s: label, champion: review.divisions[0].champion, cups: review.cups.map(c => [c.name, c.winner]) });
   managerSeasonEnd(world, review);
   clubSeasonEnd(world, review);
@@ -570,6 +578,7 @@ function offseasonSquads(world, promoted, relegated) {
         club.squad = club.squad.filter(x => x !== id);
         if (p.loan) { const o = world.clubs[p.loan.from]; if (o) o.loanedOut = (o.loanedOut || []).filter(x => x !== id); }
         if (club.id === world.followed) world.news.unshift({ d: world.date, text: `${p.f} ${p.l} has retired at ${p.age}.` });
+        retired(world, p);
         delete world.players[id];
       }
     }
@@ -580,7 +589,7 @@ function offseasonSquads(world, promoted, relegated) {
     const p = world.players[id];
     if (!p) continue;
     ageOneYear(p);
-    if (retires(p)) { world.free = world.free.filter(x => x !== id); delete world.players[id]; }
+    if (retires(p)) { world.free = world.free.filter(x => x !== id); retired(world, p); delete world.players[id]; }
   }
   void C;
 }

@@ -1,3 +1,4 @@
+import { hooks } from './hooks.js';
 // Match day: team selection, the live match, and the full-time report.
 import { abOf } from './ability.js';
 import { notListed } from './registration.js';
@@ -60,7 +61,7 @@ export function userMatchOn(day) {
   if (cm) return cm;
   const xm = userContMatch(world, day, id);
   uefaNow = !!(xm && xm.uefa);
-  if (xm) return xm;
+  if (xm) { xm.cont = true; return xm; }
   const am = liteUserMatch(world, day);
   if (am) { leagueNow = !am.cup; return am; }
   leagueNow = true;
@@ -717,6 +718,7 @@ function commitResult() {
   else rep = X.withRng(() => advanceDay(world, { h: mi.h, a: mi.a, result: r }));
   // Remember who played, so the same team is ready next time.
   const side = ourSide();
+  if (hooks.recOurMatch) hooks.recOurMatch(world, { gf: m.score[side], ga: m.score[1 - side], opp: m.teams[1 - side].name, kind: mi.nt ? 'nt' : mi.cont ? 'cont' : 'club', club: mi.nt ? null : m.teams[side].name });
   world.news.unshift({ d: mi.day, text: `${m.teams[0].name} ${m.score[0]}, ${m.teams[1].name} ${m.score[1]}${m.pens ? ` (${m.teams[m.pens.winner].name} win on penalties)` : ''}. Our scorers: ${scorersText(m, m.teams[side])}.` });
   // What the press will ask about.
   const us = m.teams[side], them = m.teams[1 - side];

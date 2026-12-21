@@ -310,6 +310,7 @@ hooks.languageOf = languageOf;
 // The real strength of a club's own level, and how far its clubs spread around it.
 const ownTier = c => CFG[c.abroad].tiers[Math.min(c.lt ?? 0, CFG[c.abroad].tiers.length - 1)];
 hooks.levelQuality = c => ((c.lt ?? 0) >= CFG[c.abroad].tiers.length && CFG[c.abroad].feeder ? CFG[c.abroad].feeder.quality : ownTier(c).quality);
+hooks.levelName = c => `${ownTier(c).name} (${CFG[c.abroad].name})`;
 hooks.levelCount = c => CFG[c.abroad].tiers.length;
 hooks.levelSpread = c => ownTier(c).spread ?? 2.5;
 const speaks = (m, code) => { const l = languageOf(code); return !l || m.langs.includes(l); };
@@ -405,7 +406,7 @@ function play(L, h, a, neutral, ko) {
   const o = L.ovr;
   if (o && o.h === h && o.a === a) { res = o.result; L.ovr = null; }
   else res = playFast(world, h, a, { tier: COUNTRY.tiers[ch.tier], neutral, knockout: ko || null, league: !ko });
-  afterMatch(world, res, h, a, ch.tier, false);
+  afterMatch(world, res, h, a, ch.tier, false, !ko);
   // Gate receipts, the supporters and the board follow every match, as in England.
   if (!neutral) homeGate(world, h, a);
   const w = res.winner ?? (res.hg > res.ag ? 0 : res.ag > res.hg ? 1 : null);
@@ -525,7 +526,13 @@ function seasonStart(world, L) {
   syncStrength(world, L.code);
 }
 function seasonEnd(world, L) {
+  // Every country's champions and cup winners go into the trophy record (for world awards and our career).
+  const last = L.history[L.history.length - 1], q0 = CFG[L.code].tiers[0].quality;
+  const lcName = id => (world.clubs[id] || L.clubs[id] || {}).name || '';
+  if (last && last.champ && hooks.recTrophy) hooks.recTrophy(world, { kind: 'league', cid: last.champ, code: L.code, cname: lcName(last.champ), name: `${CFG[L.code].tiers[0].name} ${L.label}`, w: 3 * Math.max(0.1, Math.min(1.2, (q0 - 50) / 26)) });
+  if (last && last.cup && hooks.recTrophy) { const cu = (CFG[L.code].cups || [])[0]; hooks.recTrophy(world, { kind: 'cup', cid: last.cup, code: L.code, cname: lcName(last.cup), name: `${(cu && cu.name) || 'Cup'} ${L.label}`, w: 1.2 * Math.max(0.1, Math.min(1.2, (q0 - 50) / 26)) }); }
   if (!world.full || !world.full[L.code]) return;
+  if (hooks.seasonAwards) hooks.seasonAwards(world, L.code);
   // Each full club's season goes into its history (the results-level record has the detail).
   for (const lc of Object.values(L.clubs)) {
     const c = world.clubs[lc.id];
@@ -551,6 +558,7 @@ function judge(world, c, h, L) {
       bumpStand(m, rd + (levelRep(c.tier) - m.stand) * 0.05, 5, 99);
       mg.rep = m.rep;
       addXp(world, (met ? 15 : 0) + (promoted ? 15 : 0) + (champ ? 20 : 0));
+      if (hooks.recSeason) hooks.recSeason(world, { s: L.label, cid: c.id, club: c.name, div: `${h.div} (${CFG[c.abroad].name})`, lvl: c.lt ?? 0, pos, n, pts: h.pts || 0 });
       const hh = m.hist[m.hist.length - 1];
       if (hh) { if (champ) hh.honours.push(`${h.div} champions ${L.label}`); else if (promoted) hh.honours.push(`Promoted from ${h.div} ${L.label}`); }
       world.news.unshift({ d: world.date, text: `${c.name} finish ${pos} of ${n} in ${h.div}. The board ${met ? 'are pleased: the target was met' : 'are disappointed: the target was missed'}.` });
