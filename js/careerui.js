@@ -6,8 +6,10 @@ import { money } from './money.js';
 import {
   BADGES, BADGE_ORDER, LANGUAGES, LESSON_COST, badgeOk, badgeNeedText, repWord, confWord, levelRep, salaryFor,
   newManager, takeJob, leaveJob, acceptMgrOffer, startBadge, startLanguage, startingOffers, startThreshold, startClubsAbroad,
+  START_AGE, MIN_AGE, MAX_AGE,
 } from './manager.js';
 import { CFG } from './lite.js';
+import { loadNames } from './names.js';
 import { clubStyle } from './manager.js';
 import { STYLE_OPTIONS, FORMATION_LABEL, aiStyle } from './tactics.js';
 import { POS_ORDER, playerName } from './players.js';
@@ -28,6 +30,33 @@ function clubLine(c) {
   return `${esc(c.name)}, ${t ? `${esc(divisionName(c.tier, c.slot))}, level ${t.level}` : 'feeder leagues'}`;
 }
 
+// Keep what has been filled in on the start page while it is redrawn or another page is open.
+export function keepStartForm() {
+  const v = (id, d) => (document.getElementById(id) || {}).value || d;
+  X.pendingName = v('mgr-name', '');
+  X.pendingAge = +v('mgr-age', START_AGE);
+  X.pendingBg = v('mgr-bg', 'sunday');
+  X.pendingStyle = v('mgr-style', 'balanced');
+}
+
+// A names list chosen on the start page is loaded straight away, so the offers show the new names.
+export async function loadStartNames(input) {
+  const file = input.files[0];
+  if (!file) return;
+  let msg;
+  try {
+    const r = loadNames(W(), await file.text());
+    msg = r.clubs + r.leagues + r.groups + r.cups + r.comps
+      ? `Names loaded: ${r.clubs} clubs, ${r.leagues} leagues, ${r.cups} cups and ${r.comps} competitions.${r.bad.length ? ` ${r.bad.length} lines were not understood.` : ''}`
+      : 'No names were found in that file. Choose a Ninety Minutes names list, which is a text file.';
+  } catch { msg = 'That file could not be read.'; }
+  keepStartForm();
+  X.startNamesMsg = msg;
+  X.go('newcareer', X.pendingArg, false);
+  const el = document.getElementById('start-names'); if (el) el.focus();
+  X.announce(msg);
+}
+
 export function newCareerView(arg) {
   const world = W();
   const offers = Array.isArray(arg) ? arg : arg.offers, code = Array.isArray(arg) ? 'ENG' : arg.code;
@@ -36,14 +65,22 @@ export function newCareerView(arg) {
   const name = X.pendingName || '';
   const lim = startThreshold(world);
   return `<h2>Start your career</h2>
-  <p>You are 36, hold the UEFA A Licence, and nobody has heard of you yet. Your first job will be at a club no stronger than a typical side in England's National Conference, the fifth level (a team rating of about ${Math.round(lim)} or less): in England, a National Conference club; elsewhere, any club in a league that is played out whose rating is that low. Countries where no club is that weak, such as the North American league, are not on the list. ${offers.length ? `${offers.length === 1 ? 'One club wants' : `${['', 'One', 'Two', 'Three', 'Four'][offers.length]} clubs want`} to talk.` : ''}</p>
+  <p>You hold the UEFA A Licence, and nobody has heard of you yet. Your first job will be at a club no stronger than a typical side in England's National Conference, the fifth level (a team rating of about ${Math.round(lim)} or less): in England, a National Conference club; elsewhere, any club in a league that is played out whose rating is that low. Countries where no club is that weak, such as the North American league, are not on the list. ${offers.length ? `${offers.length === 1 ? 'One club wants' : `${['', 'One', 'Two', 'Three', 'Four'][offers.length]} clubs want`} to talk.` : ''}</p>
   <label for="mgr-name">Your name</label>
   <input id="mgr-name" type="text" autocomplete="name" value="${esc(name)}">
+  <label for="mgr-age">Your age</label>
+  <select id="mgr-age">${Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, i) => MIN_AGE + i).map(a => `<option value="${a}"${(X.pendingAge || START_AGE) === a ? ' selected' : ''}>${a}</option>`).join('')}</select>
   <label for="mgr-bg">Your background</label>
   <select id="mgr-bg">${Object.entries(BACKGROUNDS).map(([k, b]) => `<option value="${k}"${(X.pendingBg || 'sunday') === k ? ' selected' : ''}>${esc(b.name)}: ${esc(b.note)}</option>`).join('')}</select>
   <label for="mgr-style">The style you know best</label>
   <select id="mgr-style">${Object.entries(STYLE_OPTIONS.style.values).map(([k, v]) => `<option value="${k}"${(X.pendingStyle || 'balanced') === k ? ' selected' : ''}>${esc(v[0])}</option>`).join('')}</select>
   <p>Your background sets your starting abilities. You also get some XP to spend on the Career page once you have a club (twice as much as a Sunday league coach).</p>
+  <h3>Team names (optional)</h3>
+  <p>The game uses made-up names. If you have a names list with real team names, choose the file here and it loads straight away, before you pick a club. You can also do this later from the Names page.</p>
+  <label for="start-names">Load a names file</label>
+  <input type="file" id="start-names" accept=".txt,text/plain">
+  ${X.startNamesMsg ? `<p>${esc(X.startNamesMsg)}</p>` : ''}
+  <h3>Where to start</h3>
   <label for="start-country">Country to start in</label>
   <select id="start-country"><option value="ENG"${code === 'ENG' ? ' selected' : ''}>England, ${Object.values(world.clubs).filter(c => !c.abroad && c.tier === COUNTRY.tiers.length - 1).length} clubs</option>${countries.map(c => `<option value="${c.code}"${c.code === code ? ' selected' : ''}>${esc(c.name)}, ${open[c.code].length} ${open[c.code].length === 1 ? 'club' : 'clubs'}</option>`).join('')}</select>
   <h3>Job offers</h3>
@@ -173,9 +210,7 @@ export function handleClick(b) {
   if (!world) return false;
   const d = b.dataset;
   if (d.viewStart) {
-    X.pendingName = (document.getElementById('mgr-name') || {}).value || '';
-    X.pendingBg = (document.getElementById('mgr-bg') || {}).value || 'sunday';
-    X.pendingStyle = (document.getElementById('mgr-style') || {}).value || 'balanced';
+    keepStartForm();
     X.pendingCountry = (document.getElementById('start-country') || {}).value || 'ENG';
     X.go('jobpreview', { club: +d.viewStart });
     return true;
@@ -184,7 +219,7 @@ export function handleClick(b) {
   if (d.startJob) {
     const name = (X.pendingName || '').trim() || 'The manager';
     const bg = X.pendingBg || 'sunday', st = X.pendingStyle || 'balanced';
-    newManager(world, name, bg, st);
+    newManager(world, name, bg, st, X.pendingAge);
     const c = world.clubs[+d.startJob];
     takeJob(world, c.id, salaryFor(world, c, world.mgr.rep), 2);
     world.news = world.news.filter(n => !/fixtures are out/.test(n.text)).slice(0, 5);

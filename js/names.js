@@ -113,6 +113,15 @@ export function renameClub(club, name, town) {
   if (town !== undefined) { if (town && town.trim()) club.dtown = town.trim(); else delete club.dtown; }
 }
 
+// A foreign club that is also run in full detail has a second record: keep its name the same, or the next sync
+// between the two would bring the old name back.
+function mirrorName(world, lc) {
+  const c = world.clubs[lc.id];
+  if (!c || !c.abroad) return;
+  for (const k of ['name', 'baseName', 'dtown']) { if (lc[k] === undefined) delete c[k]; else c[k] = lc[k]; }
+}
+export function renameLiteClub(world, lc, name, town) { renameClub(lc, name, town); mirrorName(world, lc); }
+
 // Load a names list. Returns a short report.
 export function loadNames(world, text) {
   const N = store(world);
@@ -150,7 +159,7 @@ export function loadNames(world, text) {
     const level = lv === 'feeder' ? 'feeder' : +lv.split('.')[0];
     const group = lv.includes('.') ? +lv.split('.')[1] : null;
     const targets = clubsAt(world, c, level, group);
-    list.slice(0, targets.length).forEach((e, i) => { renameClub(targets[i], e.name, e.town); clubs++; });
+    list.slice(0, targets.length).forEach((e, i) => { if (c === COUNTRY.code) renameClub(targets[i], e.name, e.town); else renameLiteClub(world, targets[i], e.name, e.town); clubs++; });
   }
   applyLabels(world);
   return { leagues, groups, cups, clubs, comps, bad };
@@ -186,7 +195,7 @@ export function resetNames(world) {
   world.names = { leagues: {}, groups: {}, cups: {}, comps: {} };
   const undo = c => { if (c.baseName) { c.name = c.baseName; delete c.baseName; } delete c.dtown; };
   Object.values(world.clubs).forEach(undo);
-  if (world.lite) Object.values(world.lite.c).forEach(L => Object.values(L.clubs).forEach(undo));
+  if (world.lite) Object.values(world.lite.c).forEach(L => Object.values(L.clubs).forEach(lc => { undo(lc); mirrorName(world, lc); }));
   applyLabels(world);
 }
 

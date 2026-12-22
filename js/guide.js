@@ -3,13 +3,13 @@
 
 const SECTIONS = [
   ['start', 'Getting started', `
-  <p>Choose New game on the title screen. Type your name, choose the country to start in, and pick one of the clubs that offer you a job. Your first club can be no stronger than a typical side in England's National Conference, the fifth level: in England that means a National Conference club; elsewhere, any club whose team rating is that low, at whatever level it plays. Countries with no club that weak (the North American league, for one) are not on the list, and each country in the list says how many clubs you could start at. Each offer gives the club's level, team rating, what the board expects and what it pays.</p>
+  <p>Choose New game on the title screen. Type your name, choose your age (25 to 70; it does not affect your abilities or the jobs you can get), load a file of real team names if you have one, choose the country to start in, and pick one of the clubs that offer you a job. Your first club can be no stronger than a typical side in England's National Conference, the fifth level: in England that means a National Conference club; elsewhere, any club whose team rating is that low, at whatever level it plays. Countries with no club that weak (the North American league, for one) are not on the list, and each country in the list says how many clubs you could start at. Each offer gives the club's level, team rating, what the board expects and what it pays.</p>
   <p>The game saves itself as you play. Save and load in the main menu has three save slots, and can export your game to a file or import one, so you can keep a copy or move it to another device.</p>`],
   ['moving', 'Finding your way around', `
   <p>Every page starts with a level 2 heading, and each part of a page has its own heading, so heading navigation (H in JAWS and NVDA, the headings rotor in VoiceOver) is the quickest way through. Tables have captions and column headers.</p>
   <p>The main menu is a list of buttons at the top of every page once you have a job. After you choose one, focus moves to the new page's heading. Messages such as "Offer accepted" are read out by a live region, so you hear them without moving.</p>
   <p>Search, in the main menu, finds any player, club or competition by name. Type at least two letters and press Enter; focus moves to the results heading, which says how many of each were found.</p>
-  <p>Names, in the main menu, lets you rename leagues and competitions if you prefer other names.</p>`],
+  <p>Names, in the main menu, lets you rename leagues and competitions if you prefer other names, or load a whole list from a file. You can also load a names file when you start a career, before you pick a club.</p>`],
   ['time', 'Playing through the season', `
   <p>Time moves only when you press a button on the Home page:</p>
   <ul>

@@ -9,7 +9,7 @@ import { initSquadUI, squadTable, playerView, trainingView, topScorers, handleCl
 import { initTransfersUI, transfersView, talkView, playerTransferBlock, homeLine, handleClick as trClick, handleChange as trChange } from './transfersui.js';
 import { windowFor } from './transfers.js';
 import { dayNumber } from './world.js';
-import { initCareerUI, newCareerView, jobPreviewView, careerView, unemployedHome, startingOffers, handleClick as crClick } from './careerui.js';
+import { initCareerUI, newCareerView, jobPreviewView, careerView, unemployedHome, startingOffers, keepStartForm, loadStartNames, handleClick as crClick } from './careerui.js';
 import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
@@ -732,6 +732,7 @@ document.addEventListener('click', async (e) => {
       await new Promise(r => setTimeout(r, 30));
       world = createWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0); setWorld(world);
       applyLabels(world);
+      careerCtx.startNamesMsg = '';
       go('newcareer', withRng(() => startingOffers(world)));
       return;
     }
@@ -816,12 +817,11 @@ document.addEventListener('change', async (e) => {
   if (world && drChange(e.target)) { autosave(); return; }
   if (world && rcChange(e.target)) return;
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
+  if (e.target.id === 'start-names') return loadStartNames(e.target);
   if (e.target.id === 'start-country') {
     // A country's jobs: it is brought up to full detail (and the one previewed before goes back to results level).
     const code = e.target.value, prev = viewArg && !Array.isArray(viewArg) ? viewArg.code : 'ENG';
-    careerCtx.pendingName = (document.getElementById('mgr-name') || {}).value || '';
-    careerCtx.pendingBg = (document.getElementById('mgr-bg') || {}).value || 'sunday';
-    careerCtx.pendingStyle = (document.getElementById('mgr-style') || {}).value || 'balanced';
+    keepStartForm();
     if (prev !== 'ENG' && prev !== code) demoteCountry(world, prev);
     if (code !== 'ENG') announce(`Preparing ${CFG[code].name}. This takes a moment.`);
     await new Promise(r => setTimeout(r, 30));

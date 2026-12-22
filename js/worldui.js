@@ -3,7 +3,7 @@ import { COUNTRY, formatDate, shortDate, seasonLabel } from './world.js';
 import { CFG, liteTable, isSeriesDiv, liteRules, liteName, liteKOText, overallDiv, salaryBudget, annualDiv, averages } from './lite.js';
 import { tieText, tieLeg } from './ko.js';
 import { roundRule, ENGLISH_CUPS } from './cups.js';
-import { loadNames, exportNames, renameLeague, renameGroup, renameCup, renameClub, renameComp, resetNames, countryNames, COMPETITIONS } from './names.js';
+import { loadNames, exportNames, renameLeague, renameGroup, renameCup, renameClub, renameLiteClub, renameComp, resetNames, countryNames, COMPETITIONS } from './names.js';
 import { COMP_NAMES, compName } from './continental.js';
 import { NAT_COMP_NAMES } from './national.js';
 
@@ -273,8 +273,8 @@ export function namesChange(el) {
   if (d.rename === 'cup') renameCup(world, d.code, d.key, el.value);
   if (d.rename === 'comp') renameComp(world, d.key, el.value);
   if (d.rename === 'club') {
-    const c = d.code === COUNTRY.code ? world.clubs[+d.key] : world.lite.c[d.code].clubs[+d.key];
-    renameClub(c, el.value);
+    if (d.code === COUNTRY.code) renameClub(world.clubs[+d.key], el.value);
+    else renameLiteClub(world, world.lite.c[d.code].clubs[+d.key], el.value);
   }
   return true;
 }

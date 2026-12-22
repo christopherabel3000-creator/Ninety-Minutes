@@ -69,10 +69,13 @@ export function setupManagers(world) {
   for (let i = 0; i < 25; i++) world.aiMgrs.push(makeAIManager(world, 20 + rand() * 45));
 }
 
-export function newManager(world, name, bg = 'sunday', style = 'balanced') {
+// The age a new manager can choose to be. It changes nothing but his age.
+export const START_AGE = 36, MIN_AGE = 25, MAX_AGE = 70;
+
+export function newManager(world, name, bg = 'sunday', style = 'balanced', age = START_AGE) {
   const B = BACKGROUNDS[bg] ? bg : 'sunday';
   world.mgr = {
-    name: name || 'The manager', age: 36, rep: 18, stand: 12, savings: 25000, club: null, salary: 0, conEnd: 0,
+    name: name || 'The manager', age: Math.max(MIN_AGE, Math.min(MAX_AGE, Math.round(+age) || START_AGE)), rep: 18, stand: 12, savings: 25000, club: null, salary: 0, conEnd: 0,
     badges: ['C', 'B', 'A'], study: null, langs: ['English'], learning: null, course: null, agent: false,
     hist: [], since: null, games: 0, experienceDays: 0, applied: [], warned: 0,
     bg: B, style, ab: newAbilities(B, style), xp: BACKGROUNDS[B].pool,
