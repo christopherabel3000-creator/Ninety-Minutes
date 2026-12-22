@@ -5,6 +5,7 @@ import { COUNTRY, formatDate, dayNumber, seasonLabel } from './world.js';
 import { NAMES } from './data/names.js';
 import { ntResign } from './national.js';
 import { hooks } from './hooks.js';
+import { leagueTarget, boardGoals } from './board.js';
 import { money } from './money.js';
 import { aiStyle } from './tactics.js';
 import { ensureAbilities, newAbilities, syncRep, bumpStand, licenceBoost, abilityWeek, afterOurMatch, studying, styleAbOf, styleFit, abOf, BACKGROUNDS, addXp } from './ability.js';
@@ -134,6 +135,7 @@ export function takeJob(world, clubId, salary, years) {
   if (abroadHooks.took) abroadHooks.took(world, club);
   world.followed = clubId;
   world.user = null; // pick a new team selection
+  boardGoals(world);
   world.news.unshift({ d: world.date, text: `${m.name} has been appointed manager of ${club.name} on a ${years}-year contract worth ${money(salary)} a week.` });
 }
 
@@ -170,17 +172,10 @@ export const abroadHooks = { objective: null, took: null, prepare: null };
 export function setObjective(world, club) {
   const tier = COUNTRY.tiers[club.tier];
   if (!tier || club.abroad) return; // clubs abroad get theirs from their own league (abroad.js)
-  const rivals = Object.values(world.clubs).filter(c => c.tier === club.tier && c.slot === club.slot).sort((a, b) => b.rep - a.rep);
+  const rivals = Object.values(world.clubs).filter(c => c.tier === club.tier && c.slot === club.slot).sort((a, b) => b.rep + (b.str || b.rep) - a.rep - (a.str || a.rep));
   const n = rivals.length, rank = rivals.findIndex(c => c.id === club.id) + 1;
-  let obj, pos;
   const poEnd = tier.playoff ? tier.playoff.from + (tier.playoff.type === 'nls6' || tier.playoff.type === 'efl6' ? 5 : 3) : tier.up;
-  if (club.tier === 0 && rank <= 2) { obj = 'Win the title'; pos = 1; }
-  else if (tier.up && rank <= tier.up) { obj = 'Win promotion'; pos = tier.up; }
-  else if (tier.up && rank <= poEnd) { obj = 'Reach the play-offs'; pos = poEnd; }
-  else if (club.tier === 0 && rank <= 6) { obj = 'Finish in the top six'; pos = 6; }
-  else if (rank > n - tier.down - 3) { obj = 'Avoid relegation'; pos = n - tier.down; }
-  else if (rank <= n / 2) { obj = 'Finish in the top half'; pos = Math.floor(n / 2); }
-  else { obj = 'Finish mid-table'; pos = Math.round(n * 0.65); }
+  const { obj, pos } = leagueTarget({ world, code: 'ENG', top: club.tier === 0, rank, n, up: tier.up || 0, po: poEnd || 0, safe: n - tier.down });
   club.board.obj = obj; club.board.objPos = pos; club.board.games = 0;
 }
 
@@ -217,6 +212,7 @@ function boardWeek(world, positions) {
 // ---------- Weekly business ----------
 
 export function managerWeek(world, positions) {
+  boardGoals(world);
   boardWeek(world, positions);
   const m = world.mgr;
   // Computer-managed clubs dismiss managers who have lost the board.
@@ -241,7 +237,7 @@ export function managerWeek(world, positions) {
       if (c.board.conf < 12 && positions[c.id] && positions[c.id].played >= 8) leaveJob(world, 'sacked');
       else if (c.board.conf < 28 && world.date - (m.warned || 0) > 60) {
         m.warned = world.date;
-        world.news.unshift({ d: world.date, text: `The ${c.name} board are ${confWord(c.board.conf)} with results. Their objective was: ${c.board.obj.toLowerCase()}.` });
+        world.news.unshift({ d: world.date, text: `The ${c.name} board are ${confWord(c.board.conf)} with results. Their target was: ${c.board.obj.charAt(0).toLowerCase()}${c.board.obj.slice(1)}.` });
       }
     }
     // Courses and lessons.

@@ -1,3 +1,5 @@
+import { boardGoals } from './board.js';
+import { doubleRR } from './fixtures.js';
 import { hooks } from './hooks.js';
 import { calibrate, levelQuality, levelSpread } from './levels.js';
 import { recordsWeek, seasonAwards, retired, closePlayerSeason, trophy } from './records.js';
@@ -62,26 +64,6 @@ function nearestSaturday(day) {
   return day;
 }
 
-// Double round robin by the circle method, home and away alternating.
-function roundRobin(ids) {
-  const t = shuffle(ids.slice());
-  if (t.length % 2) t.push(null);
-  const n = t.length, rounds = [];
-  for (let r = 0; r < n - 1; r++) {
-    const games = [];
-    for (let i = 0; i < n / 2; i++) {
-      const a = t[i], b = t[n - 1 - i];
-      if (a === null || b === null) continue;
-      const flip = (i === 0 ? r % 2 === 1 : (r + i) % 2 === 1);
-      games.push(flip ? [b, a] : [a, b]);
-    }
-    rounds.push(games);
-    t.splice(1, 0, t.pop());
-  }
-  const second = rounds.map(g => g.map(([h, a]) => [a, h]));
-  return shuffle(rounds).concat(shuffle(second));
-}
-
 // ---------- Season start ----------
 
 export function startSeason(world) {
@@ -97,7 +79,7 @@ export function startSeason(world) {
       const clubs = Object.values(world.clubs).filter(c => c.tier === t && c.slot === s).map(c => c.id);
       const start = nearestSaturday(dayNumber(y, tier.start[0], tier.start[1]));
       const end = dayNumber(y + 1, tier.end[0], tier.end[1]);
-      const rounds = roundRobin(clubs);
+      const rounds = doubleRR(clubs);
       const dates = matchDates(start, end, rounds.length, new Set(blank[t] || []));
       const fx = [];
       rounds.forEach((games, r) => games.forEach(([h, a]) => fx.push([dates[r], h, a, -1, -1])));
@@ -408,6 +390,7 @@ export function advanceDay(world, override = null) {
       playContDay(world, day, override, report);
       liteMatchDay(world, day, override, liteStep);
       clearLiteClashes(world);
+      boardGoals(world);
       return report;
     }
     summerDay(world);
@@ -447,6 +430,7 @@ export function advanceDay(world, override = null) {
   playContDay(world, day, override, report);
   liteMatchDay(world, day, override, liteStep);
   clearLiteClashes(world);
+  boardGoals(world);
   if (day >= world.endDay && domesticDay(world) === Infinity) {
     endSeason(world, report);
     report.seasonEnded = true;

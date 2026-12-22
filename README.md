@@ -45,6 +45,7 @@ See [DESIGN.md](DESIGN.md) for the full design.
 - Names (Milestone 7): rename any league, group, cup, club or continental and international competition, and share or load a names list. A real-names list for your own use, with every country's leagues, cups and clubs, is in `names/real-names.txt`; load it from the Names screen.
 
 - Balance (Milestone 9, part 1): star players keep coming through, better academies find more potential superstars, better training lifts players higher, clubs spend their money instead of hoarding it, and clubs abroad are paid their gate money. See DESIGN.md section 36.
+- Tables show what every place leads to (continental competitions, promotion, play-offs, relegation), with labelled lines between them; boards set an exact league place and a round to reach in each cup.
 - Records and awards: your career records, club records, players' careers season by season, monthly and season awards in every league played in full, world awards each December, and a hall of fame (DESIGN.md section 37).
 
 ## Testing

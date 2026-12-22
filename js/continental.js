@@ -229,7 +229,7 @@ const QDATES = y => [[[7, 7], [7, 14]], [[7, 21], [7, 28]], [[8, 4], [8, 11]], [
 // first, second and third qualifying rounds and the play-off round; C is the Champions Path, L the League Path
 // of the champions' cup, M the main path. Clubs knocked out in the champions' cup drop into the second
 // competition, and from there into the third, as in the real competitions.
-function uefaSlots(r) {
+export function uefaSlots(r) {
   const out = [], A = (comp, rd, kind = 'L') => out.push([comp, rd, kind]);
   // Champions' cup.
   if (r <= 4) for (let i = 0; i < 4; i++) A('ucl', 'LP');
@@ -299,7 +299,9 @@ function englishLeagueCupWinner(world) {
 
 function uefaSeason(world, y) {
   const label = seasonLabel(y);
-  const rank = ranking(world, 'UEFA', y - 1);
+  // As in reality, the order of the associations is settled a season ahead, so every league knows its places
+  // before a ball is kicked (and its table can show them).
+  const rank = ranking(world, 'UEFA', y - 2);
   const perf = confCountries('UEFA').map(c => ({ c, v: seasonCoef(world, 'UEFA', c, y - 1) })).sort((a, b) => b.v - a.v).slice(0, 2).map(x => x.c);
   const TH = lastWinner(world, 'ucl', y - 1), ELTH = lastWinner(world, 'uel', y - 1), CLTH = lastWinner(world, 'uecl', y - 1);
   // Title holders: each holder's place is kept for it; if it qualified anyway through its league, the place
@@ -570,7 +572,7 @@ function conmebolSeason(world, y) {
   const holders = [lastWinner(world, 'lib', y - 1), lastWinner(world, 'sud', y - 1)].filter(Boolean);
   const usedAll = new Set(holders);
   direct.push(...holders);
-  const others = ranking(world, 'CONMEBOL', y - 1).map(r => r.code).filter(c => c !== 'BRA' && c !== 'ARG' && world.lite.c[c]);
+  const others = ranking(world, 'CONMEBOL', y - 2).map(r => r.code).filter(c => c !== 'BRA' && c !== 'ARG' && world.lite.c[c]);
   for (const code of confCountries('CONMEBOL')) {
     if (!world.lite.c[code]) continue;
     const t = taker(world, code, usedAll);
@@ -725,17 +727,18 @@ function maybeSudPlayoff(world, y) {
 // Suriname 1 (Barbados's place, which comes through the regional shield, is not modelled): two groups, home and
 // away; the group winners and runners-up play two-legged semi-finals, then the final and a third-place
 // play-off; the top three qualify.
+export const CENTRAL_PLACES = { CRC: 4, HON: 3, GUA: 3, SLV: 3, PAN: 3, NCA: 3, BLZ: 1 };
+export const CARIBBEAN_PLACES = { DOM: 3, JAM: 2, TRI: 2, HAI: 1, SUR: 1 };
 function centralSeason(world, y) {
   const cac = newComp(world, 'cac', 'CONCACAF', y, String(y));
   const keys = [];
-  const PL = { CRC: 4, HON: 3, GUA: 3, SLV: 3, PAN: 3, NCA: 3, BLZ: 1 };
-  for (const [code, n] of Object.entries(PL)) if (world.lite.c[code]) keys.push(...taker(world, code, new Set()).league(n));
+  for (const [code, n] of Object.entries(CENTRAL_PLACES)) if (world.lite.c[code]) keys.push(...taker(world, code, new Set()).league(n));
   enter(world, cac, keys);
   const groups = potGroups(world, keys, 4);
   cac.stages.push(rrStage('Group stage', groups, [[7, 29], [8, 5], [8, 12], [8, 19], [8, 26]].map(md => onDay(y, md, TUE)), false, { names: groupNames(4) }));
   const cbc = newComp(world, 'cbc', 'CONCACAF', y, String(y));
   const ck = [];
-  for (const [code, n] of Object.entries({ DOM: 3, JAM: 2, TRI: 2, HAI: 1, SUR: 1 })) if (world.lite.c[code]) ck.push(...taker(world, code, new Set()).league(n));
+  for (const [code, n] of Object.entries(CARIBBEAN_PLACES)) if (world.lite.c[code]) ck.push(...taker(world, code, new Set()).league(n));
   enter(world, cbc, ck);
   const cg = potGroups(world, ck, 2);
   cbc.stages.push(rrStage('Group stage', cg, [[8, 19], [8, 23], [8, 26], [8, 30], [9, 2], [9, 6], [9, 9], [9, 13], [9, 16], [9, 20]].map(md => dayOf(y, md)), true, { names: groupNames(2) }));
@@ -982,9 +985,17 @@ const AFC_WEST = new Set(['KSA', 'IRN', 'QAT', 'UAE', 'UZB', 'IRQ', 'JOR', 'KUW'
 // second competition. Last season's second-competition winners take one of their country's places. The second
 // competition: 16 clubs a region in four groups (cup winners and the next league clubs, plus the losers).
 const ACLE_DIRECT = [4, 3, 3, 2, 1, 1, 0], ACLE_PRELIM = [1, 1, 0, 0, 1, 0, 1];
+// One country's places from the ranked list of associations: league stage, preliminary, and second competition.
+export function afcPlaces(rank, code) {
+  const reg = rank.filter(c => AFC_WEST.has(c) === AFC_WEST.has(code)), i = reg.indexOf(code);
+  if (i < 0) return { direct: 0, prelim: 0, cup: 0, extra: 0 };
+  let extra = 0;
+  for (let k = 0, n = Math.min(14, reg.length); n < 14 && k < reg.length * 3; k++, n++) if (k % reg.length === i) extra++;
+  return { direct: ACLE_DIRECT[i] || 0, prelim: ACLE_PRELIM[i] || 0, cup: i < 14 ? 1 : 0, extra };
+}
 function afcSeason(world, y) {
   const label = seasonLabel(y);
-  const rank = ranking(world, 'AFC', y - 1).map(r => r.code).filter(c => world.lite.c[c]);
+  const rank = ranking(world, 'AFC', y - 2).map(r => r.code).filter(c => world.lite.c[c]);
   const elite = newComp(world, 'acle', 'AFC', y, label), two = newComp(world, 'acl2', 'AFC', y, label);
   const regions = { West: rank.filter(c => AFC_WEST.has(c)), East: rank.filter(c => !AFC_WEST.has(c)) };
   const two2 = lastWinner(world, 'acl2', y - 1);
@@ -1077,7 +1088,7 @@ function afcNext(world, comp) {
 
 function cafSeason(world, y) {
   const label = seasonLabel(y);
-  const rank = ranking(world, 'CAF', y - 1).map(r => r.code).filter(c => world.lite.c[c]);
+  const rank = ranking(world, 'CAF', y - 2).map(r => r.code).filter(c => world.lite.c[c]);
   const cl = newComp(world, 'cafcl', 'CAF', y, label), cc = newComp(world, 'cafcc', 'CAF', y, label);
   const A = [], B = [];
   rank.forEach((c, i) => {

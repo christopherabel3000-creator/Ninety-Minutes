@@ -475,6 +475,8 @@ function chooseType(m, A, D) {
 const SHOOT_W = { ST: 2.2, AM: 1.5, RW: 1.5, LW: 1.5, RM: 0.8, LM: 0.8, CM: 0.75, DM: 0.35, RB: 0.25, LB: 0.25, RWB: 0.4, LWB: 0.4, CB: 0.15, GK: 0 };
 const HEAD_W = { ST: 3, AM: 0.8, RW: 0.7, LW: 0.7, RM: 0.5, LM: 0.5, CM: 0.6, DM: 0.4, RB: 0.2, LB: 0.2, RWB: 0.3, LWB: 0.3, CB: 0.6, GK: 0 };
 const XG_SCALE = 1;
+// How often an attack that breaks down, a blocked shot and a save end in a corner: about eleven a match in all.
+const CORNER = { attack: 0.31, block: 0.5, save: 0.4 };
 const BASE_XG = { cross: 0.072, through: 0.2, dribble: 0.11, long: 0.03, cutback: 0.16, corner: 0.05, freekick: 0.05, header: 0.072, pen: 0.78, shortc: 0.066, edge: 0.046, knock: 0.085 };
 
 function attack(m, A, D) {
@@ -482,7 +484,7 @@ function attack(m, A, D) {
   const ratio = A.units.att / Math.max(10, D.units.def);
   const pShot = clamp(0.5 * Math.pow(ratio, 0.8), 0.15, 0.8);
   if (!chance(pShot)) {
-    if (chance(0.2)) return setPiece(m, A, D, 'corner');
+    if (chance(CORNER.attack)) return setPiece(m, A, D, 'corner');
     const stopper = weightedPick(onPitch(D), s => UNIT_W[s.role][0] + 0.05);
     rate(D, stopper.pid, 0.05);
     if (m.detail && chance(0.4)) ev(m, 'move', A.side, C.breakdown(m, A, D, stopper.pid), false);
@@ -677,7 +679,9 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
   xg = clamp(xg, 0.01, 0.85);
   // Expected goals as a real xG model sees it: the quality of the chance, not the skill of the man shooting.
   // A good finisher beats this number over a season; a poor one falls short.
-  const xgShown = clamp(xg / skillF * XG_SCALE, 0.01, 0.95);
+  // A penalty is always worth the same, whoever takes it and however the sides are playing.
+  const xgShown = type === 'pen' ? BASE_XG.pen : clamp(xg / skillF * XG_SCALE, 0.01, 0.95);
+  if (type === 'pen') A.st.pens = (A.st.pens || 0) + 1;
   A.st.shots++; A.st.xg += xgShown;
   A.xg[sid] = (A.xg[sid] || 0) + xgShown;
   if (creatorSlot && creatorSlot.pid && creatorSlot.pid !== sid) A.xa[creatorSlot.pid] = (A.xa[creatorSlot.pid] || 0) + xgShown;
@@ -698,7 +702,7 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
   if (blocked) {
     rate(D, ctx.did, 0.1);
     if (big || !m.detail || chance(0.7)) ev(m, 'block', A.side, pre + C.blocked(m, ctx), big, { sound: big ? 'ooh' : null });
-    if (chance(0.35)) setPiece(m, A, D, 'corner');
+    if (chance(CORNER.block)) setPiece(m, A, D, 'corner');
     return;
   }
   const onT = clamp(0.3 + xg * 0.8 + (eng(skill) - 60) / 250, 0.18, 0.9);
@@ -710,16 +714,17 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1) {
     return;
   }
   A.st.on++;
-  const gkMod = 1.22 * Math.exp((58 - gk) / 70);
+  // From the spot it is the taker against the keeper, close to the usual 78% at every level.
+  const gkMod = type === 'pen' ? 1 : 1.22 * Math.exp((58 - gk) / 70);
   // About one open-play goal in 20 is ruled out for offside (goal()); the chance of beating the keeper allows for it.
-  const pGoal = clamp(xg / onT * gkMod * (OFFSIDE_TYPES.has(type) ? 1.064 : 1), 0.02, 0.96);
+  const pGoal = type === 'pen' ? clamp(0.78 + (skill - gk) / 500, 0.66, 0.88) / onT : clamp(xg / onT * gkMod * (OFFSIDE_TYPES.has(type) ? 1.064 : 1), 0.02, 0.96);
   if (chance(pGoal)) return goal(m, ctx);
   D.st.saves++;
   rate(D, gkName, big ? 0.4 : 0.15);
   rate(A, sid, 0.05);
   ctx.line = big && type !== 'pen' && ctx.did && chance(0.07);
   ev(m, 'save', A.side, pre + C.save(m, ctx), big || type === 'pen', { sound: big || type === 'pen' ? 'ooh' : null });
-  if (chance(0.3)) setPiece(m, A, D, 'corner');
+  if (chance(CORNER.save)) setPiece(m, A, D, 'corner');
 }
 
 const OFFSIDE_TYPES = new Set(['cross', 'header', 'through', 'cutback', 'knock']);

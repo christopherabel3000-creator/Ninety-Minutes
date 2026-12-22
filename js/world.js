@@ -8,6 +8,7 @@ import { allocate, dist } from './geo.js';
 import { buildSquad, GK_ATTRS, roleScore, clubStrength } from './players.js';
 import { randomFormation } from './tactics.js';
 import { setupMarket } from './transfers.js';
+import { exactTargets } from './board.js';
 import { setupManagers, setAllObjectives } from './manager.js';
 import { setupClubs } from './club.js';
 import { tierStrengths } from './season.js';
@@ -136,9 +137,9 @@ export function createWorld(seed) {
   world.nextWeek = world.date + 7;
   newSeasonState(world);
   for (const c of Object.values(world.clubs)) c.str = clubStrength(world, c);
-  setAllObjectives(world);
   createLite(world);
   createCont(world);
+  setAllObjectives(world);
   createIntl(world);
   world.rng = rngState();
   return world;
@@ -146,6 +147,7 @@ export function createWorld(seed) {
 
 // Older saves: add the other countries (and, from next season, the cups).
 export function migrate(world) {
+  exactTargets(world);
   backfillDual(world);
   backfillTraining(world);
   // Players made for clubs in multi-nation leagues once took the league's code as their nationality.

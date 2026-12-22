@@ -851,3 +851,12 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Leagues that finished in April or May start on 1 June, the first day of the game's world.
 - Picking a club: lists for continent, country, division and club, instead of four offers. Choosing a continent or country only redraws the lists below it; Show clubs prepares the country, so arrowing through the list never sets off a long wait.
 - Every country is prepared from a copy of the same new world, so looking at one never changes another. The copy is dropped once a job is accepted. See `js/start.js`.
+
+## 41. Fixtures, corners, penalties, table lines and board targets
+
+- **Home and away:** every league's rounds are built in an alternating pattern and kept in that order (`js/fixtures.js`). Clubs get at most two home or two away league matches in a row, three or four at most in leagues that split or in the North American league. Cup postponements can still move single matches. Seasons already under way keep the fixtures they have.
+- **Corners:** about eleven a match for both teams together.
+- **Penalties:** always 0.78 expected goals, whoever takes them and whatever the tactics. About 78% are scored at every level (the taker against the keeper moves it a little). Shootouts do not count.
+- **Table lines:** `js/places.js` works out what each place leads to from the same access lists that fill the continental competitions. The table has labelled lines between the bands and a list of them above it. Cup places wait until the cup is won, then pass down the league if the winners are already in.
+- **Association rankings** now settle places a season ahead, as in reality, so a league's continental places do not move during its season.
+- **Board targets:** an exact league place for every club, and for ours a round to reach in each cup and continental competition, from how strong we are among the clubs in it. Reaching a target raises the board's confidence at once; going out short of it lowers it. `js/board.js`.

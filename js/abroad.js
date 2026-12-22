@@ -9,7 +9,8 @@
 import { initTraining } from './homegrown.js';
 import { assignDual } from './dual.js';
 import { homeNat, homeNats, roomFor } from './foreign.js';
-import { CFG, liteHooks, liteTable, overallDiv } from './lite.js';
+import { CFG, liteHooks, liteTable, overallDiv, zoneFor } from './lite.js';
+import { leagueTarget } from './board.js';
 import { COUNTRY } from './world.js';
 import { makePlayer, squadTemplate, clubStrength } from './players.js';
 import { namesFor, langGroup } from './data/names2.js';
@@ -503,16 +504,18 @@ export function abroadPosition(world, id) {
 export function setAbroadObjective(world, club) {
   const L = world.lite.c[club.abroad], C = CFG[club.abroad], tier = C.tiers[club.lt];
   if (!tier) return;
-  const rivals = Object.values(L.clubs).filter(x => x.t === club.lt).sort((a, b) => b.str - a.str);
+  // Judged in its own group, where the level has several; the North American league has one table of all its clubs.
+  const g = tier.groups && !C.mls ? (L.clubs[club.id] || {}).g || 0 : null;
+  const rivals = Object.values(L.clubs).filter(x => x.t === club.lt && (g === null || x.g === g)).sort((a, b) => b.str - a.str);
   const n = rivals.length, rank = rivals.findIndex(x => x.id === club.id) + 1;
-  let obj, pos;
-  const down = tier.down || 0;
-  if (club.lt === 0 && rank <= 2) { obj = 'Win the title'; pos = 1; }
-  else if (club.lt > 0 && tier.up && rank <= (tier.up || 1)) { obj = 'Win promotion'; pos = tier.up; }
-  else if (club.lt === 0 && rank <= 6) { obj = 'Finish in the top six'; pos = 6; }
-  else if (down && rank > n - down - 3) { obj = 'Avoid relegation'; pos = n - down; }
-  else if (rank <= n / 2) { obj = 'Finish in the top half'; pos = Math.floor(n / 2); }
-  else { obj = 'Finish mid-table'; pos = Math.round(n * 0.65); }
+  // The last play-off place and the last safe one, as the table marks them.
+  let po = C.mls ? 16 : tier.apcl ? tier.apcl.po.n : 0, safe = n;
+  if (!C.mls) for (let p = 1; p <= n; p++) {
+    const z = zoneFor(L, { t: club.lt, g: g || 0, annual: !!tier.apcl }, p, n);
+    if (/^play-offs|finals|^promotion play-off/i.test(z)) po = p;
+    if (safe === n && /releg|play-out|pyramid/i.test(z)) safe = p - 1;
+  }
+  const { obj, pos } = leagueTarget({ world, code: club.abroad, top: club.lt === 0, rank, n, up: club.lt > 0 ? tier.up || 0 : 0, po, safe, overall: !!(tier.apcl || C.mls) });
   club.board.obj = obj; club.board.objPos = pos; club.board.games = 0;
 }
 

@@ -21,6 +21,9 @@ import { setCurrency } from './money.js';
 import { abroadPosition, liteUserMatch, nextLiteUserDay } from './abroad.js';
 import { CFG, liteName } from './lite.js';
 import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview, namesView, namesClick, namesChange, clubRenameField } from './worldui.js';
+import { leagueText, cupText } from './board.js';
+import { leagueTable } from './tables.js';
+import { standingPlace } from './places.js';
 import { applyLabels } from './names.js';
 import { initScoutUI, scoutingView, handleClick as scClick } from './scoutui.js';
 import { initDressingUI, dressingView, talkView as ptalkView, playerDressing, dressingHomeLine, handleClick as drClick, handleChange as drChange } from './dressingui.js';
@@ -204,6 +207,7 @@ VIEWS.pick = (arg) => {
 
 const inFeeder = id => !COUNTRY.tiers[club(id).tier];
 
+const placeText = (code, div, id) => { const t = standingPlace(world, code, div, id); return t ? `, ${esc(t)}` : ''; };
 function clubSummary(id) {
   const c = club(id);
   if (c.abroad) {
@@ -216,7 +220,7 @@ function clubSummary(id) {
   }
   const div = divisionOf(world, id);
   const row = table(world, div).find(r => r.id === id);
-  return `<p>${esc(divLabel(div.t, div.s))}. ${ordinal(row.pos)} of ${div.clubs.length}, ${row.pts} points from ${row.p} ${row.p === 1 ? 'game' : 'games'}${row.zone && row.p ? `, in the ${row.zone.toLowerCase()} places` : ''}.</p>`;
+  return `<p>${esc(divLabel(div.t, div.s))}. ${ordinal(row.pos)} of ${div.clubs.length}, ${row.pts} points from ${row.p} ${row.p === 1 ? 'game' : 'games'}${placeText(COUNTRY.code, div, id)}.</p>`;
 }
 
 function matchLine(f, id) {
@@ -248,11 +252,11 @@ function abroadHome(id) {
   return `
   <h2>${esc(c.name)}</h2>
   <p>Today is ${formatDate(world.date)}. ${esc(C.name)}, ${esc(L.label)} season.</p>
-  <p>${pos ? `${esc(pos.div.name)}. ${ordinal(pos.pos)} of ${pos.n}, ${pos.pts} points from ${pos.played} ${pos.played === 1 ? 'game' : 'games'}${pos.row.zone && pos.played ? `, in the ${esc(pos.row.zone.toLowerCase())} places` : ''}.${pos.ser ? ` Division Series, ${esc(pos.ser.name)}: ${ordinal(pos.ser.pos)} of ${pos.ser.n}, ${pos.ser.pts} points from ${pos.ser.played} ${pos.ser.played === 1 ? 'game' : 'games'}.` : ''}` : `${esc(C.tiers[c.lt] ? C.tiers[c.lt].name : 'Feeder leagues')}.`}</p>
+  <p>${pos ? `${esc(pos.div.name)}. ${ordinal(pos.pos)} of ${pos.n}, ${pos.pts} points from ${pos.played} ${pos.played === 1 ? 'game' : 'games'}${placeText(c.abroad, pos.div, id)}.${pos.ser ? ` Division Series, ${esc(pos.ser.name)}: ${ordinal(pos.ser.pos)} of ${pos.ser.n}, ${pos.ser.pts} points from ${pos.ser.played} ${pos.ser.played === 1 ? 'game' : 'games'}.` : ''}` : `${esc(C.tiers[c.lt] ? C.tiers[c.lt].name : 'Feeder leagues')}.`}</p>
   ${lastText ? `<p>Last match: ${lastText}.</p>` : ''}
   ${nm ? `<p>Next match: ${esc(nm.label)}, ${where(nm)} ${esc(cname(nm.h === id ? nm.a : nm.h))}, ${formatDate(nd)}.</p>` : `<p>No matches scheduled yet.</p>`}
   ${squadNews(id)}
-  ${c.board && c.board.obj ? `<p>The board want you to ${esc(c.board.obj.toLowerCase())}. They are ${confWord(c.board.conf)}.</p>` : ''}
+  ${c.board && c.board.obj ? `<p>The board want you to ${esc(leagueText(c))}. ${esc(cupText(world, c))} They are ${confWord(c.board.conf)}.</p>` : ''}
   ${(world.mgrOffers || []).length ? '<p>You have offers waiting on the Career page.</p>' : ''}
   <div class="actions">${today ? `
     <button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : `
@@ -284,7 +288,7 @@ const homeView = () => {
   ${nextCupLine(id)}
   ${squadNews(id)}
   <p>${homeLine()}</p>
-  ${c.board && c.board.obj ? `<p>The board want you to ${esc(c.board.obj.toLowerCase())}. They are ${confWord(c.board.conf)}.</p>` : ''}
+  ${c.board && c.board.obj ? `<p>The board want you to ${esc(leagueText(c))}. ${esc(cupText(world, c))} They are ${confWord(c.board.conf)}.</p>` : ''}
   ${(world.mgrOffers || []).length ? '<p>You have offers waiting on the Career page.</p>' : ''}
   <div class="actions">
     ${off && today ? `<button type="button" data-nav="matchday">Go to match day: ${esc(cname(today.h))} against ${esc(cname(today.a))}</button>` : off ? `<button type="button" data-act="next-week">Play one week</button> ` + (world.date < dayNumber(world.season, 6, 15) ? `<button type="button" data-act="start-season">Continue to 15 June, when the transfer window opens</button>` : `<button type="button" data-act="start-season">Start the ${seasonLabel(world.season)} season on 1 July</button>`) : today ? `
@@ -376,11 +380,7 @@ VIEWS.tables = (arg) => {
   } else {
     const rows = table(world, div);
     body = `
-    <table>
-      <caption>${esc(tier.slots[s].name)} table, ${seasonLabel(world.season)}</caption>
-      <thead><tr><th scope="col">Pos</th><th scope="col">Club</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th><th scope="col">For</th><th scope="col">Against</th><th scope="col">GD</th><th scope="col">Points</th><th scope="col">Status</th></tr></thead>
-      <tbody>${rows.map(r => `<tr${r.id === world.followed ? ' class="mine"' : ''}><td>${r.pos}</td><th scope="row">${clubButton(r.id)}</th><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f}</td><td>${r.a}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td>${r.pts}</td><td>${r.zone}</td></tr>`).join('')}</tbody>
-    </table>
+    ${leagueTable(world, COUNTRY.code, div, rows, { caption: `${tier.slots[s].name} table, ${seasonLabel(world.season)}`, button: clubButton, esc, mine: world.followed })}
     ${rulesText(tier, s)}
     ${playoffBlock(div)}
     ${latestResults(div)}

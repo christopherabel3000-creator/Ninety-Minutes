@@ -9,6 +9,7 @@ import {
   START_AGE, MIN_AGE, MAX_AGE,
 } from './manager.js';
 import { CFG } from './lite.js';
+import { leagueText, cupText } from './board.js';
 import { loadNames, copyNames } from './names.js';
 import { startCountries, startDivisions, towardsOffseason, longWait } from './start.js';
 import { clubStyle } from './manager.js';
@@ -192,7 +193,7 @@ export function jobPreviewView(arg) {
   const back = arg.offer !== undefined ? '<button type="button" data-nav="career">Back to your offers</button>' : '<button type="button" data-start-back>Back to the club list</button>';
   const take = arg.offer !== undefined ? `<button type="button" data-moffer-accept="${arg.offer}">Accept the job</button> <button type="button" data-moffer-decline="${arg.offer}">Decline</button>` : `<button type="button" data-start-job="${c.id}">Accept the job</button>`;
   return `<h2>${esc(c.name)}: the job</h2>
-  <p>${clubLine(c)}. Team rating ${Math.round(c.str)}. The board want you to ${esc(((c.board && c.board.obj) || 'do well').toLowerCase())}.</p>
+  <p>${clubLine(c)}. Team rating ${Math.round(c.str)}. The board want you to ${esc(leagueText(c))}. ${esc(cupText(world, c, true))}</p>
   <p>Salary ${money(salary)} a week for ${years} years. Transfer budget ${money(f.tBudget || 0)}; player wage budget ${money(f.wBudget || 0)} a week.</p>
   <div class="actions">${take} ${back}</div>
   <h3>Tactics</h3>
@@ -231,7 +232,7 @@ export function careerView() {
   const styleNote = cl => { if (cl.lite) return ''; const st = clubStyle(world, cl); if (!st) return ''; const k = STYLE_AB[st]; return ` They play ${STYLE_OPTIONS.style.values[st][0].toLowerCase()} football and want a manager who is good at it (yours: ${Math.floor(m.ab[k])}).`; };
   let html = `<h2>Career: ${esc(m.name)}</h2>
   <p>Age ${m.age}. Reputation: ${lower(repWord(m.rep))} (${Math.round(m.rep)} out of 100: half your abilities, averaging ${Math.round(abilityAverage(m.ab))}, and half your standing from results, ${Math.round(m.stand)}). Savings ${money(m.savings)}.</p>`;
-  if (c) html += `<p>Manager of ${clubLine(c)} since ${shortDate(m.since)}, on ${money(m.salary)} a week until June ${m.conEnd}. The board's objective: ${esc(c.board.obj.toLowerCase())}. The board are ${confWord(c.board.conf)}.</p>`;
+  if (c) html += `<p>Manager of ${clubLine(c)} since ${shortDate(m.since)}, on ${money(m.salary)} a week until June ${m.conEnd}. The board are ${confWord(c.board.conf)}.</p><h3>What the board want</h3><p>In the league: ${esc(leagueText(c))}. ${esc(cupText(world, c))}</p>`;
   else if (m.nt) html += `<p>Manager of the ${esc(NATION[m.nt.code] ? NATION[m.nt.code].name : m.nt.code)} national team since ${shortDate(m.nt.since)}, on ${money(m.nt.salary || 0)} a week. Accepting a club job means leaving the national team.</p>`;
   else html += '<p>Out of work.</p>';
   html += abilitiesHtml(world, m, c);

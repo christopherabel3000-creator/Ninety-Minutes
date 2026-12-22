@@ -1,4 +1,5 @@
 // Screens for the cups and for the other countries.
+import { leagueTable } from './tables.js';
 import { COUNTRY, formatDate, shortDate, seasonLabel } from './world.js';
 import { CFG, liteTable, isSeriesDiv, liteRules, liteName, liteKOText, overallDiv, salaryBudget, annualDiv, averages } from './lite.js';
 import { tieText, tieLeg } from './ko.js';
@@ -41,11 +42,7 @@ export function liteTablesView(code, i) {
   const sel = `<label for="ldiv-select">Table</label><select id="ldiv-select" data-country="${code}">${opts.map(([k, n]) => `<option value="${k}" ${isSel(k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const series = isSeriesDiv(L, div);
   const rows = liteTable(L, div, series);
-  const tableHtml = `<table>
-    <caption>${esc(div.name)} ${series ? 'Division Series standings (the ten games against division rivals only)' : 'table'}, ${esc(L.label)}</caption>
-    <thead><tr><th scope="col">Pos</th><th scope="col">Club</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Drawn</th><th scope="col">Lost</th><th scope="col">For</th><th scope="col">Against</th><th scope="col">GD</th><th scope="col">Points</th><th scope="col">Status</th></tr></thead>
-    <tbody>${rows.map(r => `<tr><td>${r.pos}</td><th scope="row">${lbtn(L, r.id)}</th><td>${r.p}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.f}</td><td>${r.a}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td>${r.pts}</td><td>${r.zone}</td></tr>`).join('')}</tbody>
-  </table>`;
+  const tableHtml = leagueTable(world, code, div, rows, { caption: `${div.name} ${series ? 'Division Series standings (the ten games against division rivals only)' : 'table'}, ${L.label}`, button: id => lbtn(L, id), esc, mine: world.followed });
   const inDiv = new Set(div.clubs);
   const allFx = L.divs.filter(d => d.t === div.t).flatMap(d => d.fx).filter(f => inDiv.has(f[1]) || inDiv.has(f[2])).sort((p, q) => p[0] - q[0]);
   const played = allFx.filter(f => f[3] >= 0);

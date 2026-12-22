@@ -1,4 +1,5 @@
 // Other countries, simulated at results level: every league, play-off and cup tie is played with real
+import { singleRR, doubleRR, returnRounds, rrRounds, smooth, asRounds, unevenness } from './fixtures.js';
 import { rescaleTier } from './scale.js';
 import { applyStrength } from './data/strength.js';
 // rules, but clubs are a single playing strength rather than full squads. Your own country is in full detail.
@@ -197,31 +198,6 @@ function dates(cal, start, end, n) {
   return out.sort((a, b) => a - b);
 }
 
-function doubleRR(ids) {
-  const t = shuffle(ids.slice());
-  if (t.length % 2) t.push(null);
-  const n = t.length, rounds = [];
-  for (let r = 0; r < n - 1; r++) {
-    const g = [];
-    for (let i = 0; i < n / 2; i++) {
-      const a = t[i], b = t[n - 1 - i];
-      if (a === null || b === null) continue;
-      g.push((i === 0 ? r % 2 === 1 : (r + i) % 2 === 1) ? [b, a] : [a, b]);
-    }
-    rounds.push(g);
-    t.splice(1, 0, t.pop());
-  }
-  return shuffle(rounds).concat(shuffle(rounds.map(g => g.map(([h, a]) => [a, h]))));
-}
-
-function rrRounds(ids, rr) {
-  const half = ids.length % 2 ? ids.length : ids.length - 1;
-  let out = [];
-  for (let k = 0; k < Math.floor(rr / 2); k++) out = out.concat(doubleRR(ids));
-  if (rr % 2) out = out.concat(doubleRR(ids).slice(0, half));
-  return out;
-}
-
 // Spread a list of pairings into rounds where no club plays twice.
 function scheduleRounds(pairs, ids) {
   const rounds = [], left = pairs.slice();
@@ -326,9 +302,16 @@ function mlsSchedule(divs, cal, y) {
   firstHalf.sort((a, b) => a - b).forEach(i => divDays.add(i));
   const order = shuffle(cross);
   let c = 0, sr = 0;
+  // Then put the rounds in the order that shares home and away most evenly: cross-division rounds among
+  // themselves, the first and the return Division Series games among themselves.
+  const kind = [], list = ds.map((day, i) => {
+    if (!divDays.has(i)) { kind.push('x'); return order[c++]; }
+    kind.push(sr < 5 ? 'a' : 'b');
+    return series.flatMap(rounds => rounds[sr]).concat((sr++, []));
+  });
+  const even = smooth(list, i => kind[i]);
   ds.forEach((day, i) => {
-    const games = divDays.has(i) ? series.flatMap(rounds => rounds[sr]) : order[c++];
-    if (divDays.has(i)) sr++;
+    const games = even[i];
     games.forEach(([h, a]) => divs[0].fx.push([day, h, a, -1, -1]));
   });
 }
@@ -343,17 +326,20 @@ function apclSeason(L, tier, t, ids, cal, y) {
     phaseRounds = [doubleRR(ids), doubleRR(ids)];
   } else if (ap.split === 'mirror') {
     // Everyone once in each phase, venues swapped in the second.
-    const first = doubleRR(ids).slice(0, ids.length % 2 ? ids.length : ids.length - 1);
-    phaseRounds = [first, shuffle(first.map(g => g.map(([h, a]) => [a, h])))];
+    const first = singleRR(ids);
+    phaseRounds = [first, returnRounds(first)];
   } else {
     // Everyone once over the year, split across the two phases, plus a rivals' round with venues swapped.
-    const all = doubleRR(ids).slice(0, ids.length - 1);
+    const all = singleRR(ids);
     const half = Math.ceil(all.length / 2);
     const met = new Map();
     all.forEach(g => g.forEach(([h, a]) => met.set(`${Math.min(h, a)}-${Math.max(h, a)}`, [h, a])));
     const order = shuffle(ids.slice()), rivals = [];
     for (let i = 0; i + 1 < order.length; i += 2) { const k = `${Math.min(order[i], order[i + 1])}-${Math.max(order[i], order[i + 1])}`; const [h, a] = met.get(k); rivals.push([a, h]); }
-    phaseRounds = [all.slice(0, half), [...all.slice(half), rivals]];
+    // The rivals' round goes wherever in the second phase it upsets home and away the least.
+    const two = all.slice(half), at = two.map((_, i) => i).concat(two.length).map(i => [...two.slice(0, i), rivals, ...two.slice(i)]);
+    const cost = at.map(l => unevenness(l, all.slice(0, half)));
+    phaseRounds = [all.slice(0, half), at[cost.indexOf(Math.min(...cost))]];
   }
   ap.phases.forEach((ph, i) => {
     const st = {};
@@ -498,7 +484,14 @@ export function zoneFor(L, div, pos, n, id) {
   }
   if (tier.apcl) {
     if (div.phase !== undefined) return tier.apcl.po.n === 0 ? (pos === 1 ? 'Leader' : '') : pos <= tier.apcl.po.n ? 'Play-offs' : '';
-    if (tier.apcl.rel && pos === n) return 'Relegation';
+    const rel = tier.apcl.rel;
+    if (rel && rel.mode === 'table') { if (pos > n - rel.n) return 'Relegation'; }
+    else if (rel) {
+      // By points average: those clubs are marked where they stand, wherever that is.
+      const avg = averages(L, div.t);
+      if (rel.mode !== 'average' && pos === n) return 'Relegation';
+      if (avg.slice(rel.mode === 'average' ? -rel.n : -1).some(x => x.id === id)) return 'Relegation (points average)';
+    }
     return div.t === 0 && pos === 1 && tier.apcl.annualTitle ? 'League champions' : '';
   }
   if (tier.po && tier.po.champion) return pos === 1 ? 'Premiers, finals' : tier.po.seeds.includes(pos) ? 'Finals' : '';
@@ -563,8 +556,9 @@ function makeSplit(L, div, tier, last) {
   div.split = sp.groups.map(([a, b]) => rows.slice(a - 1, b).map(r => r.id));
   // Some leagues halve the points carried into the split.
   if (sp.halve) for (const id of div.clubs) { const s = div.st[id]; s[6] = sp.halve === 'up' ? Math.ceil(s[6] / 2) : Math.floor(s[6] / 2); }
+  const lead = asRounds(div.fx);
   div.split.forEach((ids, i) => {
-    const rounds = rrRounds(ids, sp.rr[i]);
+    const rounds = rrRounds(ids, sp.rr[i], lead);
     rounds.forEach((g, r) => g.forEach(([h, a]) => div.fx.push([last + 7 * (r + 1), h, a, -1, -1])));
   });
   div.fx.sort((p, q) => p[D] - q[D]);

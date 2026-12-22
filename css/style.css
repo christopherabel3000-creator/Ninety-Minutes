@@ -35,3 +35,14 @@ li.key { font-weight: 700; }
 .plain.inline button[aria-current="page"] { background: var(--accent); color: var(--bg); }
 
 .warn { border: 2px solid currentColor; padding: 0.5em; }
+
+/* Lines across the league tables: promotion, continental places and relegation. */
+:root { --up: #0b5d1e; --cont: #1a4fa3; --down: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --up: #7fd18f; --cont: #8db8ff; --down: #ff9d94; } }
+table.league tr.z-up td:first-child { border-left: 6px solid var(--up); }
+table.league tr.z-cont td:first-child { border-left: 6px solid var(--cont); }
+table.league tr.z-down td:first-child { border-left: 6px double var(--down); }
+tr.line td { padding: 0.1rem 0.4rem; font-size: 0.85rem; font-weight: 700; border-bottom: none; border-top: 4px solid currentColor; }
+tr.l-up td { color: var(--up); }
+tr.l-cont td { color: var(--cont); }
+tr.l-down td { color: var(--down); }
