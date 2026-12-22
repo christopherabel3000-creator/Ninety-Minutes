@@ -5,12 +5,13 @@ import { backfillDual } from './dual.js';
 import { seedRng, rngState, rand, normal, shuffle, pick } from './rng.js';
 import { ENGLAND, TOWNS, BLOCKED_NAMES } from './data/england.js';
 import { allocate, dist } from './geo.js';
-import { buildSquad, GK_ATTRS, roleScore } from './players.js';
+import { buildSquad, GK_ATTRS, roleScore, clubStrength } from './players.js';
 import { randomFormation } from './tactics.js';
 import { setupMarket } from './transfers.js';
 import { setupManagers, setAllObjectives } from './manager.js';
 import { setupClubs } from './club.js';
-import { startSeason, tierStrengths } from './season.js';
+import { tierStrengths } from './season.js';
+import { newSeasonState } from './squad.js';
 import { createLite, CFG as CFG_REF } from './lite.js';
 import { createCont } from './continental.js';
 import { createIntl } from './national.js';
@@ -129,10 +130,12 @@ export function createWorld(seed) {
   setupMarket(world);
   setupManagers(world);
   world.target = tierStrengths(world);
-  // Season begins on 1 July.
-  world.date = dayNumber(world.season, 7, 1);
+  // The world begins on 1 June, the start of the summer; the season starts on 1 July.
+  world.date = dayNumber(world.season, 6, 1);
+  world.startDay = dayNumber(world.season, 7, 1);
   world.nextWeek = world.date + 7;
-  startSeason(world);
+  newSeasonState(world);
+  for (const c of Object.values(world.clubs)) c.str = clubStrength(world, c);
   setAllObjectives(world);
   createLite(world);
   createCont(world);

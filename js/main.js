@@ -9,7 +9,7 @@ import { initSquadUI, squadTable, playerView, trainingView, topScorers, handleCl
 import { initTransfersUI, transfersView, talkView, playerTransferBlock, homeLine, handleClick as trClick, handleChange as trChange } from './transfersui.js';
 import { windowFor } from './transfers.js';
 import { dayNumber } from './world.js';
-import { initCareerUI, newCareerView, jobPreviewView, careerView, unemployedHome, startingOffers, keepStartForm, loadStartNames, handleClick as crClick } from './careerui.js';
+import { initCareerUI, newCareerView, jobPreviewView, careerView, unemployedHome, beginStart, startChange, loadStartNames, handleClick as crClick } from './careerui.js';
 import { makePress, answer as pressAnswer } from './press.js';
 import { confWord } from './manager.js';
 import { initClubUI, clubView, handleClick as clClick } from './clubui.js';
@@ -18,7 +18,7 @@ import { compName, contFixtures } from './continental.js';
 import { initIntlUI, continentalView, internationalView, intlChange, intlReviewHtml, intlClick, ntHomeView } from './intlui.js';
 import { nationName } from './national.js';
 import { setCurrency } from './money.js';
-import { promoteCountry, demoteCountry, abroadOffers, abroadPosition, liteUserMatch, nextLiteUserDay } from './abroad.js';
+import { abroadPosition, liteUserMatch, nextLiteUserDay } from './abroad.js';
 import { CFG, liteName } from './lite.js';
 import { initWorldUI, countrySelect, liteTablesView, liteClubView, cupsView, worldReview, cupsReview, namesView, namesClick, namesChange, clubRenameField } from './worldui.js';
 import { applyLabels } from './names.js';
@@ -157,7 +157,7 @@ VIEWS.transfers = () => transfersView();
 VIEWS.career = () => careerView() + '<p>Your career records, trophies and awards are on the <button type="button" class="link" data-nav="records">Records and awards</button> page.</p>';
 VIEWS.records = arg => recordsView(arg);
 VIEWS.clubpage = (sec) => clubView(sec);
-VIEWS.newcareer = (offers) => { careerCtx.pendingArg = offers; return newCareerView(offers); };
+VIEWS.newcareer = () => newCareerView();
 VIEWS.jobpreview = (arg) => jobPreviewView(arg);
 VIEWS.press = () => pressView();
 VIEWS.talk = () => talkView();
@@ -730,10 +730,8 @@ document.addEventListener('click', async (e) => {
       if (world && world.followed && !confirmNew()) return;
       announce('Creating the world. This takes a moment.');
       await new Promise(r => setTimeout(r, 30));
-      world = createWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0); setWorld(world);
-      applyLabels(world);
-      careerCtx.startNamesMsg = '';
-      go('newcareer', withRng(() => startingOffers(world)));
+      await beginStart(createWorld((Date.now() ^ (Math.random() * 1e9)) >>> 0));
+      go('newcareer');
       return;
     }
     case 'continue': return loadSlot('auto');
@@ -818,18 +816,7 @@ document.addEventListener('change', async (e) => {
   if (world && rcChange(e.target)) return;
   if (e.target.id === 'pick-div') return go('pick', +e.target.value, false);
   if (e.target.id === 'start-names') return loadStartNames(e.target);
-  if (e.target.id === 'start-country') {
-    // A country's jobs: it is brought up to full detail (and the one previewed before goes back to results level).
-    const code = e.target.value, prev = viewArg && !Array.isArray(viewArg) ? viewArg.code : 'ENG';
-    keepStartForm();
-    if (prev !== 'ENG' && prev !== code) demoteCountry(world, prev);
-    if (code !== 'ENG') announce(`Preparing ${CFG[code].name}. This takes a moment.`);
-    await new Promise(r => setTimeout(r, 30));
-    const offers = withRng(() => (code === 'ENG' ? startingOffers(world) : abroadOffers(world, code)));
-    go('newcareer', { offers, code }, false);
-    const el = document.getElementById('start-country'); if (el) el.focus();
-    return;
-  }
+  if (view === 'newcareer' && startChange(e.target)) return;
   if (e.target.id === 'country-select') {
     view = 'tables'; viewArg = { c: e.target.value }; render();
     document.getElementById('country-select').focus();
@@ -883,7 +870,7 @@ initWorldUI({ world: () => world, esc, clubButton });
 initRecordsUI({ world: () => world, esc, go: (v, arg, focus = true) => go(v, arg, focus) });
 initIntlUI({ world: () => world, esc });
 
-const careerCtx = { world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus), pendingName: '' };
+const careerCtx = { world: () => world, setWorld: w => { world = w; setWorld(w); applyLabels(w); }, withRng, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus), pendingName: '' };
 initCareerUI(careerCtx);
 
 initSquadUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });

@@ -5,11 +5,12 @@ import { COUNTRY, formatDate, shortDate, divisionName } from './world.js';
 import { money } from './money.js';
 import {
   BADGES, BADGE_ORDER, LANGUAGES, LESSON_COST, badgeOk, badgeNeedText, repWord, confWord, levelRep, salaryFor,
-  newManager, takeJob, leaveJob, acceptMgrOffer, startBadge, startLanguage, startingOffers, startThreshold, startClubsAbroad,
+  newManager, takeJob, leaveJob, acceptMgrOffer, startBadge, startLanguage, startThreshold,
   START_AGE, MIN_AGE, MAX_AGE,
 } from './manager.js';
 import { CFG } from './lite.js';
-import { loadNames } from './names.js';
+import { loadNames, copyNames } from './names.js';
+import { startCountries, startDivisions, towardsOffseason, longWait } from './start.js';
 import { clubStyle } from './manager.js';
 import { STYLE_OPTIONS, FORMATION_LABEL, aiStyle } from './tactics.js';
 import { POS_ORDER, playerName } from './players.js';
@@ -43,29 +44,114 @@ export function keepStartForm() {
 export async function loadStartNames(input) {
   const file = input.files[0];
   if (!file) return;
+  if (X.start.busy) { input.value = ''; X.announce('Wait until the clubs are ready, then choose the file again.'); return; }
   let msg;
   try {
-    const r = loadNames(W(), await file.text());
+    const text = await file.text();
+    const r = loadNames(X.start.base, text);
     msg = r.clubs + r.leagues + r.groups + r.cups + r.comps
       ? `Names loaded: ${r.clubs} clubs, ${r.leagues} leagues, ${r.cups} cups and ${r.comps} competitions.${r.bad.length ? ` ${r.bad.length} lines were not understood.` : ''}`
       : 'No names were found in that file. Choose a Ninety Minutes names list, which is a text file.';
   } catch { msg = 'That file could not be read.'; }
   keepStartForm();
+  const s = X.start;
+  copyNames(s.base, W());
+  if (s.ready) {
+    const key = (s.divs[s.div] || {}).key;
+    X.withRng(() => { s.divs = startDivisions(W(), s.ready); });
+    s.div = Math.max(0, s.divs.findIndex(d => d.key === key));
+  }
   X.startNamesMsg = msg;
-  X.go('newcareer', X.pendingArg, false);
+  X.go('newcareer', null, false);
   const el = document.getElementById('start-names'); if (el) el.focus();
   X.announce(msg);
 }
 
-export function newCareerView(arg) {
-  const world = W();
-  const offers = Array.isArray(arg) ? arg : arg.offers, code = Array.isArray(arg) ? 'ENG' : arg.code;
-  const open = startClubsAbroad(world, CFG);
-  const countries = Object.values(CFG).filter(c => open[c.code]).sort((a, b) => a.name.localeCompare(b.name));
-  const name = X.pendingName || '';
-  const lim = startThreshold(world);
+// Start choosing: a new world, with England's clubs shown first.
+export async function beginStart(base) {
+  X.startNamesMsg = '';
+  X.start = { base, countries: startCountries(base), code: 'ENG', ready: null, divs: [], div: 0, club: null };
+  X.start.cont = Object.keys(X.start.countries).find(k => X.start.countries[k].some(c => c.code === 'ENG'));
+  await prepareCountry('ENG');
+}
+
+// Make a copy of the new world, move it on to the country's offseason, and find the clubs open to us.
+async function prepareCountry(code) {
+  const s = X.start;
+  s.busy = true; s.ready = null;
+  X.setWorld(structuredClone(s.base));
+  let done = false, month = 5;
+  while (!done) {
+    const until = Date.now() + 150;
+    X.withRng(() => { while (!done && Date.now() < until) done = towardsOffseason(W(), code); });
+    if (done) break;
+    const d = new Date(W().date * 86400000), m = d.getUTCMonth();
+    const line = document.getElementById('start-progress');
+    if (m !== month && line) { month = m; line.textContent = `Playing out the season: ${d.toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}.`; }
+    await new Promise(r => setTimeout(r, 0));
+  }
+  X.withRng(() => { s.divs = startDivisions(W(), code); });
+  s.ready = code; s.div = 0; s.club = null; s.busy = false;
+}
+
+const countryOptions = () => X.start.countries[X.start.cont].map(c => `<option value="${c.code}"${c.code === X.start.code ? ' selected' : ''}>${esc(c.name)}, ${c.n} ${c.n === 1 ? 'club' : 'clubs'}</option>`).join('');
+const clubOptions = () => ((X.start.divs[X.start.div] || {}).clubs || []).map(id => `<option value="${id}"${id === X.start.club ? ' selected' : ''}>${esc(W().clubs[id].name)}, team rating ${Math.round(W().clubs[id].str)}</option>`).join('');
+const countryName = code => (code === 'ENG' ? 'England' : CFG[code].name);
+
+function startClubsHtml() {
+  const s = X.start;
+  if (s.busy) return '<p id="start-progress">Preparing the clubs.</p>';
+  if (s.ready !== s.code) return `<p><button type="button" data-start-show>Show clubs in ${esc(countryName(s.code))}</button></p>`;
+  return `<h3 id="start-clubs-h" tabindex="-1">Clubs in ${esc(countryName(s.code))}</h3>
+  <p>The offseason is just starting there. Your career would begin on ${formatDate(W().date)}.</p>
+  <label for="start-div">Division</label>
+  <select id="start-div">${s.divs.map((d, i) => `<option value="${i}"${i === s.div ? ' selected' : ''}>${esc(d.name)}, level ${d.level}, ${d.clubs.length} ${d.clubs.length === 1 ? 'club' : 'clubs'}</option>`).join('')}</select>
+  <label for="start-club">Club</label>
+  <select id="start-club">${clubOptions()}</select>
+  <p><button type="button" data-start-look>Look at this club</button></p>`;
+}
+
+// The continent, country, division and club lists. Only the parts below the list that changed are redrawn, so
+// arrowing through a list is never interrupted.
+export function startChange(el) {
+  const s = X.start;
+  if (!s) return false;
+  const clubs = () => { document.getElementById('start-clubs').innerHTML = startClubsHtml(); };
+  if (el.id === 'start-cont') {
+    s.cont = el.value;
+    const list = s.countries[s.cont];
+    s.code = (list.find(c => c.code === s.ready) || list[0]).code;
+    document.getElementById('start-country').innerHTML = countryOptions();
+    clubs();
+  } else if (el.id === 'start-country') { s.code = el.value; clubs(); }
+  else if (el.id === 'start-div') { s.div = +el.value; s.club = null; document.getElementById('start-club').innerHTML = clubOptions(); }
+  else if (el.id === 'start-club') s.club = +el.value;
+  else return false;
+  return true;
+}
+
+async function showStartClubs() {
+  const s = X.start, code = s.code;
+  if (s.busy) return;
+  const long = longWait(s.base, code);
+  X.announce(long ? `${countryName(code)} is in mid-season. Playing it out to the offseason, which can take up to half a minute.` : `Preparing ${countryName(code)}.`);
+  const work = prepareCountry(code);
+  document.getElementById('start-clubs').innerHTML = startClubsHtml();
+  await work;
+  const box = document.getElementById('start-clubs');
+  if (!box || X.start !== s) return;
+  box.innerHTML = startClubsHtml();
+  const h = document.getElementById('start-clubs-h');
+  if (h) h.focus();
+  else X.announce(`${countryName(code)} is ready. You have chosen another country since: press Show clubs.`);
+}
+
+export function newCareerView() {
+  const s = X.start, name = X.pendingName || '';
+  const lim = startThreshold(s.base);
   return `<h2>Start your career</h2>
-  <p>You hold the UEFA A Licence, and nobody has heard of you yet. Your first job will be at a club no stronger than a typical side in England's National Conference, the fifth level (a team rating of about ${Math.round(lim)} or less): in England, a National Conference club; elsewhere, any club in a league that is played out whose rating is that low. Countries where no club is that weak, such as the North American league, are not on the list. ${offers.length ? `${offers.length === 1 ? 'One club wants' : `${['', 'One', 'Two', 'Three', 'Four'][offers.length]} clubs want`} to talk.` : ''}</p>
+  <p>You hold the UEFA A Licence, and nobody has heard of you yet. Your first club can be no stronger than a typical side in England's fifth level (a team rating of about ${Math.round(lim)}).</p>
+  <h3>About you</h3>
   <label for="mgr-name">Your name</label>
   <input id="mgr-name" type="text" autocomplete="name" value="${esc(name)}">
   <label for="mgr-age">Your age</label>
@@ -80,15 +166,13 @@ export function newCareerView(arg) {
   <label for="start-names">Load a names file</label>
   <input type="file" id="start-names" accept=".txt,text/plain">
   ${X.startNamesMsg ? `<p>${esc(X.startNamesMsg)}</p>` : ''}
-  <h3>Where to start</h3>
-  <label for="start-country">Country to start in</label>
-  <select id="start-country"><option value="ENG"${code === 'ENG' ? ' selected' : ''}>England, ${Object.values(world.clubs).filter(c => !c.abroad && c.tier === COUNTRY.tiers.length - 1).length} clubs</option>${countries.map(c => `<option value="${c.code}"${c.code === code ? ' selected' : ''}>${esc(c.name)}, ${open[c.code].length} ${open[c.code].length === 1 ? 'club' : 'clubs'}</option>`).join('')}</select>
-  <h3>Job offers</h3>
-  <p>Choose a club to look at its squad and tactics before you decide.</p>
-  <ul class="plain">${offers.map(id => {
-    const c = world.clubs[id];
-    return `<li><button type="button" data-view-start="${id}">${clubLine(c)}, team rating ${Math.round(c.str)}. Board wants you to ${esc((c.board.obj || 'do well').toLowerCase())}. Salary ${money(salaryFor(world, c, 18))} a week.</button></li>`;
-  }).join('')}</ul>`;
+  <h3>Choose your club</h3>
+  <p>Countries with no club weak enough are not listed.</p>
+  <label for="start-cont">Continent</label>
+  <select id="start-cont">${Object.entries(s.countries).map(([k, l]) => `<option value="${esc(k)}"${k === s.cont ? ' selected' : ''}>${esc(k)}, ${l.length} ${l.length === 1 ? 'country' : 'countries'}</option>`).join('')}</select>
+  <label for="start-country">Country</label>
+  <select id="start-country">${countryOptions()}</select>
+  <div id="start-clubs">${startClubsHtml()}</div>`;
 }
 
 // A look at a club before taking the job: the board, the money, the shape the players know, and the squad.
@@ -105,7 +189,7 @@ export function jobPreviewView(arg) {
   const ps = (c.squad || []).map(id => world.players[id]).filter(Boolean)
     .sort((a, b) => POS_ORDER.indexOf(a.pos) - POS_ORDER.indexOf(b.pos) || b.ovr - a.ovr);
   const f = c.fin || {};
-  const back = arg.offer !== undefined ? '<button type="button" data-nav="career">Back to your offers</button>' : '<button type="button" data-start-back>Back to the offers</button>';
+  const back = arg.offer !== undefined ? '<button type="button" data-nav="career">Back to your offers</button>' : '<button type="button" data-start-back>Back to the club list</button>';
   const take = arg.offer !== undefined ? `<button type="button" data-moffer-accept="${arg.offer}">Accept the job</button> <button type="button" data-moffer-decline="${arg.offer}">Decline</button>` : `<button type="button" data-start-job="${c.id}">Accept the job</button>`;
   return `<h2>${esc(c.name)}: the job</h2>
   <p>${clubLine(c)}. Team rating ${Math.round(c.str)}. The board want you to ${esc(((c.board && c.board.obj) || 'do well').toLowerCase())}.</p>
@@ -209,18 +293,20 @@ export function handleClick(b) {
   const world = W();
   if (!world) return false;
   const d = b.dataset;
-  if (d.viewStart) {
+  if (d.startShow !== undefined) { showStartClubs(); return true; }
+  if (d.startLook !== undefined) {
     keepStartForm();
-    X.pendingCountry = (document.getElementById('start-country') || {}).value || 'ENG';
-    X.go('jobpreview', { club: +d.viewStart });
+    X.start.club = +document.getElementById('start-club').value;
+    X.go('jobpreview', { club: X.start.club });
     return true;
   }
-  if (d.startBack !== undefined) { X.go('newcareer', X.pendingArg); return true; }
+  if (d.startBack !== undefined) { X.go('newcareer'); return true; }
   if (d.startJob) {
     const name = (X.pendingName || '').trim() || 'The manager';
     const bg = X.pendingBg || 'sunday', st = X.pendingStyle || 'balanced';
     newManager(world, name, bg, st, X.pendingAge);
     const c = world.clubs[+d.startJob];
+    X.start = null; // the untouched new world is no longer needed
     takeJob(world, c.id, salaryFor(world, c, world.mgr.rep), 2);
     world.news = world.news.filter(n => !/fixtures are out/.test(n.text)).slice(0, 5);
     X.autosave(); X.go('home'); X.announce(`Welcome to ${c.name}.`);
@@ -252,4 +338,3 @@ export function handleClick(b) {
   return false;
 }
 
-export { startingOffers };

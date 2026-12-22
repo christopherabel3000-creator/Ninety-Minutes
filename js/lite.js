@@ -32,7 +32,9 @@ export function createLite(world) {
     if (world.lite.c[C.code]) continue;
     const L = genCountry(world, C);
     world.lite.c[C.code] = L;
-    const y = seasonFor(C, world.date);
+    // A new world begins on 1 June, when a few seasons that end in June are still being finished: every country
+    // is set up in the season it will be in on 1 July.
+    const y = seasonFor(C, Math.max(world.date, dn(world.season, [7, 1])));
     newSeason(world, L, y);
     liteStep(world, L, world.date);
   }
@@ -157,6 +159,14 @@ function seasonFor(C, day) {
     if (day > prevEnd + 20 && day <= calendar(C, y).end + 20) return y;
   }
   return year;
+}
+
+// The last day of a country's season: its league, lower levels and cup finals.
+export function seasonOver(code, y) {
+  const C = CFG[code], cal = calendar(C, y);
+  // (A cup final well after the league belongs to the middle of the next season.)
+  const ends = [...C.tiers.filter(t => t.end).map(t => t.end), ...(C.cups || []).filter(c => c.final).map(c => c.final)];
+  return Math.max(cal.end, ...ends.map(e => dn(cal.endYear, e)).filter(d => d <= cal.end + 45));
 }
 
 function inBreak(cal, day) {

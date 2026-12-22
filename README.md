@@ -10,7 +10,7 @@ See [DESIGN.md](DESIGN.md) for the full design.
 - 164 fictional clubs in real English towns and cities (116 in the leagues plus a 48-club feeder pool), about 3,700 generated players.
 - Fixtures on real-style calendars (Saturdays plus midweek rounds), results, tables, play-offs with extra time and penalties, end-of-season promotion and relegation, and a feeder pool below level 5.
 - League matches are postponed when they clash, in England and abroad: a league match on, or next to, one of a club's cup or continental matches moves to a free midweek, a clashing play-off round abroad is put back, and the news tells you when it is your match.
-- Pick a club at level 5 and follow it while the whole country plays.
+- Start a career at any club up to about level 5 standard, chosen by continent, country and division, on the first day of its offseason.
 - Autosave, three save slots, and save file export and import.
 
 - Match day: pick your eleven and substitutes position by position (with each player's rating in that position), formation and tactics.

@@ -71,8 +71,10 @@ export function keySkills(rk, n = 4) {
   return Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => k);
 }
 
-export function rolesFor(pos) { return Object.entries(ROLES).filter(([, r]) => r.pos.includes(pos)).map(([k]) => k); }
-export function stdRole(pos) { return rolesFor(pos).find(k => ROLES[k].std); }
+// Looked up many times in every match, so the answers are kept.
+const FOR = {}, STD = {};
+export function rolesFor(pos) { return FOR[pos] || (FOR[pos] = Object.entries(ROLES).filter(([, r]) => r.pos.includes(pos)).map(([k]) => k)); }
+export function stdRole(pos) { return pos in STD ? STD[pos] : (STD[pos] = rolesFor(pos).find(k => ROLES[k].std)); }
 
 // A player's score in a role, on the same scale as his rating in the position.
 export function roleFitScore(p, pos, rk) {

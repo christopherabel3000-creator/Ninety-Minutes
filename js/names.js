@@ -122,6 +122,15 @@ function mirrorName(world, lc) {
 }
 export function renameLiteClub(world, lc, name, town) { renameClub(lc, name, town); mirrorName(world, lc); }
 
+// Give a world the names of another one made from the same start (their clubs have the same numbers).
+export function copyNames(from, to) {
+  to.names = structuredClone(from.names);
+  const put = (a, b) => { if (a && b) for (const k of ['name', 'baseName', 'dtown']) { if (a[k] === undefined) delete b[k]; else b[k] = a[k]; } };
+  for (const c of Object.values(to.clubs)) if (!c.abroad) put(from.clubs[c.id], c);
+  for (const L of Object.values(to.lite.c)) for (const lc of Object.values(L.clubs)) { put(from.lite.c[L.code].clubs[lc.id], lc); mirrorName(to, lc); }
+  applyLabels(to);
+}
+
 // Load a names list. Returns a short report.
 export function loadNames(world, text) {
   const N = store(world);

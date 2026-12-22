@@ -246,7 +246,7 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 
 ## 15. Manager career reference (Milestone 5)
 
-- **Starting out:** you choose your age (20 to 80, 36 unless changed; it has no effect on abilities or jobs), can load a names file before picking a club, hold the UEFA A Licence, have £25k saved and a reputation of 18 out of 100. Four of the smaller clubs at the lowest level offer you a job.
+- **Starting out:** you choose your age (20 to 80, 36 unless changed; it has no effect on abilities or jobs), can load a names file before picking a club, hold the UEFA A Licence, have £25k saved and a reputation of 18 out of 100. You pick any club no stronger than a typical National Conference side, filtered by continent, country and division (section 40).
 - **Boards:** every club sets an objective each summer from where it ranks in its division (win the title, win promotion, reach the play-offs, top six, top half, mid-table, avoid relegation). Board confidence moves with results and with league position against the objective, and with the season's outcome. Below about 28 the board warns you; below 12 after eight league games you are sacked.
 - **Every club has a manager:** computer managers have reputations, are sacked when their boards lose patience (roughly 30 to 45 changes a season across the five levels, close to real English football), and are replaced by out-of-work managers or poached from smaller clubs.
 - **Job market:** vacancies are listed with the reputation they usually want and the licence needed. You can apply; clubs interview and appoint the best candidate. Clubs also approach you directly if your reputation fits, more often with an agent.
@@ -843,3 +843,11 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - National team managers can save to their own slots too (the buttons were only shown to club managers).
 
 - The home page only goes straight to match day when our next match is within a week. Before, it did so for any next match, so on 1 July the only button led to the first league match in August and pre-season (and any long break) was skipped in one go. Now the weeks before can be played one at a time for training and transfers, at home, abroad and with a national team.
+
+## 40. Starting a career: the offseason and picking a club
+
+- A new world begins on 1 June 2026, not 1 July, so a career in England or any other autumn-to-spring country has the whole summer ahead of it. A few seasons that end in June are finished first.
+- A career starts at the beginning of the chosen country's offseason. Countries that play inside one calendar year (Ireland, Iceland, Finland, Sweden, Estonia, the Faroe Islands, Lithuania, Belarus, Brazil, China, South Korea, Uzbekistan, Zimbabwe, Canada, the USL and others) are in mid-season on 1 June: the season is played out first, with the whole world, and the career starts when it ends.
+- Leagues that finished in April or May start on 1 June, the first day of the game's world.
+- Picking a club: lists for continent, country, division and club, instead of four offers. Choosing a continent or country only redraws the lists below it; Show clubs prepares the country, so arrowing through the list never sets off a long wait.
+- Every country is prepared from a copy of the same new world, so looking at one never changes another. The copy is dropped once a job is accepted. See `js/start.js`.

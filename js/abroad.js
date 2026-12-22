@@ -368,21 +368,24 @@ function tookJob(world, club) {
   for (const c of Object.keys(world.full || {})) if (!keep.has(c)) demoteCountry(world, c);
   continentalDetail(world);
 }
-// The jobs offered to a new manager in a country: the less glamorous clubs of its lowest modelled level.
-export function abroadOffers(world, code) {
-  // Only clubs no stronger than a typical National Conference side (see startClubsAbroad), weaker ones more often.
+// The clubs a new manager can start at in a country, which is brought into full detail: only clubs no stronger
+// than a typical National Conference side (see startClubsAbroad).
+export function abroadStartClubs(world, code) {
   const elig = new Set(startClubsAbroad(world, CFG)[code] || []);
-  if (!elig.size) return [];
+  // Only one or two clubs were weak enough and a season has been played since: the country's weakest club.
+  if (!elig.size) {
+    const low = Object.values(world.lite.c[code].clubs).filter(c => c.t < CFG[code].tiers.length && !c.pa).sort((a, b) => a.str - b.str)[0];
+    if (low) elig.add(low.id);
+  }
   promoteCountry(world, code);
+  // Every club's strength is known now, so the boards can judge where they stand.
+  for (const c of Object.values(world.clubs)) if (c.abroad === code) setAbroadObjective(world, c);
   const lim = startThreshold(world);
   const all = Object.values(world.clubs).filter(c => c.abroad === code && elig.has(c.id)).sort((a, b) => a.str - b.str);
   // In full detail a club's rating is worked out from its real squad and can come out a little different; leave
   // out any that come out clearly above the line.
-  const ok = all.filter(c => c.str <= lim + 2.5).length ? all.filter(c => c.str <= lim + 2.5) : all.slice(0, 1);
-  const pool = ok.slice(0, Math.max(4, Math.ceil(ok.length / 2)));
-  const out = [];
-  while (out.length < 4 && pool.length) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0].id);
-  return out;
+  const ok = all.filter(c => c.str <= lim + 2.5);
+  return (ok.length ? ok : all.slice(0, 1)).map(c => c.id);
 }
 
 // ---------- Our club's matches ----------

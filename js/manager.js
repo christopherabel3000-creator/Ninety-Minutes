@@ -90,7 +90,6 @@ export function clubStyle(world, club) {
   return s && s !== 'balanced' ? s : null;
 }
 
-// The jobs offered when a new career starts: the less glamorous end of the lowest level.
 // A first job: no club stronger than a typical club at England's fifth level (the National Conference). In
 // England that means the fifth level itself; abroad, any club in a league that is played out whose team rating is
 // no higher than the National Conference's average (so the North American league, for one, is out of reach).
@@ -109,12 +108,6 @@ export function startClubsAbroad(world, CFG) {
     if (ids.length) out[code] = ids;
   }
   return out;
-}
-
-export function startingOffers(world) {
-  const low = COUNTRY.tiers.length - 1;
-  const clubs = Object.values(world.clubs).filter(c => c.tier === low && !c.abroad).sort((a, b) => a.rep - b.rep);
-  return shuffle(clubs.slice(0, 14)).slice(0, 4).map(c => c.id);
 }
 
 export function salaryFor(world, club, rep) {
