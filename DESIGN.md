@@ -246,7 +246,7 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 
 ## 15. Manager career reference (Milestone 5)
 
-- **Starting out:** you choose your age (25 to 70, 36 unless changed; it has no effect on abilities or jobs), can load a names file before picking a club, hold the UEFA A Licence, have £25k saved and a reputation of 18 out of 100. Four of the smaller clubs at the lowest level offer you a job.
+- **Starting out:** you choose your age (20 to 80, 36 unless changed; it has no effect on abilities or jobs), can load a names file before picking a club, hold the UEFA A Licence, have £25k saved and a reputation of 18 out of 100. Four of the smaller clubs at the lowest level offer you a job.
 - **Boards:** every club sets an objective each summer from where it ranks in its division (win the title, win promotion, reach the play-offs, top six, top half, mid-table, avoid relegation). Board confidence moves with results and with league position against the objective, and with the season's outcome. Below about 28 the board warns you; below 12 after eight league games you are sacked.
 - **Every club has a manager:** computer managers have reputations, are sacked when their boards lose patience (roughly 30 to 45 changes a season across the five levels, close to real English football), and are replaced by out-of-work managers or poached from smaller clubs.
 - **Job market:** vacancies are listed with the reputation they usually want and the licence needed. You can apply; clubs interview and appoint the best candidate. Clubs also approach you directly if your reputation fits, more often with an agent.

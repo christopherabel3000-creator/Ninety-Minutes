@@ -70,7 +70,7 @@ export function setupManagers(world) {
 }
 
 // The age a new manager can choose to be. It changes nothing but his age.
-export const START_AGE = 36, MIN_AGE = 25, MAX_AGE = 70;
+export const START_AGE = 36, MIN_AGE = 20, MAX_AGE = 80;
 
 export function newManager(world, name, bg = 'sunday', style = 'balanced', age = START_AGE) {
   const B = BACKGROUNDS[bg] ? bg : 'sunday';
