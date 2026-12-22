@@ -37,11 +37,11 @@ export const TACTIC_OPTIONS = {
 export const STYLE_OPTIONS = {
   style: { label: 'Team style', def: 'balanced', values: {
     balanced: ['Balanced', 'A bit of everything.'],
-    possession: ['Possession', 'Short passing and patience: fewer but better chances, and it wears down pressing sides. Needs passing, vision and composure.'],
-    counter: ['Counter-attack', 'Sits a little deeper and breaks fast: strong against sides who push up, weak against sides who sit back. Needs pace up front.'],
+    possession: ['Possession', 'Short passing and patience: fewer but better chances, and it wears down pressing sides. Needs passing, vision and composure, above all in midfield and at the back.'],
+    counter: ['Counter-attack', 'Sits a little deeper and breaks fast: strong against sides who push up, weak against sides who sit back. Needs a strong defence and pace up front.'],
     direct: ['Direct', 'Long balls to the forwards: gets past a high press and suits a target man, but gives up control of midfield.'],
-    press: ['High press', 'Wins the ball back near their goal: punishes poor passers, but tiring, and leaves gaps behind. Needs work rate and stamina.'],
-    bus: ['Park the bus', 'Everyone behind the ball: hard to break down, little threat. For holding a lead or a hard away day.'],
+    press: ['High press', 'Wins the ball back near their goal: punishes poor passers, but tiring, and leaves gaps behind. Needs work rate and stamina: without them it fades after an hour.'],
+    bus: ['Park the bus', 'Everyone behind the ball: hard to break down, little threat, and it invites pressure. Needs disciplined defenders. For holding a lead or a hard away day.'],
   } },
   build: { label: 'Build-up', def: 'mixed', values: {
     short: ['Play out from the back', 'Short passes from the goalkeeper and defenders: keeps the ball, but risky against a press with poor passers at the back.'],
@@ -50,7 +50,15 @@ export const STYLE_OPTIONS = {
   } },
   lose: { label: 'When we lose the ball', def: 'regroup', values: {
     regroup: ['Regroup', 'Drop back into shape.'],
-    counterpress: ['Counter-press', 'Hunt the ball straight away: stops counter-attacks, but tiring.'],
+    counterpress: ['Counter-press', 'Hunt the ball straight away: stops counter-attacks, but tiring. Needs work rate and stamina.'],
+  } },
+  trap: { label: 'Offside trap', def: 'off', values: {
+    off: ['Off', 'Defenders follow their men and hold a normal line.'],
+    on: ['On', 'The back line steps up together to catch forwards offside. It has to be learned, and needs defenders with positioning, composure and pace: when it goes wrong, a runner is clean through.'],
+  } },
+  gkup: { label: 'Goalkeeper late on', def: 'up', values: {
+    up: ['Goes up for set pieces', 'One or two goals down in second-half stoppage time (or at the very end of extra time), he goes up for corners and dangerous free kicks. If it is cleared, our net is empty.'],
+    stay: ['Always stays back', 'He never leaves his goal, whatever the score.'],
   } },
 };
 

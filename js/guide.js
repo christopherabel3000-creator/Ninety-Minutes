@@ -25,11 +25,17 @@ const SECTIONS = [
   <p>Below the team are your tactics:</p>
   <ul>
     <li>Formation, and a role for each player (for example ball-playing defender, or target man). A role suits some players more than others; the role column says how well.</li>
-    <li>Team style (balanced, possession, counter-attack, direct, high press, or park the bus), how you build up, and what happens when you lose the ball. A new formation or style takes time to learn: the familiarity line tells you how well the squad knows it, and the Training page can work on it during the week. Up to three set-ups can be saved and loaded.</li>
+    <li>Team style (balanced, possession, counter-attack, direct, high press, or park the bus), how you build up, and what happens when you lose the ball. Every player learns a formation and style for himself, from matches and from the Tactics training focus, so a new system takes about two months to learn well and new signings start behind. Similar systems share knowledge. The familiarity line tells you how well your eleven know the system and who is still learning it; the Training page lists every player. Up to three set-ups can be saved and loaded.</li>
+    <li>What each style needs. Possession: passing, vision and composure in midfield and at the back. High press: stamina and work rate, or it fades after an hour. Counter-attack: a strong defence and pace, against sides that push up. Direct: a target man or quick forwards. Park the bus: disciplined defenders.</li>
+    <li>Mentality. Attacking makes more chances but leaves fewer men back when you lose the ball. It pays against weaker sides, is a gamble between equals, and usually backfires against better ones. Mentality, tempo and width need no learning.</li>
+    <li>Offside trap: catches more forwards offside once the team has learned it, but a runner is clean through when it fails. It is learned only while it is switched on.</li>
+    <li>Goalkeeper late on: one or two goals down in second-half stoppage time, he goes up for corners and dangerous free kicks, unless you tell him to stay back.</li>
     <li>Set pieces: who takes them, corner routines and marking, and free kicks.</li>
     <li>Opposition instructions for up to three of their players, such as tight marking or show onto his weaker foot.</li>
     <li>A team talk before kick-off. How it lands depends on the occasion and the mood in the squad.</li>
   </ul>
+  <p>The scouting report above the team sheet says how the opponents play, their strengths, their weak spots, and ideas for us.</p>
+  <p>During the match your assistant may offer a line of advice. A better assistant sees more and is right more often. You can switch his advice off under Match settings.</p>
   <p>Kick off starts the live match. Choose how fast the commentary runs and whether to hear all of it or key moments only; the full commentary is listed under a heading, latest first. Hear the score reads the score and time. Shout sends a touchline instruction.</p>
   <p>Changes are made only when the ball is out of play: press Make changes at the next stoppage, and the match pauses at the next goal, throw-in, free kick, corner or substitution. Then you can make substitutions, change the formation, style, roles and opposition instructions, and at half-time give a team talk. Instant result and Skip to the result jump ahead. The full-time report has the stats and player ratings, and a press conference may follow.</p>`],
   ['squad', 'Your squad and training', `

@@ -1041,7 +1041,7 @@ function capsFor(world, h, a, res, competitive = false, finals = false) {
     const ps = s.pids.map(id => world.players[id]).filter(p => p && !p.inj);
     const xi = ps.slice(0, 11).concat(shuffle(ps.slice(11)).slice(0, 3));
     const goals = side === 0 ? res.hg : res.ag;
-    for (const p of xi) { p.caps = (p.caps || 0) + 1; tie(p, code); p.cond = Math.max(55, (p.cond ?? 100) - 12); if (chance(0.025)) { p.inj = makeInjury(p); p.intl = null; } }
+    for (const p of xi) { p.caps = (p.caps || 0) + 1; tie(p, code); p.cond = Math.max(55, (p.cond ?? 100) - 12); if (chance(0.0125)) { p.inj = makeInjury(p); p.intl = null; } }
     // Goals from the players picked, weighted by position; some go to players outside the full-detail world.
     const weight = p => ({ ST: 5, RW: 2.5, LW: 2.5, AM: 2.5, CM: 1, RM: 1.5, LM: 1.5, DM: 0.5, CB: 0.4 }[p.pos] || 0.2);
     const tot = xi.reduce((t, p) => t + weight(p), 0) * 1.6;

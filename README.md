@@ -46,6 +46,7 @@ See [DESIGN.md](DESIGN.md) for the full design.
 
 - Balance (Milestone 9, part 1): star players keep coming through, better academies find more potential superstars, better training lifts players higher, clubs spend their money instead of hoarding it, and clubs abroad are paid their gate money. See DESIGN.md section 36.
 - Tables show what every place leads to (continental competitions, promotion, play-offs, relegation), with labelled lines between them; boards set an exact league place and a round to reach in each cup.
+- The match engine, rebuilt: attacks move through the players actually in each part of the pitch, every skill counts, each player learns a system for himself, attacking and pressing have real costs, computer managers react to the score, and there are rebounds, own goals, an offside trap and goalkeepers going up late on. A scouting report before each match and advice from your assistant during it. See DESIGN.md section 42.
 - Records and awards: your career records, club records, players' careers season by season, monthly and season awards in every league played in full, world awards each December, and a hall of fame (DESIGN.md section 37).
 
 ## Testing

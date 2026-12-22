@@ -3,7 +3,7 @@ import { nationalityText } from './dual.js';
 import { NATION } from './data/nations.js';
 import { POSITIONS, POS_ORDER, ATTRS, OUTFIELD, GK_ATTRS, ratingAt, playerName } from './players.js';
 import { NAT_NAMES } from './data/names.js';
-import { tfOf, famWord } from './familiar.js';
+import { tfOf, famWord, playerKnows, playerTrap } from './familiar.js';
 import { formationLabel, STYLE_OPTIONS, FORMATION_NAMES } from './tactics.js';
 import { availabilityText, moraleWord, TEAM_FOCUS, INTENSITY, INDIVIDUAL, GROUPS, groupOf, groupFocus, clubTraining, seasonAverage, injuryText } from './squad.js';
 
@@ -74,6 +74,13 @@ export function playerView(id) {
   ${train}`;
 }
 
+// Each player's grasp of the system in use: he learns it himself, so new signings start behind.
+function playerSystemTable(world, c, u) {
+  const f = u.formation || c.formation || '4-4-2', st = (u.tactics && u.tactics.style) || 'balanced', trap = u.tactics && u.tactics.trap === 'on';
+  const ps = c.squad.map(id => world.players[id]).filter(Boolean).map(p => ({ p, k: playerKnows(world, c, p, f, st), t: playerTrap(world, c, p) })).sort((a, b) => (a.k.f + a.k.s) - (b.k.f + b.k.s));
+  return `<table><caption>How well each player knows ${esc(formationLabel(f))} and the ${esc(STYLE_OPTIONS.style.values[st][0].toLowerCase())} style, least first</caption><thead><tr><th scope="col">Player</th><th scope="col">Formation</th><th scope="col">Style</th>${trap ? '<th scope="col">Offside trap</th>' : ''}</tr></thead><tbody>${ps.map(({ p, k, t }) => `<tr><th scope="row">${esc(playerName(p))}</th><td>${Math.round(k.f)}</td><td>${Math.round(k.s)}</td>${trap ? `<td>${Math.round(t)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+}
+
 // What the Tactics focus works on, and how well the team knows each formation and style.
 function tacticsTraining(world, c, tr) {
   const u = world.user || {}, saved = (u.saved || []).map((sv, i) => [sv, i]).filter(([sv]) => sv);
@@ -86,7 +93,9 @@ function tacticsTraining(world, c, tr) {
   <div><label for="t-tts">Style to install</label><select id="t-tts" data-tts>${Object.keys(STYLE_OPTIONS.style.values).map(k => `<option value="${k}" ${(tr.tts || 'balanced') === k ? 'selected' : ''}>${esc(stName(k))}</option>`).join('')}</select></div>` : ''}</div>
   <p>${tr.focus === 'tactics' ? 'The team is working on its tactics this week.' : 'Choose the Tactics team focus to work on these; matches also teach the team the shape and style it plays.'}${custom ? ' When it is ready, pick the same formation and style on match day (and save it to a tactic slot to keep it).' : ''}</p>
   <table><caption>How well the team knows each formation</caption><thead><tr><th scope="col">Formation</th><th scope="col">Knows it</th></tr></thead><tbody>${rows(tf.f, formationLabel)}</tbody></table>
-  <table><caption>How well the team knows each style</caption><thead><tr><th scope="col">Style</th><th scope="col">Knows it</th></tr></thead><tbody>${rows(tf.s, k => STYLE_OPTIONS.style.values[k] ? STYLE_OPTIONS.style.values[k][0] : k)}</tbody></table>`;
+  <table><caption>How well the team knows each style</caption><thead><tr><th scope="col">Style</th><th scope="col">Knows it</th></tr></thead><tbody>${rows(tf.s, k => STYLE_OPTIONS.style.values[k] ? STYLE_OPTIONS.style.values[k][0] : k)}</tbody></table>
+  <p>The team knows the offside trap ${famWord(tf.t)} (${Math.round(tf.t)}). It is learned only while the trap is switched on in your tactics.</p>
+  ${playerSystemTable(world, c, u)}`;
 }
 
 export function trainingView() {

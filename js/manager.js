@@ -7,7 +7,7 @@ import { ntResign } from './national.js';
 import { hooks } from './hooks.js';
 import { leagueTarget, boardGoals } from './board.js';
 import { money } from './money.js';
-import { aiStyle } from './tactics.js';
+import { clubSystem } from './familiar.js';
 import { ensureAbilities, newAbilities, syncRep, bumpStand, licenceBoost, abilityWeek, afterOurMatch, studying, styleAbOf, styleFit, abOf, BACKGROUNDS, addXp } from './ability.js';
 
 // ---------- Coaching badges (FA / UEFA pathway) ----------
@@ -87,7 +87,7 @@ export function newManager(world, name, bg = 'sunday', style = 'balanced', age =
 // A club's own style, if it has one (computer-run clubs with a squad); null for Balanced or unknown.
 export function clubStyle(world, club) {
   if (!club || !club.squad || !club.squad.length || club.lite) return null;
-  const s = aiStyle(world, club).style;
+  const s = clubSystem(world, club).s;
   return s && s !== 'balanced' ? s : null;
 }
 

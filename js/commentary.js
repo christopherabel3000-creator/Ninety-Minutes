@@ -109,20 +109,39 @@ function playerNote(m, A, D, sid) {
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) || n % 10 > 3 ? 0 : n % 10]);
 
 // ---------- Build-ups for the big chances ----------
-// The move in a sentence, from the real players: who won it or carried it, and down which side.
-export function buildup(m, A, ctx) {
-  const side = ctx.crole ? (/^R/.test(ctx.crole) ? 'right' : /^L/.test(ctx.crole) ? 'left' : null) : null;
+// The move in a sentence, as the engine played it: how it started, who won or carried the ball, and down which side.
+export const buildup = (m, A, ctx) => cap(buildLine(m, A, ctx));
+function buildLine(m, A, ctx) {
+  const mv = ctx.mv || {}, side = ctx.lane === 'right' || ctx.lane === 'left' ? ctx.lane : null;
   const where = side ? pk(m, 'where' + side, [`down the ${side}`, `on the ${side}`, `out wide on the ${side}`]) : pk(m, 'whereC', ['through the middle', 'centrally', 'in the hole']);
-  const st = ctx.starter;
-  const c = ctx.cid && ctx.cid !== ctx.sid ? ctx.cid : null;
-  if (st && c && st !== c) return pk(m, 'bu1', [
-    `${Nd(m, st, A)} wins it back and finds ${N(m, c)} ${where}.`,
+  const st = ctx.starter, c = ctx.cid && ctx.cid !== ctx.sid ? ctx.cid : null, D = ctx.D;
+  if (mv.sprung) return pk(m, 'buTrap', [`${T(D)} step up for offside, but the trap is beaten!`, `The offside trap fails, and ${T(A)} are in behind!`, `${T(D)} try to catch them offside, but the timing is perfect.`]);
+  if (mv.counter) {
+    if (st && c) return pk(m, 'buC1', [
+      `${T(A)} break! ${Nd(m, st, A)} wins it and ${N(m, c)} carries it away ${where}.`,
+      `Counter-attack! ${Nd(m, st, A)} nicks the ball and sets ${N(m, c)} running ${where}.`,
+      `${T(D)} are caught upfield. ${Nd(m, st, A)} releases ${N(m, c)} ${where}.`,
+      `${Nd(m, st, A)} reads it, steps in, and ${T(A)} pour forward through ${N(m, c)}.`]);
+    return pk(m, 'buC2', [`${T(A)} counter at pace ${where}.`, `Now they can break: ${T(A)} have numbers ${where}.`, `${T(D)} lose it with men forward, and ${T(A)} race away ${where}.`]);
+  }
+  if (mv.high) {
+    if (st) return pk(m, 'buH1', [`The press pays off: ${Nd(m, st, A)} wins it high up the pitch.`, `${Nd(m, st, A)} robs his man on the edge of the area!`, `${T(D)} try to play out, and ${Nd(m, st, A)} steals it.`, `A mistake at the back! ${Nd(m, st, A)} pounces.`]);
+    return pk(m, 'buH2', [`${T(D)} give it away near their own goal!`, `${T(A)} win it high up the pitch.`]);
+  }
+  if (mv.longball) {
+    if (mv.over) return pk(m, 'buL1', [`A long ball over the top turns the ${T(D)} defence.`, st ? `${Nd(m, st, A)} goes long, over everyone.` : `Route one from ${T(A)}, over everyone.`]);
+    return pk(m, 'buL2', [st ? `${Nd(m, st, A)} launches it forward.` : `${T(A)} launch it forward.`, `${T(A)} go long and direct.`, st ? `A long, searching ball from ${Nd(m, st, A)}.` : null]);
+  }
+  if (st && c) return pk(m, 'bu1', [
     `${Nd(m, st, A)} picks it up deep and feeds ${N(m, c)} ${where}.`,
     `Quick passing from ${T(A)}: ${N(m, st)} to ${N(m, c)} ${where}.`,
     `${Nd(m, st, A)} carries it forward and slips in ${N(m, c)} ${where}.`,
+    `${Nd(m, st, A)} breaks the lines and finds ${N(m, c)} ${where}.`,
+    `Patient from ${T(A)}, then ${N(m, st)} spots ${N(m, c)} ${where}.`,
+    `${N(m, st)} turns in midfield and gives it to ${N(m, c)} ${where}.`,
   ]);
-  if (c) return pk(m, 'bu2', [`${N(m, c)} has space ${where}.`, `${T(A)} work it to ${N(m, c)} ${where}.`, `${N(m, c)} gets free ${where}.`]);
-  return pk(m, 'bu3', [`${N(m, ctx.sid)} breaks forward ${where}.`, `${T(A)} counter ${where}, and ${N(m, ctx.sid)} is away.`]);
+  if (c) return pk(m, 'bu2', [`${N(m, c)} has space ${where}.`, `${T(A)} work it to ${N(m, c)} ${where}.`, `${N(m, c)} gets free ${where}.`, ctx.did && side ? `${N(m, c)} has the beating of ${N(m, ctx.did)} ${where}.` : null]);
+  return pk(m, 'bu3', [`${N(m, ctx.sid)} drives forward ${where}.`, `${T(A)} open them up ${where}, and ${N(m, ctx.sid)} is in.`]);
 }
 
 // ---------- Summaries ----------
@@ -140,7 +159,7 @@ function summaryText(m, final) {
   const lead = pa >= 58 && sa >= sb + 3 ? a : 100 - pa >= 58 && sb >= sa + 3 ? b : sa >= sb + 5 ? a : sb >= sa + 5 ? b : null;
   if (lead) out.push(`${T(lead)} have had the better of it, with ${lead === a ? pa : 100 - pa}% of the ball and ${lead === a ? sa : sb} shots to ${lead === a ? sb : sa}.`);
   else out.push(pk(m, 'even', [`It has been even: ${sa} shots to ${sb}, and possession ${pa}% to ${100 - pa}%.`, `Little to choose between them${final ? '' : ' so far'}: ${sa} shots to ${sb}.`]));
-  const goals = m.events.filter(e => e.type === 'goal').map(e => `${P(m, e.pid).l} ${e.min}`);
+  const goals = m.events.filter(e => e.type === 'goal').map(e => `${P(m, e.pid).l} ${e.min}${e.og ? ' (own goal)' : ''}`);
   if (goals.length) out.push(`Goals: ${goals.join(', ')}.`);
   const s = standout(m);
   if (s) out.push(final ? `Player of the match: ${P(m, s.id).f} ${P(m, s.id).l} of ${T(s.t)}.` : `${P(m, s.id).l} of ${T(s.t)} has been the standout player.`);
@@ -197,13 +216,14 @@ export const commentary = {
   },
   pressure: (m, t) => pk(m, 'press', [`Wave after wave of ${T(t)} attacks.`, `${T(t)} are camped in the opposition half.`, `This is all ${T(t)} at the moment.`, `${T(t)} are turning the screw.`]),
   appeal: (m, A, s, D) => pk(m, 'appeal', [`${N(m, s)} goes down in the box and ${T(A)} want a penalty, but the referee waves play on.`, `Penalty shouts for ${T(A)} as ${N(m, s)} tumbles. Nothing given.`, `${N(m, s)} appeals for a penalty, but the referee is not interested.`]),
-  breakdown: (m, A, D, stopper) => pk(m, 'brk', [
+  breakdown: (m, A, D, stopper, lane) => pk(m, 'brk', [
+    lane && lane !== 'middle' ? `${A.name} attack down the ${lane}, but ${Nd(m, stopper, D)} stands firm.` : null, lane && lane !== 'middle' ? `${Nd(m, stopper, D)} wins his battle on that side and stops the ${A.name} attack.` : null,
     `${Nd(m, stopper, D)} steps in to stop the ${A.name} attack.`, `${A.name} build, but ${Nd(m, stopper, D)} reads it well.`, `Good tackle from ${Nd(m, stopper, D)}.`,
     `${Nd(m, stopper, D)} intercepts and ${D.name} clear.`, `The move breaks down; ${Nd(m, stopper, D)} wins it back.`, `${Nd(m, stopper, D)} slides in and wins the ball cleanly.`,
     `${A.name} try to thread it through, but ${Nd(m, stopper, D)} is there.`, `A loose pass, and ${Nd(m, stopper, D)} pounces.`, `${Nd(m, stopper, D)} gets a vital touch.`,
     `${Nd(m, stopper, D)} shepherds it out for a goal kick.`,
   ]),
-  offside: (m, A, id) => pk(m, 'off', [`${N(m, id)} is caught offside.`, `The flag goes up against ${N(m, id)}.`, `${N(m, id)} has strayed offside.`, `Offside: ${N(m, id)} went too early.`]),
+  offside: (m, A, id, trap) => trap && chance(0.6) ? pk(m, 'offT', [`The ${m.teams[1 - A.side].name} back line steps up together, and ${N(m, id)} is caught offside.`, `The offside trap works: the flag is up against ${N(m, id)}.`, `Well drilled by ${m.teams[1 - A.side].name}. ${N(m, id)} is offside.`]) : pk(m, 'off', [`${N(m, id)} is caught offside.`, `The flag goes up against ${N(m, id)}.`, `${N(m, id)} has strayed offside.`, `Offside: ${N(m, id)} went too early.`]),
   disallowed: (m, A, sid) => pk(m, 'disallow', [`${N(m, sid)} puts it in the net, but the flag is up! Offside, no goal.`, `It's in! But no, the linesman's flag is raised: ${N(m, sid)} was offside.`, `${N(m, sid)} wheels away to celebrate, but the goal is ruled out for offside.`]) + ` ${scoreLine(m)}.`,
   foul: (m, D, f, A, v, dangerous) => {
     const s = dangerous
@@ -229,12 +249,43 @@ export const commentary = {
   freekickShort: (m, A, k) => pk(m, 'fkS', [`${A.name} play the free kick short. ${N(m, k)} looks for an opening.`, `A short free kick from ${N(m, k)}.`]),
   cleared: (m, D, id) => pk(m, 'clr', [`${Nd(m, id, D)} heads it clear.`, `${D.name} clear their lines.`, `Cleared by ${Nd(m, id, D)}.`, `${Nd(m, id, D)} gets his head to it first.`, `${D.name} scramble it away.`, `${Nd(m, id, D)} hacks it to safety.`]),
 
-  blocked: (m, c) => c.big
+  // A loose ball in the box is hacked away.
+  scramble: (m, D, id) => pk(m, 'scr', [`The ball drops loose in the box, and ${Nd(m, id, D)} gets there first to clear.`, `A scramble in the area! ${Nd(m, id, D)} hacks it away.`, `The rebound falls kindly for ${Nd(m, id, D)}, who clears.`, `${Nd(m, id, D)} reacts quickest to the loose ball.`, `Bodies everywhere, but ${D.name} get it clear.`]),
+  // The goalkeeper goes up for a last-gasp set piece.
+  keeperUp: (m, A, g, kind, k) => `${pk(m, 'gkUp', [`${N(m, g)}, the goalkeeper, is coming up for this ${kind === 'corner' ? 'corner' : 'free kick'}!`, `Everyone is up, even the keeper. ${N(m, g)} is in the opposition box!`, `${A.name} throw everything at it: ${N(m, g)} leaves his goal and charges forward.`])} ${pk(m, 'gkUp2', [`${N(m, k)} swings it in.`, `${N(m, k)} delivers.`, `In comes the ball from ${N(m, k)}.`])}`,
+  emptyMiss: (m, c) => pk(m, 'emM', [`It's cleared, and the net is empty! ${N(m, c.sid)} goes for goal from distance, and it rolls just wide!`, `${N(m, c.sid)} has an open goal with the keeper stranded, but he gets it all wrong!`]),
+  ownGoal: (m, c) => {
+    const d = N(m, c.did), by = c.cid ? N(m, c.cid) : null;
+    const how = c.how === 'deflect' ? pk(m, 'ogD', [`The shot takes a huge deflection off ${d} and wrong-foots the keeper!`, `${d} sticks out a leg, and it loops off him into his own net!`])
+      : c.how === 'corner' ? pk(m, 'ogC', [`A scramble from the corner, and it goes in off ${d}!`, `${d} tries to head it clear, but sends it into his own net!`])
+      : pk(m, 'ogX', [`${by ? `${by} fires it across the six-yard box` : 'The ball is fired across goal'}, and ${d} turns it into his own net!`, `${d} slides in to cut out the cross and can only divert it past his own keeper!`]);
+    return `Own goal! ${how} ${pk(m, 'ogZ', ['He has his head in his hands.', 'Nothing he could do.', 'A cruel moment for him.', 'What a way to concede.'])} ${goalMood(m, c.A.side)} ${scoreLine(m)}.`;
+  },
+  doubleUp: (m, t, side) => pk(m, 'dbl', [`${T(t)} are doubling up on their ${side} to stop the attacks coming down that side.`, `The ${T(t)} manager has seen the danger and moves an extra man across to the ${side}.`]),
+  shutShop: (m, t) => pk(m, 'shut', [`${T(t)} drop deeper to protect what they have.`, `${T(t)} are happy to slow this down now.`, `${T(t)} pull men back behind the ball.`]),
+
+  // The assistant's lines (the engine adds his name).
+  adviceWeak: (m, l, id) => `${id ? `their ${POSITIONS[P(m, id).pos].name.toLowerCase()}, ${P(m, id).l}, is struggling` : 'they are struggling'} on our ${l === 0 ? 'right' : 'left'}. We could attack that side more, with more width.`,
+  adviceRisk: (m, side, id) => `they keep getting through on our ${side}${id ? `. ${P(m, id).l} needs tighter marking` : '. We need more cover there'}.`,
+  adviceTired: (m, id) => `${P(m, id).l} is running on empty. I would take him off.`,
+  advicePress: () => `the legs are going, and our press with them. Either freshen it up or stand off a little.`,
+  adviceBooked: (m, id) => `${P(m, id).l} is on a booking. It might be safer to change him.`,
+  adviceKnow: () => `the players still look unsure in this system. It will need more work in training.`,
+  adviceOpen: () => `we are leaving too many gaps when we lose the ball. They are hurting us on the break.`,
+  adviceBehind: () => `their back line is high and slow to turn. Balls in behind would hurt them.`,
+  advicePressed: () => `we keep losing it trying to play out. Going longer would get us past their press.`,
+  adviceTrap: () => `our offside line is ragged. I would turn the trap off before it costs us.`,
+  adviceHold: () => `we are ahead and still pouring forward. It may be time to be more careful.`,
+  adviceChase: () => `time is running out. We need more men forward.`,
+
+  blocked: (m, c) => c.again ? pk(m, 'blkR', [`${N(m, c.sid)} hits the rebound, and that's blocked too!`, `The follow-up from ${N(m, c.sid)} is charged down!`]) : c.big
     ? pk(m, 'blkB', [`Huge chance for ${N(m, c.sid)}, but ${N(m, c.did)} throws himself in front of it!`, `${N(m, c.sid)} shoots from close range, blocked by ${N(m, c.did)}!`, `${N(m, c.sid)} looks certain to score, but ${N(m, c.did)} gets a block in!`])
     : pk(m, 'blk', [`${N(m, c.sid)} shoots, but it's blocked.`, `${N(m, c.sid)} tries his luck; ${N(m, c.did)} blocks.`, `${N(m, c.sid)}'s effort hits a defender.`, `${N(m, c.sid)} gets a shot away, but it's charged down.`]),
   // c.wood: off the post or bar.
   miss: (m, c) => {
     const p = P(m, c.sid), s = N(m, c.sid);
+    if (c.type === 'rebound') return c.wood ? pk(m, 'woodR', [`${s} follows up and hits the post!`, `${s} smashes the rebound against the bar!`]) : pk(m, 'missR', [`The rebound falls to ${s}, but he puts it over!`, `${s} follows up, but it's wide!`, `${s} snatches at the loose ball and misses the target.`]);
+    if (c.type === 'corner' && c.mv && c.mv.gk) return `${s}, the goalkeeper, gets his head to it! Just ${c.wood ? 'against the bar' : 'wide'}!`;
     if (c.wood) return pk(m, 'wood', [`${s} hits the post!`, `Off the crossbar! ${s} was so close.`, `${s} rattles the woodwork!`, `${s} strikes the inside of the post, and it bounces out!`]);
     if (c.type === 'pen') return pk(m, 'penM', [`${s} misses the penalty! It goes wide.`, `${s} blazes the penalty over the bar!`]);
     if (c.big) return pk(m, 'missB', [`What a chance! ${s} is clean through but drags it wide.`, `${s} has to score, but puts it over the bar!`, `${N(m, c.cid)} sets up ${s}, who somehow misses from six yards.`, `${s} is all alone, but he snatches at it and it goes wide.`, `An open goal, and ${s} misses! He can't believe it.`]);
@@ -246,20 +297,33 @@ export const commentary = {
   save: (m, c) => {
     const g = N(m, c.gid), s = N(m, c.sid);
     if (c.line) return pk(m, 'line', [`${s} beats the keeper, but ${N(m, c.did)} clears it off the line!`, `Off the line! ${N(m, c.did)} saves the day for his side.`]);
+    if (c.type === 'rebound') return pk(m, 'saveR', [`${s} follows up, and ${g} saves again! What a double stop!`, `The rebound comes to ${s}, but ${g} is up quickly to deny him!`, `${s} is first to the loose ball, but ${g} smothers it.`]);
+    if (c.type === 'corner' && c.mv && c.mv.gk) return `The goalkeeper, ${s}, meets it with his head, but ${g} keeps him out!`;
+    const spill = c.out === 'loose' ? ' ' + pk(m, 'spill', ['He can only parry it, and the ball is loose!', 'He punches it away, but only into the box!', "He can't hold it!", 'It bounces off his gloves and back into play!']) : c.out === 'corner' ? ' ' + pk(m, 'spillC', ['Behind for a corner.', 'It goes out for a corner.', 'Pushed wide, and it is a corner.']) : '';
+    if (c.type === 'punt') return `${N(m, c.cid)}'s long clearance sends ${s} through on goal, but ${g} saves!${spill}`;
+    const line = saveLine(m, c, g, s);
+    return line + (spill && !/corner|over the bar|round the post|catches|holds on/.test(line) ? spill : '');
+  },
+  goal: (m, c) => goalLine(m, c),
+};
+function saveLine(m, c, g, s) {
     if (c.type === 'pen') return pk(m, 'penS', [`Saved! ${g} dives to keep out ${s}'s penalty!`, `${g} guesses right and saves the penalty from ${s}!`]);
     if (c.big) return pk(m, 'saveB', [`Great save! ${g} denies ${s} from close range.`, `${s} should score, but ${g} gets a hand to it!`, `Brilliant stop from ${g} to deny ${s}.`, `A fingertip save from ${g}! ${s} thought he'd scored.`, `${g} spreads himself and blocks ${s}'s shot!`]);
-    if (c.type === 'header' || c.type === 'corner') return pk(m, 'saveH', [`${s} heads on target, ${g} catches.`, `${g} claws away ${s}'s header.`, `${s}'s header is straight at ${g}.`]);
-    if (c.type === 'long') return pk(m, 'saveL', [`${s} shoots from range, straight at ${g}.`, `${g} tips ${s}'s long-range effort over the bar.`, `${s} tries his luck from distance; ${g} holds on.`]);
+    if (c.type === 'header' || c.type === 'corner') return pk(m, 'saveH', c.out === 'held' ? [`${s} heads on target, ${g} catches.`, `${s}'s header is straight at ${g}.`, `${g} gathers ${s}'s header.`] : [`${g} claws away ${s}'s header.`, `${s} heads for goal, and ${g} gets a hand to it.`]);
+    if (c.type === 'long') return pk(m, 'saveL', c.out === 'held' ? [`${s} shoots from range, straight at ${g}.`, `${s} tries his luck from distance; ${g} holds on.`] : c.out === 'corner' ? [`${g} tips ${s}'s long-range effort over the bar.`, `${s} lets fly, and ${g} pushes it wide.`] : [`${s} hits it hard from distance, and ${g} beats it away.`]);
     if (c.type === 'freekick') return pk(m, 'saveF', [`${s}'s free kick is on target, but ${g} saves.`, `${g} flies across to keep out ${s}'s free kick!`]);
-    return pk(m, 'save', [`${s} shoots, saved by ${g}.`, `${g} gets down well to save from ${s}.`, `Comfortable save for ${g}.`, `${g} parries ${s}'s shot away.`, `${s} forces a save from ${g}.`, `${g} pushes it round the post.`]);
-  },
-  goal: (m, c) => {
+    return pk(m, 'save', c.out === 'held' ? [`${s} shoots, saved by ${g}.`, `${g} gets down well to hold ${s}'s shot.`, `${s} shoots; a comfortable save for ${g}.`, `${g} gathers ${s}'s effort.`] : c.out === 'corner' ? [`${g} pushes ${s}'s shot round the post.`, `${s} forces a save from ${g}.`] : [`${s} shoots, and ${g} parries.`, `${g} gets something on ${s}'s shot.`]);
+  }
+function goalLine(m, c) {
     const p = P(m, c.sid), who = N(m, c.sid), by = c.cid ? N(m, c.cid) : null, t = c.A.name, f = foot(p);
     let how;
     switch (c.type) {
       case 'pen': how = pk(m, 'gPen', [`${who} sends the keeper the wrong way from the spot.`, `${who} smashes the penalty into the roof of the net.`, `${who} rolls the penalty into the bottom corner.`, `${who} waits for the keeper to move and slots it home.`]); break;
+      case 'rebound': how = pk(m, 'gRb', [`${who} is first to the loose ball and stabs it in!`, `${who} smashes in the rebound!`, `The loose ball falls to ${who}, and he can't miss from there!`, `${who} follows up and buries it!`]); break;
+      case 'punt': how = pk(m, 'gPu', [`A huge clearance from goalkeeper ${by || 'the back'} goes over everyone, and ${who} runs on to finish! An assist from the keeper!`, `Goalkeeper ${by || ''} launches it the length of the pitch, ${who} gets in behind and scores!`]).replace('  ', ' '); break;
+      case 'empty': how = pk(m, 'gEm', [`It's cleared with the keeper still upfield, and ${who} rolls it into an empty net!`, `The keeper is stranded, and ${who} runs clear to score into an open goal!`]); break;
       case 'header': how = by ? pk(m, 'gHd', [`${by} crosses and ${who} heads it in.`, `${by} delivers, and ${who} powers a header into the net.`, `${who} meets ${by}'s cross with a glancing header.`, `${by}'s cross is volleyed in by ${who}!`, `${by} crosses, and ${who} taps in at the far post.`]) : pk(m, 'gHd2', [`${who} rises highest and heads home.`, `${who} stoops to head it in.`]); break;
-      case 'corner': how = by ? pk(m, 'gCo', [`From ${by}'s corner, ${who} powers in a header.`, `${by}'s corner is flicked on, and ${who} bundles it in.`, `${who} meets ${by}'s corner and heads it past the keeper.`]) : `${who} heads in from the corner.`; break;
+      case 'corner': how = c.gkGoal ? `Unbelievable! ${who}, the goalkeeper, heads it in${by ? ` from ${by}'s delivery` : ''}! The keeper has scored!` : by ? pk(m, 'gCo', [`From ${by}'s corner, ${who} powers in a header.`, `${by}'s corner is flicked on, and ${who} bundles it in.`, `${who} meets ${by}'s corner and heads it past the keeper.`]) : `${who} heads in from the corner.`; break;
       case 'freekick': how = pk(m, 'gFk', [`${who} curls the free kick into the top corner.`, `${who} whips the free kick over the wall and in!`, `${who} drills the free kick under the wall!`]); break;
       case 'long': how = pk(m, 'gLg', [`${who} hits it from ${20 + Math.floor(rand() * 14)} yards and it flies in!`, `${who} unleashes a thunderbolt with his ${f} foot from distance!`, `${who} spots the keeper off his line and lobs him from long range!`]); break;
       case 'through': how = by ? pk(m, 'gTh', [`${by} slides it through and ${who} finishes.`, `${by} plays ${who} in, and he rounds the keeper to score.`, `${by}'s pass puts ${who} through, and he chips the keeper!`, `${who} runs on to ${by}'s ball and fires it in with his ${f} foot.`]) : pk(m, 'gTh2', [`${who} runs through and slots it home.`, `${who} outpaces the defence and finishes coolly.`]); break;
@@ -272,8 +336,8 @@ export const commentary = {
     }
     const note = playerNote(m, c.A, c.D, c.sid);
     return `Goal for ${t}! ${how}${note ? ' ' + note : ''} ${goalMood(m, c.A.side)} ${scoreLine(m)}.`;
-  },
-
+}
+Object.assign(commentary, {
   shootoutKick: (m, t, taker, gk, scored, score) => {
     const s = scored ? pk(m, 'soY', [`${N(m, taker)} scores for ${t.name}.`, `${N(m, taker)} sends the keeper the wrong way.`, `${N(m, taker)} smashes it in.`, `${N(m, taker)} keeps his nerve.`])
       : pk(m, 'soN', [`${N(m, taker)} misses! It's wide.`, `Saved! ${N(m, gk)} keeps out ${N(m, taker)}'s penalty.`, `${N(m, taker)} hits the post!`, `${N(m, taker)} blazes it over!`]);
@@ -282,6 +346,7 @@ export const commentary = {
   shootoutWon: (m, t, s) => `${t.name} win ${Math.max(...s)}–${Math.min(...s)} on penalties!`,
 
   sub: (m, t, off, on, role) => `Substitution for ${t.name}: ${m.world.players[on].f} ${m.world.players[on].l} comes on for ${N(m, off)}, playing ${POSITIONS[role].name.toLowerCase()}.`,
+  subs: (m, t, list) => `${list.length === 2 ? 'Double' : list.length === 3 ? 'Triple' : 'Several'} ${list.length > 3 ? 'changes' : 'change'} for ${t.name}: ${list.map(([off, on, role]) => `${m.world.players[on].f} ${m.world.players[on].l} for ${N(m, off)} at ${POSITIONS[role].name.toLowerCase()}`).join('; ')}.`,
   formation: (m, t, f) => `${t.name} change to ${f}.`,
   shout: (m, t, kind) => ({
     encourage: `The ${t.name} manager urges his players on.`,
@@ -291,7 +356,7 @@ export const commentary = {
     tight: `The ${t.name} manager tells his team to keep it tight.`,
   }[kind]),
   goingForward: (m, t) => `${t.name} push more players forward.`,
-};
+});
 // Every line starts with a capital, whatever name or description it opens with.
 for (const k of Object.keys(commentary)) { const f = commentary[k]; commentary[k] = (...a) => cap(f(...a) || ''); }
 

@@ -7,10 +7,11 @@ import { liteUserMatch, abroadPosition } from './abroad.js';
 import { COUNTRY, formatDate } from './world.js';
 import { divisionOf, nextPlayoffDay, tieMatch, advanceDay, prepareDay, table, D, H, A, HG } from './season.js';
 import { POSITIONS, POS_ORDER, ratingAt, playerName, ATTRS, ATTR_ORDER } from './players.js';
-import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel, STYLE_OPTIONS, aiStyle } from './tactics.js';
+import { FORMATIONS, FORMATION_NAMES, TACTIC_OPTIONS, autoPick, defaultTactics, benchRules , formationLabel, STYLE_OPTIONS } from './tactics.js';
 import { chance } from './rng.js';
 import { ROLES, rolesFor, slotRole, roleEdge, fitWord, bestRole, keySkills } from './roles.js';
-import { famValue, famWord } from './familiar.js';
+import { famValue, famWord, clubSystem, playerKnows } from './familiar.js';
+import { scoutReport } from './scoutreport.js';
 import { createMatch, step, summary, applySubs, setFormation, shout, canSub, clock, played, ROUTINES, MARKINGS, FK_ROUTINES, aiSetPieces } from './match.js';
 import { TALKS, teamTalk, harmony } from './dressing.js';
 import * as sound from './sound.js';
@@ -169,12 +170,15 @@ function assign(tier, kind, index, pid) {
 // ---------- Views ----------
 
 function posName(role) { return POSITIONS[role].name; }
-// How well the team knows the chosen shape and style.
-function famLine(formation, style) {
+// How well the chosen eleven know the chosen shape and style, and who is still learning it.
+function famLine(formation, style, ids = null, trap = 'off') {
   const world = W(), c = ourClub();
   if (!c || c.nt || c.id !== world.followed) return '';
-  const v = famValue(world, c, formation, style || 'balanced');
-  return `<p>Your players know ${formationLabel(formation)} ${famWord(v.f)} (${Math.round(v.f)}) and the ${STYLE_OPTIONS.style.values[style || 'balanced'][0].toLowerCase()} style ${famWord(v.s)} (${Math.round(v.s)}). The Tactics training focus teaches them faster.</p>`;
+  const st = style || 'balanced', v = famValue(world, c, formation, st, ids);
+  const both = p => { const k = playerKnows(world, c, p, formation, st); return (k.f + k.s) / 2; };
+  const team = (v.f + v.s) / 2;
+  const slow = (ids || []).map(P).filter(Boolean).map(p => [p, both(p)]).filter(([, k]) => k < Math.min(60, team - 12)).sort((a, b) => a[1] - b[1]).slice(0, 4);
+  return `<p>This eleven know ${formationLabel(formation)} ${famWord(v.f)} (${Math.round(v.f)}) and the ${STYLE_OPTIONS.style.values[st][0].toLowerCase()} style ${famWord(v.s)} (${Math.round(v.s)}).${trap === 'on' ? ` They know the offside trap ${famWord(v.t)} (${Math.round(v.t)}).` : ''}${slow.length ? ` Still learning: ${slow.map(([p, k]) => `${esc(playerName(p))} (${Math.round(k)})`).join(', ')}.` : ''}${team < 55 ? ' Expect misplaced passes and gaps until they learn it.' : ''} Matches and the Tactics training focus teach them.</p>`;
 }
 
 // ---------- Saved tactics ----------
@@ -232,7 +236,7 @@ function oppInstr(m) {
 }
 function oppEleven(m) {
   const world = W(), c = world.clubs[oppId(m)];
-  return autoPick(world, c, c.formation || '4-4-2', unavailableSet(world, c), 0).slots.filter(s => s.pid);
+  return autoPick(world, c, clubSystem(world, c).f, unavailableSet(world, c), 0).slots.filter(s => s.pid);
 }
 
 function setPieceSection(squad) {
@@ -270,9 +274,7 @@ function oppSection(m) {
   const xi = oppEleven(m);
   const n = Object.keys(ins).length;
   const st = c.sp || aiSetPieces(c);
-  const os = aiStyle(W(), c), ov = STYLE_OPTIONS;
   return `<h3>Opposition instructions</h3>
-  <p>${esc(c.name)} usually play ${os.style === 'balanced' ? 'a balanced game' : `with a ${ov.style.values[os.style][0].toLowerCase()} style`}, ${os.build === 'short' ? 'playing out from the back' : os.build === 'long' ? 'going long from the back' : 'mixing up their build-up'}, and ${os.lose === 'counterpress' ? 'counter-press when they lose the ball' : 'regroup when they lose the ball'}.</p>
   <p>${esc(c.name)} take ${ROUTINES[st.rt || 'mixed'].toLowerCase()} corners and defend them with ${MARKINGS[st.def || 'mixed'].toLowerCase()}. You can give instructions for up to ${OPP_MAX} of their players (${n} given).</p>
   <table><caption>Their likely eleven</caption><thead><tr><th scope="col">Player</th><th scope="col">Position</th><th scope="col">Rating there</th><th scope="col">Foot</th><th scope="col">Instruction</th></tr></thead>
   <tbody>${xi.map(s => { const p = P(s.pid); return `<tr><th scope="row">${esc(playerName(p))}</th><td>${posName(s.role)}</td><td>${ratingAt(p, s.role)}</td><td>${{ R: 'Right', L: 'Left', B: 'Both' }[p.foot]}</td>
@@ -291,8 +293,6 @@ function playerOption(p, role, selected) {
 function opponentNote(m) {
   const world = W(), opp = m.h === ourId() ? m.a : m.h;
   const c = world.clubs[opp];
-  const pk = autoPick(world, c, c.formation || '4-4-2', new Set(), 0);
-  const best = pk.slots.map(s => ({ p: P(s.pid), r: ratingAt(P(s.pid), s.role), role: s.role })).sort((a, b) => b.r - a.r).slice(0, 3);
   // The assistant compares our best eleven in each formation.
   const ours = ourClub(), u = world.user;
   const out = unavailableSet(world, ours);
@@ -303,9 +303,12 @@ function opponentNote(m) {
     let bestF = u.formation, bestV = now;
     for (const f of FORMATION_NAMES) { const v = avgFor(f); if (v > bestV + 0.8) { bestV = v; bestF = f; } }
     const a = ours.staff.assistant;
-    advice = bestF !== u.formation ? ` Your assistant, ${esc(a.name)}, thinks ${bestF} suits the squad better (average ${Math.round(bestV)} against ${Math.round(now)}).` : ` Your assistant, ${esc(a.name)}, is happy with ${u.formation}.`;
+    advice = bestF !== u.formation ? ` Your assistant, ${esc(a.name)}, thinks ${bestF} suits the squad better (average ${Math.round(bestV)} against ${Math.round(now)})${famValue(world, ours, bestF, 'balanced').f < 60 ? ', but the players would have to learn it' : ''}.` : ` Your assistant, ${esc(a.name)}, is happy with ${u.formation}.`;
   }
-  return `<p>${esc(c.name)} usually play ${c.formation}. Players to watch: ${best.map(b => `${esc(playerName(b.p))} (${posName(b.role).toLowerCase()}, ${b.r})`).join(', ')}.${advice}</p>`;
+  const mine = u && u.slots ? u.slots.filter(s => s.pid).map(s => ({ role: s.role, p: P(s.pid) })) : null;
+  const rep = scoutReport(world, c, mine);
+  const list = (title, l) => (l.length ? `<h4>${title}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+  return `${rep ? `<h3>Scouting report: ${esc(c.name)}</h3><p>${esc(rep.play)}</p>${list('Strengths', rep.strengths)}${list('Weak spots', rep.weak)}${list('Ideas for us', rep.ideas)}` : `<p>${esc(c.name)} usually play ${c.formation}.</p>`}${advice ? `<p>${advice.trim()}</p>` : ''}`;
 }
 
 export function matchdayView() {
@@ -349,7 +352,7 @@ function selectionRows(u, squad) {
 }
 
 function tacticsControls(u, tc) {
-  return `${famLine(u.formation, tc.style)}
+  return `${famLine(u.formation, tc.style, u.slots.map(s => s.pid), tc.trap)}
   ${savedSection(u)}
   <div class="grid">
     <div><label for="md-formation">Formation</label><select id="md-formation" data-md-formation>${FORMATION_NAMES.map(f => `<option value="${f}" ${f === u.formation ? 'selected' : ''}>${formationLabel(f)}</option>`).join('')}</select></div>
@@ -424,6 +427,7 @@ function matchdayHtml(m, u, tc, venue, opp, firstLeg, changes, missing, barred, 
     <div><label for="md-speed">Commentary speed</label><select id="md-speed" data-md-setting="speed">${Object.entries(SPEEDS).map(([k, v]) => `<option value="${k}" ${st.speed === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
     <div><label for="md-announce">Read out</label><select id="md-announce" data-md-setting="announce"><option value="all" ${st.announce === 'all' ? 'selected' : ''}>All commentary</option><option value="key" ${st.announce === 'key' ? 'selected' : ''}>Key moments only</option></select></div>
     <div><label><input type="checkbox" data-md-setting="sound" ${st.sound ? 'checked' : ''}> Sound effects</label></div>
+    <div><label><input type="checkbox" data-md-setting="advice" ${st.advice === false ? '' : 'checked'}> Advice from your assistant during the match</label></div>
   </div>
   <button type="button" data-md="player-info">Compare my players' skills</button>`;
 }
@@ -480,6 +484,9 @@ export function startLive(instant) {
   const opp = {}; opp[side] = { ...oppInstr(mi) };
   const m = X.withRng(() => createMatch(world, mi.h, mi.a, { cx: stakesFor(world, mi), league: leagueNow, tier: mi.tier, neutral: mi.neutral, knockout: mi.knockout ? { ...mi.knockout, agg: mi.knockout.agg.slice() } : null, userSide: instant ? null : side, lineups, tactics, sp, opp }));
   live = { m, mi, timer: null, paused: false, pending: [], instant };
+  // The assistant speaks up during the match, unless he has been asked not to.
+  const as = ourClub().staff && ourClub().staff.assistant;
+  if (!instant && u.settings.advice !== false) m.advise = { side, q: (as ? as.rating : 25) / 100, name: as ? as.name : '' };
   // The pre-match team talk.
   if (u.talk && u.talk !== 'none') giveTalk(u.talk, 0);
   u.talk = 'none';
@@ -518,6 +525,7 @@ function tick() {
   if (m.attention) {
     const a = m.attention; m.attention = null;
     pause(false);
+    if (a.reason === 'red') { X.announceAppend(`We are down to ${m.teams[ourSide()].on.filter(s => s.pid).length} men. You can reshape the side now, or resume to play on.`); return; }
     X.announceAppend(`${P(a.pid).l} is injured. ${canSub(m, m.teams[ourSide()]) ? 'Make a substitution, or resume to play on.' : 'We have no substitutions left.'}`);
     return;
   }
@@ -651,6 +659,7 @@ function changesPanel(m, t) {
   const benchOpts = bench.map(id => `<option value="${id}">${esc(playerName(P(id)))}: ${posName(P(id).pos).toLowerCase()}, ${P(id).ovr}</option>`).join('');
   const roleOpts = POS_ORDER.map(r => `<option value="${r}">${posName(r)}</option>`).join('');
   return `<h3>Changes</h3>
+  ${famLine(t.formation, t.tactics.style, t.on.map(s => s.pid).filter(Boolean), t.tactics.trap)}
   ${live.stoppage && !atBreak ? `<p>${esc(live.stoppage)}.</p>` : ''}
   <p>${t.subsLeft} ${t.subsLeft === 1 ? 'substitution' : 'substitutions'} and ${t.windowsLeft} ${t.windowsLeft === 1 ? 'window' : 'windows'} left${atBreak ? '. Changes at a break do not use a window' : '. Changes made now use one window'}.</p>
   ${live.pending.length ? `<ul>${live.pending.map((p, i) => `<li>${esc(playerName(P(p.on)))} on for ${esc(playerName(P(p.off)))}, ${posName(p.role).toLowerCase()} <button type="button" data-md-unsub="${i}">Remove</button></li>`).join('')}</ul>` : ''}
@@ -678,10 +687,11 @@ function statsTable(m) {
   const [a, b] = m.teams;
   const tot = a.st.poss + b.st.poss || 1;
   const pa = Math.round(100 * a.st.poss / tot);
+  const passes = t => `${Math.round(t.st.passOk)} of ${Math.round(t.st.passes)} (${Math.round(100 * t.st.passOk / Math.max(1, t.st.passes))}%)`;
   const row = (label, x, y) => `<tr><th scope="row">${label}</th><td>${x}</td><td>${y}</td></tr>`;
   return `<table><caption>Match stats</caption><thead><tr><th scope="col">Stat</th><th scope="col">${esc(a.name)}</th><th scope="col">${esc(b.name)}</th></tr></thead><tbody>
   ${row('Goals', m.score[0], m.score[1])}${row('Possession', pa + '%', (100 - pa) + '%')}${row('Shots', a.st.shots, b.st.shots)}${row('Shots on target', a.st.on, b.st.on)}
-  ${row('Expected goals', a.st.xg.toFixed(2), b.st.xg.toFixed(2))}${row('Corners', a.st.corners, b.st.corners)}${row('Fouls', a.st.fouls, b.st.fouls)}
+  ${row('Expected goals', a.st.xg.toFixed(2), b.st.xg.toFixed(2))}${row('Passes completed', passes(a), passes(b))}${row('Tackles and interceptions', a.st.tackles, b.st.tackles)}${row('Corners', a.st.corners, b.st.corners)}${row('Fouls', a.st.fouls, b.st.fouls)}
   ${row('Yellow cards', a.st.yel, b.st.yel)}${row('Red cards', a.st.red, b.st.red)}${row('Offsides', a.st.offside, b.st.offside)}${row('Saves', a.st.saves, b.st.saves)}
   </tbody></table>`;
 }
@@ -691,16 +701,16 @@ function ratingsTable(m, t) {
   const roleOf = id => { const s = t.on.find(x => x.pid === id); return s ? s.role : null; };
   const rows = [...new Set(ids)].map(id => {
     const p = P(id), g = t.goals[id] || 0, as = t.assists[id] || 0;
-    const notes = [g ? `${g} ${g === 1 ? 'goal' : 'goals'}` : '', as ? `${as} ${as === 1 ? 'assist' : 'assists'}` : '', t.used.includes(id) ? 'came on' : '', t.sentOff.has(id) ? 'sent off' : t.yellow.has(id) ? 'booked' : '', t.injured.has(id) ? 'injured' : ''].filter(Boolean).join(', ');
-    return `<tr><th scope="row">${esc(playerName(p))}</th><td>${roleOf(id) ? posName(roleOf(id)) : 'Substituted'}</td><td>${t.rating[id].toFixed(1)}</td><td>${(t.xg[id] || 0).toFixed(2)}</td><td>${(t.xa[id] || 0).toFixed(2)}</td><td>${notes}</td></tr>`;
+    const notes = [g ? `${g} ${g === 1 ? 'goal' : 'goals'}` : '', as ? `${as} ${as === 1 ? 'assist' : 'assists'}` : '', t.og && t.og[id] ? 'own goal' : '', t.used.includes(id) ? 'came on' : '', t.sentOff.has(id) ? 'sent off' : t.yellow.has(id) ? 'booked' : '', t.injured.has(id) ? 'injured' : ''].filter(Boolean).join(', ');
+    return `<tr><th scope="row">${esc(playerName(p))}</th><td>${roleOf(id) ? posName(roleOf(id)) : 'Substituted'}</td><td>${t.rating[id].toFixed(1)}</td><td>${Math.round(t.pas[id] || 0)}</td><td>${t.tk[id] || 0}</td><td>${(t.xg[id] || 0).toFixed(2)}</td><td>${(t.xa[id] || 0).toFixed(2)}</td><td>${notes}</td></tr>`;
   }).join('');
-  return `<table><caption>${esc(t.name)} player ratings</caption><thead><tr><th scope="col">Player</th><th scope="col">Position at the end</th><th scope="col">Rating</th><th scope="col">Expected goals</th><th scope="col">Expected assists</th><th scope="col">Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table><caption>${esc(t.name)} player ratings</caption><thead><tr><th scope="col">Player</th><th scope="col">Position at the end</th><th scope="col">Rating</th><th scope="col">Passes completed</th><th scope="col">Tackles and interceptions</th><th scope="col">Expected goals</th><th scope="col">Expected assists</th><th scope="col">Notes</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function scorersText(m, t) {
   const evs = m.events.filter(e => e.type === 'goal' && e.team === t.side);
   if (!evs.length) return 'no scorers';
-  return evs.map(e => `${P(e.pid).l} ${e.min}′`).join(', ');
+  return evs.map(e => `${P(e.pid).l} ${e.min}′${e.og ? ' (own goal)' : ''}`).join(', ');
 }
 
 export function reportView() {

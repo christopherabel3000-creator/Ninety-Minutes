@@ -209,6 +209,8 @@ Placeholders until later milestones: squad turnover each summer stands in for th
 
 ## 12. Match engine reference (Milestone 2)
 
+The engine was rebuilt in December 2026: section 42 describes how it works now and replaces the Engine and Calibration lines below.
+
 - **Skills (1–100):** pace, stamina, strength, passing, vision, crossing, dribbling, finishing, heading, tackling, marking, positioning, composure, work rate; goalkeepers also have reflexes, handling, command of area and kicking.
 - **Positions:** goalkeeper, centre-back, right and left back, right and left wing-back, defensive, central and attacking midfielder, right and left midfielder, right and left winger, striker. Each position weighs the skills differently, so the same player has a different rating in each.
 - **Familiarity:** natural position and an optional second position at full strength; the same job on the other side is a small drop (none for two-footed players); related positions a bigger drop; unrelated positions a large one.
@@ -860,3 +862,45 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - **Table lines:** `js/places.js` works out what each place leads to from the same access lists that fill the continental competitions. The table has labelled lines between the bands and a list of them above it. Cup places wait until the cup is won, then pass down the league if the winners are already in.
 - **Association rankings** now settle places a season ahead, as in reality, so a league's continental places do not move during its season.
 - **Board targets:** an exact league place for every club, and for ours a round to reach in each cup and continental competition, from how strong we are among the clubs in it. Reaching a target raises the board's confidence at once; going out short of it lowers it. `js/board.js`.
+
+## 42. The match engine, rebuilt (December 2026)
+
+### Decisions
+- Tactics matter, above all between even sides. A top side beats a lower-division one most of the time, but a plan that suits the underdog gives it a better chance.
+- System knowledge is held by each player, not the team.
+- Our own players react to the score only slightly by themselves; real changes are the manager's.
+- The assistant offers short advice during a match, which can be switched off. A better assistant gives better advice.
+- A scouting report before each match gives the opponents' style, strengths and weak spots.
+- The goalkeeper goes up for late set pieces by himself, only when one or two goals down, never three or more, and can be told to stay back.
+
+### How a match plays
+- About two possessions a minute. Each starts deep, in midfield, or where the ball was won, and has to get out from the back (or go long over it), through midfield, and past the defence on the right, the left or in the middle. Each step compares the players in that area. Attacks lean towards the side where the opponents are weakest.
+- A lost ball can become a counter-attack: more likely when the side that lost it had men forward or a high line, and when the other side is quick or plays on the counter. A ball won near goal by the press is a chance at once.
+- Skills: `Q` in `match.js` lists which skills count in each contest. All 14 outfield skills and the 4 goalkeeping skills help a side that has more of them (tested one at a time).
+- Tiredness takes the legs first (pace, strength, work rate), then the touch.
+
+### Systems
+- Each player has a value from 0 to 100 for each formation and style (`p.tk`, `js/familiar.js`). A player who barely knows the system plays about 12% below his level.
+- Matches teach those who play most, the Tactics focus teaches everyone, and everything fades slowly. About two months from new to well known. Similar formations and styles share knowledge.
+- Computer clubs keep a system (`club.sys`) until a new manager changes it, and then learn it in the same way.
+- Older saves keep what the team already knew.
+
+### Tactics
+- Mentality: more chances, but fewer men back. Between even sides every setting earns about the same number of points; very attacking brings about 3.3 goals a match against 2.1 for very defensive. Against a much weaker side attacking pays; against a much stronger one it backfires. Everyone forward with a deep back line leaves a hole in midfield.
+- Offside trap: learned separately, from use. Untrained it costs goals; learned, with alert defenders, it catches nearly twice as many.
+
+### Discipline, injuries, game state
+- About 4 yellow cards a match, and a red about every 9 or 10 matches. Booked players foul less and more carefully. Ten men from kick-off between even sides earns about 0.65 points a match, from the hour about 1.05.
+- Injuries are half as common, in matches, training and national team matches. About 8 a season for each club, against 15 before.
+- Computer managers make four or five substitutions, shut up shop with a lead, chase when behind, play for a point when outclassed, double up on a side that is hurting them, and reshuffle after a red card. Those who read the game better act sooner.
+
+### Goals
+- Own goals about 1 in 40 goals. Assists on about 70% of goals.
+- Rebounds from parries, blocks and the woodwork: a race between the players in the box, for up to three shots in one attack. Expected goals for one attack never add up to more than one. About 6% of goals.
+- Corners: about 11 or 12 a match, roughly 3% to 4% of them leading to a goal, rebounds included.
+- Goalkeepers: a goal about once in 1,000 matches, and an assist from a long clearance about once in 200. With the keeper upfield, a cleared ball can end in an empty net.
+
+### Balance (24,000 matches at every English level)
+- 2.7 goals and 2.75 expected goals a match, 44% home wins, 25% draws, 23 shots, 3.4 offsides.
+- 170 random combinations of tactics were tried against four different kinds of opponent: the best earned about 1.5 points a match against an average of 1.4, so no combination wins by itself.
+- The numbers to adjust are in `K` at the top of `match.js`.

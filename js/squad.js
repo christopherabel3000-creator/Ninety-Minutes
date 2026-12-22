@@ -152,7 +152,7 @@ export function trainWeek(world, p, club, wk = 1) {
     }
   }
   // Training injuries.
-  if (!p.acad && chance(0.006 * wk * p.prone * inten.injury * injuryRiskFactor(club))) {
+  if (!p.acad && chance(0.003 * wk * p.prone * inten.injury * injuryRiskFactor(club))) {
     p.inj = makeInjury(p);
     p.inj.days = Math.max(2, Math.round(p.inj.days * 0.8));
     if (club.id === world.followed) world.news.unshift({ d: world.date, text: `${playerName(p)} was hurt in training: ${injuryText(p.inj)}.` });
@@ -287,7 +287,10 @@ function tacticsTarget(world, club) {
 }
 export function weekTick(world) {
   const mine = world.followed && world.clubs[world.followed];
-  if (mine && !mine.nt) famWeek(world, mine, clubTraining(mine).focus === 'tactics' ? tacticsTarget(world, mine) : null);
+  if (mine && !mine.nt) {
+    const u = world.user || {}, tc = u.tactics || {};
+    famWeek(world, mine, clubTraining(mine).focus === 'tactics' ? tacticsTarget(world, mine) : null, { formation: u.formation || mine.formation || '4-4-2', style: tc.style || 'balanced', trap: tc.trap === 'on' });
+  }
   if (mine && !mine.nt && world.mgr && world.mgr.club === mine.id) weeklyGrowth(world, mine, clubTraining(mine).focus, world.user && world.user.tactics && world.user.tactics.style);
   for (const club of Object.values(world.clubs)) {
     if (slowWeek(world, club)) { if (!onSlowTurn(world, club)) continue; for (const id of club.squad) trainWeek(world, world.players[id], club, 2); continue; }

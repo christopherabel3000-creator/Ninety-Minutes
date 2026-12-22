@@ -13,10 +13,10 @@ import { leagueText, cupText } from './board.js';
 import { loadNames, copyNames } from './names.js';
 import { startCountries, startDivisions, towardsOffseason, longWait } from './start.js';
 import { clubStyle } from './manager.js';
-import { STYLE_OPTIONS, FORMATION_LABEL, aiStyle } from './tactics.js';
+import { STYLE_OPTIONS, FORMATION_LABEL } from './tactics.js';
 import { POS_ORDER, playerName } from './players.js';
 import { estimateText } from './transfers.js';
-import { arrivalFam, famWord } from './familiar.js';
+import { arrivalFam, famWord, clubSystem } from './familiar.js';
 import { ABILITIES, GROUPS, KEYS, BACKGROUNDS, abWord, ceilingOf, xpCost, spendXp, courseCost, startCourse, studying, langFactor, ensureAbilities, abilityAverage, STYLE_AB } from './ability.js';
 import { jobClub, languageOf, attach as attachAbroad } from './abroad.js';
 
@@ -184,7 +184,7 @@ export function jobPreviewView(arg) {
   if (!c) return '<h2>That offer is no longer open</h2><p><button type="button" data-nav="career">Back</button></p>';
   const salary = o ? o.salary : salaryFor(world, c, 18), years = o ? o.years : 2;
   const fam = arrivalFam(world, c);
-  const st = aiStyle(world, c).style || 'balanced';
+  const st = clubSystem(world, c).s || 'balanced';
   const stName = STYLE_OPTIONS.style.values[st][0].toLowerCase();
   const fm = Object.keys(fam.f)[0];
   const ps = (c.squad || []).map(id => world.players[id]).filter(Boolean)
