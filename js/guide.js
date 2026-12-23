@@ -9,6 +9,7 @@ const SECTIONS = [
   <p>Every page starts with a level 2 heading, and each part of a page has its own heading, so heading navigation (H in JAWS and NVDA, the headings rotor in VoiceOver) is the quickest way through. Tables have captions and column headers.</p>
   <p>The main menu is a list of buttons at the top of every page once you have a job. After you choose one, focus moves to the new page's heading. Messages such as "Offer accepted" are read out by a live region, so you hear them without moving.</p>
   <p>Search, in the main menu, finds any player, club or competition by name. Type at least two letters and press Enter; focus moves to the results heading, which says how many of each were found.</p>
+  <p>Players worldwide, in the main menu, searches every player in the world by position, country, nationality, age, rating, wage, contract and any one skill. Any club's page shows its squad, wage bill and contract end dates, and each country's tables list the top scorers.</p>
   <p>Names, in the main menu, lets you rename leagues and competitions if you prefer other names, or load a whole list from a file. You can also load a names file when you start a career, before you pick a club.</p>`],
   ['time', 'Playing through the season', `
   <p>Time moves only when you press a button on the Home page:</p>
@@ -53,6 +54,8 @@ const SECTIONS = [
   <p>The Transfers page shows the window (when it opens and closes), your budgets, bids for your players, your contracts, and a search for players to sign. A player's page has the buttons to bid, ask for a loan, or offer a free agent a contract. Clubs answer bids, and then you agree personal terms: wage, length and his role in the squad.</p>
   <p>A bid can include a sell-on clause and an add-on (paid after a number of appearances, on promotion, or when he wins caps). A loan can include an option or obligation to buy. Spanish clubs' players have release clauses: bid that much and the club cannot refuse.</p>
   <p>Scouting: your scouts cover regions of the world. The better you know a region, the more exact the ratings you see for its players. The Scouting page lets you hire scouts and send them where you want to look.</p>
+  <p>Wages at other clubs are estimates until your scouts have watched the player. To sign someone from a club abroad, open his page and choose Scout him: his club comes into full detail and you can make an offer straight away.</p>
+  <p>Every club in the world has a wage budget set by its board, so its players' contracts have to fit. Better players cost far more: roughly £3,000 a week at a rating of 60, £19,000 at 70 and £105,000 at 80. A player keeps his old wage until he signs a new deal, so look for improving players on old contracts, and contracts about to end. Clubs in debt sell cheaply.</p>
   <p>Squad registration: players aged 21 and over must be on the league squad list to play league matches, and the list can only be changed while a window is open. It is on the Transfers page. Continental competitions have their own deadline.</p>`],
   ['club', 'The club and your career', `
   <p>Club has the finances and accounts, the stadium and facilities, your backroom staff, the youth academy and, at clubs that have one, the B team. You can ask the board for improvements.</p>

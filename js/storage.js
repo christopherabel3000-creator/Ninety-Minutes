@@ -65,8 +65,30 @@ export function deleteSave(slot) {
   return tx('readwrite', s => s.delete(slot));
 }
 
-export function exportSave(world, filename) {
-  const blob = new Blob([JSON.stringify(world)], { type: 'application/json' });
+// The worldwide player store is kept in typed arrays, which a text file holds as base64.
+const TYPES = { Uint8Array, Uint16Array, Int32Array };
+function toText(k, v) {
+  if (!ArrayBuffer.isView(v)) return v;
+  const b = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+  let s = '';
+  for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+  return { $t: v.constructor.name, b: btoa(s) };
+}
+function fromText(k, v) {
+  if (!v || !v.$t || !TYPES[v.$t]) return v;
+  const s = atob(v.b), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return new TYPES[v.$t](b.buffer);
+}
+export const worldToText = world => JSON.stringify(world, toText);
+export const textToWorld = text => JSON.parse(text, fromText);
+
+// Save files are compressed where the browser can do it (about a fifth of the size).
+export async function exportSave(world, filename) {
+  let blob = new Blob([worldToText(world)], { type: 'application/json' });
+  if (typeof CompressionStream !== 'undefined') {
+    try { blob = new Blob([await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()], { type: 'application/gzip' }); filename += '.gz'; } catch { /* plain file instead */ }
+  }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = filename;
@@ -75,11 +97,9 @@ export function exportSave(world, filename) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
-export function readSaveFile(file) {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => { try { resolve(JSON.parse(r.result)); } catch (e) { reject(e); } };
-    r.onerror = () => reject(r.error);
-    r.readAsText(file);
-  });
+// Reads both kinds: compressed files, and plain ones from earlier versions.
+export async function readSaveFile(file) {
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  const zipped = head[0] === 0x1f && head[1] === 0x8b;
+  return textToWorld(await (zipped ? new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))) : file).text());
 }

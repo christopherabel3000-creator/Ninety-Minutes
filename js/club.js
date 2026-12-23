@@ -26,6 +26,30 @@ const HOME_GAMES = [19, 23, 23, 23, 23, 19];
 
 const sizeF = c => Math.max(0, Math.min(1, (c.size - 20) / 80));
 
+// What a club of this size earns in a season at one of England's levels.
+function nominalIncome(t, size) {
+  const s = sizeF({ size }), k = COMMERCIAL[t];
+  return TV[t] + k[0] + (k[1] - k[0]) * s * s + CROWD[t] * (0.55 + s * 1.1) * TICKET[t] * HOME_GAMES[t] + (t === 0 ? MERIT * 10 : 0);
+}
+// Every league has an income level of its own, from its real standard: England's levels are points on one smooth
+// curve, so a league between two of them earns something between, with no sudden jumps.
+export function leagueIncome(q, size) {
+  const pts = [...COUNTRY.tiers.map(t => t.quality), COUNTRY.feederQuality], L = i => Math.log(nominalIncome(i, size));
+  let i = 0;
+  while (i < pts.length - 2 && q < pts[i + 1]) i++;
+  // Above England's top level the curve goes on more gently.
+  if (q >= pts[0]) return Math.exp(L(0) + (q - pts[0]) * 0.05);
+  if (q < pts[pts.length - 1]) return Math.exp(L(pts.length - 1) - (pts[pts.length - 1] - q) * 0.01);
+  const f = (q - pts[i + 1]) / (pts[i] - pts[i + 1]);
+  return Math.exp(L(i + 1) + (L(i) - L(i + 1)) * f);
+}
+// A club abroad uses the English level nearest its own for crowds and staff; its money is scaled to its league.
+function econF(c) {
+  if (!c.abroad || !hooks.levelQuality) return 1;
+  return leagueIncome(hooks.levelQuality(c), c.size) / nominalIncome(LV(c.tier), c.size);
+}
+const ownerMoney = c => (c.own && c.own.left > 0 ? c.own.amt : 0);
+
 // ---------- Staff ----------
 export const ROLES = {
   assistant: 'Assistant manager', attack: 'Attacking coach', defence: 'Defending coach', fitness: 'Fitness coach',
@@ -106,8 +130,8 @@ export function topUpStaffPool(world) {
 
 // ---------- Income ----------
 
-export function commercial(c) { const r = COMMERCIAL[LV(c.tier)]; return r[0] + (r[1] - r[0]) * Math.pow(sizeF(c), 2); }
-export function tvMoney(c) { return TV[LV(c.tier)] + (c.parachute && c.parachute.seasons > 0 ? c.parachute.amount : 0); }
+export function commercial(c) { const r = COMMERCIAL[LV(c.tier)]; return (r[0] + (r[1] - r[0]) * Math.pow(sizeF(c), 2)) * econF(c) + ownerMoney(c); }
+export function tvMoney(c) { return TV[LV(c.tier)] * econF(c) + (c.parachute && c.parachute.seasons > 0 ? c.parachute.amount : 0); }
 
 export function attendance(world, c, oppId) {
   const t = LV(c.tier);
@@ -122,7 +146,7 @@ export function projectedIncome(world, c) {
   const t = LV(c.tier);
   const att = Math.min(c.stadium ? c.stadium.cap : 1e9, CROWD[t] * (0.55 + sizeF(c) * 1.1));
   const merit = c.tier === 0 ? MERIT * 10 : 0;
-  return Math.round(tvMoney(c) + commercial(c) + att * TICKET[t] * HOME_GAMES[t] + merit);
+  return Math.round(tvMoney(c) + commercial(c) + (att * TICKET[t] * HOME_GAMES[t] + merit) * econF(c));
 }
 
 function ledger(c) {
@@ -137,7 +161,7 @@ export function homeGate(world, homeId, awayId) {
   if (!c || !c.fin) return 0;
   const att = attendance(world, c, awayId);
   // Seasons abroad are shorter or longer than England's: a year's gate money is spread over the home games there are.
-  const take = att * TICKET[LV(c.tier)] * (c.abroad ? HOME_GAMES[LV(c.tier)] / (c.hgLast || 17) : 1);
+  const take = att * TICKET[LV(c.tier)] * (c.abroad ? HOME_GAMES[LV(c.tier)] / (c.hgLast || 17) * econF(c) : 1);
   c.fin.bal += take; ledger(c).gate += take;
   c.hg = (c.hg || 0) + 1;
   c.lastCrowd = att;
@@ -177,7 +201,7 @@ export function clubFinanceWeek(world) {
 // League prize money by finishing place, in any country (by the English level closest to the club's).
 export function leaguePrize(c, pos, n) {
   const t = LV(c.tier);
-  return t === 0 ? MERIT * (n + 1 - pos) * (c.abroad ? 20 / n : 1) : t === 1 ? 1e6 * (n + 1 - pos) / n : 0;
+  return (t === 0 ? MERIT * (n + 1 - pos) * (c.abroad ? 20 / n : 1) : t === 1 ? 1e6 * (n + 1 - pos) / n : 0) * econF(c);
 }
 export function payPrize(c, amount) { c.fin.bal += amount; ledger(c).prize += amount; }
 

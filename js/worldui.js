@@ -7,6 +7,7 @@ import { roundRule, ENGLISH_CUPS } from './cups.js';
 import { loadNames, exportNames, renameLeague, renameGroup, renameCup, renameClub, renameLiteClub, renameComp, resetNames, countryNames, COMPETITIONS } from './names.js';
 import { COMP_NAMES, compName } from './continental.js';
 import { NAT_COMP_NAMES } from './national.js';
+import { clubSquad, scorersHtml } from './playersui.js';
 
 let X = null;
 export function initWorldUI(ctx) { X = ctx; }
@@ -68,10 +69,16 @@ export function liteTablesView(code, i) {
   }).join('');
   const cup = L.cups[0];
   const cupHtml = cup ? `<h3>${esc(cup.name)}</h3><p>${cup.done ? `Won by ${esc(liteName(L, cup.winner))}, beating ${esc(liteName(L, cup.runnerUp))} in the final.` : `${esc(cup.rounds[cup.r].name)} on ${formatDate(cup.rounds[cup.r].days[cup.leg])}.`} <button type="button" data-cups="${code}-0">See the ${esc(cup.name)}</button></p>` : '';
-  const hist = L.history.length ? `<h3>Past champions</h3><ul>${L.history.slice().reverse().slice(0, 10).map(h => `<li>${esc(h.s)}: ${lbtn(L, h.champ)}${h.cup ? `; cup: ${lbtn(L, h.cup)}` : ''}</li>`).join('')}</ul>` : '';
+  const hist = L.history.length ? `<h3>Past champions</h3><ul>${L.history.slice().reverse().slice(0, 10).map(h => `<li>${esc(h.s)}: ${lbtn(L, h.champ)}${h.cup ? `; cup: ${lbtn(L, h.cup)}` : ''}${h.ts ? `; top scorer ${esc(h.ts[0])} (${esc(h.ts[1])}), ${h.ts[2]} goals` : ''}</li>`).join('')}</ul>` : '';
   return `<h2>Tables</h2>${countrySelect(code)}${sel}
-  <p>${esc(C.name)} is simulated at results level: real league rules, but matches are played from each club's overall strength rather than full squads.</p>
-  ${tableHtml}${liteRules(L, div)}${avgHtml}${rosterRules(L)}${koHtml}${latest}${cupHtml}${hist}`;
+  <p>${esc(C.name)} is simulated at results level: real league rules and real squads, with quick results worked out from each club's best eleven.</p>
+  ${tableHtml}${liteRules(L, div)}${avgHtml}${dedText(L, div)}${rosterRules(L)}${koHtml}${scorersHtml(L, div.clubs)}${latest}${cupHtml}${hist}`;
+}
+
+// Points taken off for debts, under the table.
+function dedText(L, div) {
+  const on = Object.entries(L.ded || {}).filter(([id]) => div.clubs.includes(+id));
+  return on.length ? `<p>Points deducted for debts: ${on.map(([id, n]) => `${esc(liteName(L, +id))}, ${n}`).join('; ')}.</p>` : '';
 }
 
 export function liteClubView(arg) {
@@ -88,8 +95,9 @@ export function liteClubView(arg) {
   return `<h2>${esc(c.name)}</h2>
   <p>${esc(c.dtown || c.town)}, ${esc(C.name)}. Currently ${where}.</p>
   ${clubRenameField(code, id, c)}
-  <p>Playing strength ${Math.round(c.str)} (on the same scale as squad ratings at home). ${C.mls ? 'Cup play-off wins' : 'League titles'}: ${c.hon[0]}.${C.cups && C.cups.length ? ` Cup wins: ${c.hon[1]}.` : ''}${c.chon && c.chon.length ? ` Continental titles: ${c.chon.map(([l, k]) => `${compName(k)} ${l}`).join(', ')}.` : ''}</p>
-  ${C.roster ? `<p>Designated Players: ${c.dp.length} of ${C.roster.dpMax}. U22 Initiative players: ${c.u22} of ${C.roster.u22Max}. Salary budget this season: ${money(salaryBudget(C, L.season))}.</p>` : ''}
+  <p>Average rating of the best eleven: ${Math.round(c.str)}. ${C.mls ? 'Cup play-off wins' : 'League titles'}: ${c.hon[0]}.${C.cups && C.cups.length ? ` Cup wins: ${c.hon[1]}.` : ''}${c.chon && c.chon.length ? ` Continental titles: ${c.chon.map(([l, k]) => `${compName(k)} ${l}`).join(', ')}.` : ''}</p>
+  ${C.roster ? `<p>Salary budget this season: ${money(salaryBudget(C, L.season))}.</p>` : ''}
+  ${clubSquad(code, c)}
   <h3>History</h3>
   ${c.hist.length ? `<table><caption>Season by season</caption><thead><tr><th scope="col">Season</th><th scope="col">Division</th><th scope="col">Finish</th><th scope="col">Points</th><th scope="col">Outcome</th></tr></thead>
   <tbody>${c.hist.slice().reverse().map(h => `<tr><th scope="row">${esc(h.s)}</th><td>${esc(h.div)}</td><td>${h.pos ? `${ordinal(h.pos)} of ${h.n}` : ''}</td><td>${h.pos ? h.pts : ''}</td><td>${esc(h.note)}</td></tr>`).join('')}</tbody></table>` : '<p>No completed seasons yet.</p>'}

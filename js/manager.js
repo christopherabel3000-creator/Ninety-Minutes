@@ -105,7 +105,7 @@ export function startClubsAbroad(world, CFG) {
   for (const [code, L] of Object.entries((world.lite && world.lite.c) || {})) {
     const C = CFG[code];
     if (!C) continue;
-    const ids = Object.values(L.clubs).filter(c => c.t < C.tiers.length && c.str <= lim && !c.pa).map(c => c.id); // not B teams
+    const ids = Object.values(L.clubs).filter(c => c.t < C.tiers.length && c.str <= lim + (world.wp ? 2 : 0) && !c.pa).map(c => c.id); // not B teams
     if (ids.length) out[code] = ids;
   }
   return out;

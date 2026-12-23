@@ -4,6 +4,7 @@ import { COUNTRY } from './world.js';
 import { CFG } from './lite.js';
 import { compName } from './continental.js';
 import { natCompName } from './national.js';
+import { find, leagueOf, trackedClubName } from './track.js';
 
 let X = null;
 export function initSearchUI(ctx) { X = ctx; }
@@ -39,6 +40,15 @@ export function search(world, raw) {
     const s = score(`${p.f} ${p.l}`, q) || score(p.l, q) * 0.9;
     if (s) res.players.push({ p, s: s + (p.club === me ? 1 : 0) + p.ovr / 1000 });
   }
+  // Players at every other club in the world: the names are looked at once each, then the players who have them.
+  if (world.wp) {
+    const words = q.split(' ');
+    const hit = world.wp.names.map(n => { const x = norm(n); return !!x && (words.some(t => x.split(' ').some(w => w.startsWith(t))) || (q.length >= 4 && x.includes(q))); });
+    for (const p of find(world, (s, i) => hit[s.f[i]] || hit[s.l[i]], 4000)) {
+      const s = score(`${p.f} ${p.l}`, q) || score(p.l, q) * 0.9;
+      if (s) res.players.push({ p, s: s + p.ovr / 1000 });
+    }
+  }
   res.players.sort((a, b) => b.s - a.s);
   const seen = new Set();
   for (const c of Object.values(world.clubs)) {
@@ -73,7 +83,8 @@ export function search(world, raw) {
 
 function playerLine(world, p) {
   const c = world.clubs[p.club];
-  const club = c ? `${c.name}${c.abroad ? `, ${countryName(c.abroad)}` : ''}${c.id === world.followed ? ' (your club)' : ''}` : 'free agent';
+  const lg = !c && p.club ? leagueOf(world, p.club) : null;
+  const club = lg ? `${trackedClubName(world, p.club)}, ${countryName(lg)}` : c ? `${c.name}${c.abroad ? `, ${countryName(c.abroad)}` : ''}${c.id === world.followed ? ' (your club)' : ''}` : 'free agent';
   const pos = POSITIONS[p.pos] ? POSITIONS[p.pos].name.toLowerCase() : p.pos;
   return `<li><button type="button" class="link" data-player="${p.id}">${esc(playerName(p))}</button>, ${pos}, ${p.age}, ${esc(club)}</li>`;
 }

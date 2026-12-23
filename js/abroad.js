@@ -16,7 +16,7 @@ import { makePlayer, squadTemplate, clubStrength } from './players.js';
 import { namesFor, langGroup } from './data/names2.js';
 import { randomFormation } from './tactics.js';
 import { setupClub, homeGate, fansAfterMatch, leaguePrize, payPrize } from './club.js';
-import { initFinances, initialContract } from './money.js';
+import { initFinances, initialContract, setBudgets } from './money.js';
 import { boardAfterMatch, makeAIManager, salaryFor, levelRep, leaveJob, abroadHooks, badgeOk } from './manager.js';
 import { playFast } from './match.js';
 import { afterMatch } from './squad.js';
@@ -29,6 +29,8 @@ import { bTeamLite, recallAll } from './bteam.js';
 import { hooks } from './hooks.js';
 import { bumpStand, addXp, ensureAbilities } from './ability.js';
 import { startClubsAbroad, startThreshold } from './manager.js';
+import { takeSquad, keepSquad, clubsWith, destinations } from './track.js';
+import { endLoan } from './transfers.js';
 
 const D = 0, H = 1, A = 2, HG = 3;
 let W = null; // the world, for the lite hooks
@@ -81,10 +83,16 @@ function makeFullClub(world, code, lc) {
     tier, slot: -1, abroad: code, lt: lc.t, squad: [], hist: [], str: lc.str, formation: randomFormation(),
     ...(lc.pa ? { pa: lc.pa } : {}),
   };
+  if (lc.rep !== undefined) club.rep = lc.rep;
+  if (lc.own) club.own = lc.own;
+  if (lc.s0 !== undefined) club.s0 = lc.s0;
   world.clubs[club.id] = club;
   const pool = namesFor(code);
   const size = COUNTRY.tiers[tier].squad;
-  for (const pos of squadTemplate(size)) {
+  // The club's real players come with it (track.js); only a club that never had a squad gets a new one.
+  const real = takeSquad(world, lc.id);
+  if (real) for (const p of real) { p.club = club.id; club.squad.push(p.id); }
+  else for (const pos of squadTemplate(size)) {
     // Mostly home players, a few from abroad (named from the same pool: a simplification).
     const p = makePlayer(world, club.id, lc.str, pos);
     // Foreigners only while the country's quota has room.
@@ -100,10 +108,11 @@ function makeFullClub(world, code, lc) {
   restoreBuilt(world, club, lc);
   initFinances(world, club);
   const ranked = club.squad.map(id => world.players[id]).sort((a, b) => b.ovr - a.ovr);
-  ranked.forEach((p, i) => initialContract(world, p, club, i, ranked.length));
+  if (!real) ranked.forEach((p, i) => initialContract(world, p, club, i, ranked.length));
+  if (real) { if (lc.bal !== undefined) { club.fin.bal = lc.bal; setBudgets(world, club); } }
   const tot = ranked.reduce((a, p) => a + p.con.wage, 0);
-  const k = Math.min(1.8, (club.fin.wBudget * (0.85 + rand() * 0.1)) / Math.max(1, tot));
-  ranked.forEach(p => { p.con.wage = Math.max(100, Math.round(p.con.wage * k / 50) * 50); });
+  const k = real ? 1 : Math.min(1.8, (club.fin.wBudget * (0.85 + rand() * 0.1)) / Math.max(1, tot));
+  if (!real) ranked.forEach(p => { p.con.wage = Math.max(100, Math.round(p.con.wage * k / 50) * 50); });
   club.mgr = makeAIManager(world, 30 + (lc.str - 50) * 1.2 + normal() * 6);
   club.board = { conf: 55 + rand() * 20, obj: null, objPos: 0 };
   club.mgrSalary = salaryFor(world, club, club.mgr.rep);
@@ -120,13 +129,30 @@ export function syncStrength(world, code) {
   }
 }
 
+// A club's players go back to the worldwide store with it: loans are settled first, and the academy is let go.
+function leaveDetail(world, c) {
+  for (const id of c.squad.slice()) {
+    const p = world.players[id];
+    if (!p || !p.loan) continue;
+    if (world.clubs[p.loan.from]) { delete p.loan.opt; endLoan(world, p); } else delete p.loan;
+  }
+  for (const id of (c.loanedOut || []).slice()) {
+    const p = world.players[id];
+    if (p && p.loan && p.loan.from === c.id) { delete p.loan.opt; endLoan(world, p); }
+  }
+  const L = world.lite.c[c.abroad];
+  keepSquad(world, c, L && L.clubs[c.id]);
+  for (const id of [...c.squad, ...(c.academy || [])]) { const p = world.players[id]; if (p && p.club === c.id) delete world.players[id]; }
+  c.squad = [];
+}
+
 // Take a country back to results level (used for the new career screen's preview of a country's jobs).
 export function demoteCountry(world, code) {
   if (!world.full || !world.full[code]) return;
   for (const c of Object.values(world.clubs)) {
     if (c.abroad !== code) continue;
     keepBuilt(world, c);
-    for (const id of [...c.squad, ...(c.academy || [])]) delete world.players[id];
+    leaveDetail(world, c);
     if (c.mgr && c.mgr.ai) world.aiMgrs.push(c.mgr);
     delete world.clubs[c.id];
   }
@@ -156,8 +182,7 @@ export function demoteClub(world, lid) {
   const c = world.clubs[lid];
   if (c && c.partial && c.id !== world.followed) {
     keepBuilt(world, c);
-    for (const p of Object.values(world.players)) if (p.loan && p.loan.from === c.id) delete p.loan; // loans out become permanent
-    for (const id of [...c.squad, ...(c.academy || [])]) { const p = world.players[id]; if (p && p.club === c.id) delete world.players[id]; }
+    leaveDetail(world, c);
     if (c.mgr && c.mgr.ai) world.aiMgrs.push(c.mgr);
     delete world.clubs[lid];
     world.vacancies = (world.vacancies || []).filter(v => world.clubs[v.club]);
@@ -202,27 +227,10 @@ export function bTeamDetail(world) {
 }
 
 // ---------- A national manager's players abroad ----------
-// Players at clubs in results-level leagues do not exist, so a nation whose players mostly play in lower divisions
-// or abroad would be picked from too few. While we manage such a nation, the clubs where its players would really
-// be are brought up to detail (reason 'nt'): its own country's lower divisions, and the second divisions of the
-// leagues its players usually move to, each with a few of its players in the squad. At most 24 such clubs; they go
-// back to results level when the job ends.
-const DEST = {
-  UEFA: ['GER', 'ITA', 'ESP', 'FRA', 'NED', 'TUR', 'BEL', 'POR', 'SUI', 'AUT'],
-  CONMEBOL: ['ESP', 'POR', 'ITA', 'MEX', 'USA', 'BRA', 'ARG', 'CHI'],
-  CONCACAF: ['USA', 'USL', 'MNP', 'MEX', 'POR', 'BEL', 'SCO', 'CRC'],
-  CAF: ['POR', 'BEL', 'TUR', 'SWE', 'NOR', 'RSA', 'EGY', 'KSA', 'FRA'],
-  CAF_FR: ['FRA', 'BEL', 'SUI', 'TUR', 'POR', 'KSA', 'QAT', 'MAR'],
-  AFC: ['JPN', 'KOR', 'KSA', 'QAT', 'UAE', 'POR', 'GER', 'BEL', 'AUS'],
-  OFC: ['AUS', 'USL', 'SCO', 'USA'],
-};
+// National squads are picked from clubs in full detail. While we manage a nation short of such players, the clubs
+// that have the most of its better players are brought up to detail (reason 'nt'), at most 24; they go back to
+// results level, players and all, when the job ends.
 const NT_MAX = 24;
-function destinations(code) {
-  const n = NATION[code];
-  if (!n) return [];
-  const key = n.conf === 'CAF' && langGroup(code) === 'FR' ? 'CAF_FR' : n.conf;
-  return (DEST[key] || []).filter(k => k !== code && CFG[k]);
-}
 export function nationalDetail(world) {
   const code = world.mgr && world.mgr.nt ? world.mgr.nt.code : null;
   if (world.ntPool !== code) {
@@ -238,7 +246,10 @@ export function nationalDetail(world) {
   // Candidate clubs, closest to the nation's standard first.
   const opts = [];
   const add = (k, lc, own) => { if (!world.clubs[lc.id] && lc.t < CFG[k].tiers.length) opts.push({ k, lc, own, d: Math.abs((lc.str || 50) - (std - 3)) + (own ? -3 : 0) + rand() * 4 }); };
-  for (const k of Object.keys(world.lite.c)) {
+  // The clubs that really have the most of the nation's better players.
+  const real = clubsWith(world, code, std - 9, 12).filter(x => !world.clubs[x.lc.id] && !(world.full && world.full[x.code]));
+  if (real.length) for (const x of real.slice(0, Math.min(6, NT_MAX - nt))) promoteClub(world, x.code, x.lc.id, 'nt');
+  else for (const k of Object.keys(world.lite.c)) {
     if (world.full && world.full[k]) continue;
     const own = homeNats(k).includes(code), dest = destinations(code).includes(k);
     if (!own && !dest) continue;
@@ -248,17 +259,9 @@ export function nationalDetail(world) {
   // Top divisions abroad are already in detail: a few of the nation's players join the clubs nearest its standard.
   const tops = Object.values(world.clubs).filter(c => c.partial && c.abroad && destinations(code).includes(c.abroad) && !(c.ntAdd && c.ntAdd[code]))
     .map(c => ({ c, d: Math.abs((c.str || 50) - std) + rand() * 3 })).sort((a, b) => a.d - b.d).slice(0, 8);
-  for (const { c } of tops) addNationals(world, c, code, 2);
+  if (!real.length) for (const { c } of tops) addNationals(world, c, code, 2);
   for (const o of opts.slice(0, Math.min(6, NT_MAX - nt))) {
-    const c = promoteClub(world, o.k, o.lc.id, 'nt');
-    if (!c || o.own) continue;
-    // A few of the nation's players in the squad of a club abroad.
-    const pool = namesFor(code), n = 2 + Math.floor(rand() * 3);
-    for (const id of shuffle(c.squad.slice()).slice(0, n)) {
-      const p = world.players[id];
-      p.nat = code; p.nat2 = null; assignDual(p);
-      p.f = pick(pool.first); p.l = pick(pool.last);
-    }
+    promoteClub(world, o.k, o.lc.id, 'nt');
   }
 }
 function addNationals(world, c, code, n) {
@@ -288,6 +291,7 @@ export function scoutClub(world, code, lid) {
   while (sc.length > 20) demoteClub(world, +sc.shift()[0]);
   return c;
 }
+hooks.scoutClub = scoutClub;
 // Weekly: strengths follow squads; clubs that left the top division (or joined it) change detail.
 export function partialWeek(world) {
   continentalDetail(world);

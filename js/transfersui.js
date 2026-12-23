@@ -7,7 +7,7 @@ import { POSITIONS, POS_ORDER, playerName, squadKey } from './players.js';
 import {
   windowFor, nextWindow, askingPrice, clubResponse, playerDemand, playerResponse, completeTransfer, completeLoan, releasePlayer,
   acceptOffer, counterOffer, canRegister, estimateText, knowsExactly, startScouting, loanEndDay, STATUS, STATUS_ORDER, money,
-  playerValue, marketWage, yearsLeft, turnedDown, buyOut, buyoutsLeft,
+  playerValue, marketWage, yearsLeft, turnedDown, buyOut, buyoutsLeft, wageText,
 } from './transfers.js';
 import { totalWages, currencyName, toLocal, fromLocal } from './money.js';
 import { CFG } from './lite.js';
@@ -16,6 +16,7 @@ import { releaseClause, hasClause, addonText, addonWorth, optionText, ADDON_KIND
 import { draftSection, toggleDraft, moveUp } from './draft.js';
 import { isMLS, plan, budgetState, setDP, buyDown, proposeTrade, noFeeInLeague, onWaivers, claim, ROSTER, islotsOf, cashLeft } from './mls.js';
 import { reentryPlayers, toggleReentry } from './reentry.js';
+import { bigMoves } from './playersui.js';
 import { ensureList, listLimit, listText, setListed, isListed } from './registration.js';
 
 let X = null;
@@ -58,7 +59,7 @@ export function transfersView() {
   const offerHtml = offers.length ? `<ul>${offers.map(o => {
     const p = world.players[o.pid], b = world.clubs[o.from];
     const what = o.type === 'loan' ? `want ${esc(playerName(p))} on loan, paying ${o.share}% of his wages${o.opt ? `, with ${optionText(o.opt)}` : ''}` : `bid ${money(o.fee)}${o.addon ? `, plus ${addonText(o.addon)},` : ''} for ${esc(playerName(p))}`;
-    return `<li>${esc(b.name)} (${esc(COUNTRY.tiers[b.tier] ? COUNTRY.tiers[b.tier].name : '')}) ${what}. Expires ${shortDate(o.expires)}.
+    return `<li>${esc(b.name)} (${esc(b.abroad ? CFG[b.abroad].name : COUNTRY.tiers[b.tier] ? COUNTRY.tiers[b.tier].name : '')}) ${what}. Expires ${shortDate(o.expires)}.
       <button type="button" data-offer-accept="${o.id}">Accept</button> <button type="button" data-offer-reject="${o.id}">Reject</button>
       ${o.type === 'buy' ? `<label for="ctr-${o.id}">Counter-offer in ${currencyName()}</label><input id="ctr-${o.id}" type="number" min="0" step="1000" value="${toLocal(askingPrice(world, p))}"> <button type="button" data-offer-counter="${o.id}">Send counter-offer</button>` : ''}</li>`;
   }).join('')}</ul>` : '<p>No offers for your players right now.</p>';
@@ -69,13 +70,14 @@ export function transfersView() {
   <p>${budgetLine()}</p>
   ${foreignRuleLine()}
   <h3>Offers for your players</h3>${offerHtml}
-  <h3>Find players</h3>${searchForm()}${searchResults()}
+  <h3>Find players</h3><p>This search covers clubs your staff follow in full detail. To look at every player in the world, use <button type="button" class="link" data-nav="players">Players worldwide</button>.</p>${searchForm()}${searchResults()}
   <h3>Scouting</h3>${scouting}<p><button type="button" data-nav="scouting">Go to the scouting network</button></p>
   <h3>Your contracts</h3>${contractsTable(c)}
   ${squadListSection(c)}
   ${draftSection(world, esc, estimateText)}
   ${rosterSection(c)}
-  <h3>Latest moves around the country</h3><ul>${recent || '<li>None yet.</li>'}</ul>`;
+  <h3>Latest moves around the country</h3><ul>${recent || '<li>None yet.</li>'}</ul>
+  ${bigMoves()}`;
 }
 
 // North American league: salary budget, designated players, allocation money and trades.
@@ -175,7 +177,7 @@ function searchForm() {
   ${scoutAbroadForm()}`;
 }
 
-// Clubs in countries at results level have no squads to search: scouting a club gives it one.
+// Scouting a club abroad brings it, with the players it really has, into full detail.
 function scoutAbroadForm() {
   const world = W();
   const codes = Object.keys(world.lite.c).filter(k => !(world.full && world.full[k])).sort((a, b) => CFG[a].name.localeCompare(CFG[b].name));
@@ -183,7 +185,7 @@ function scoutAbroadForm() {
   const L = code && world.lite.c[code];
   const clubs = L ? Object.values(L.clubs).filter(c => c.t < CFG[code].tiers.length).sort((a, b) => a.t - b.t || a.name.localeCompare(b.name)) : [];
   return `<h4>Scout a club abroad</h4>
-  <p>Clubs in countries run at results level have no squads to look at until your scouts visit. Choose a club and its players appear in your searches.</p>
+  <p>Choose a club and its players join your searches, ready for offers. You can also open any player from Players worldwide or his club's page and scout him from there.</p>
   <label for="s-acountry">Country</label><select id="s-acountry" data-trc="acountry"><option value="">Choose a country</option>${codes.map(k => `<option value="${k}" ${k === code ? 'selected' : ''}>${esc(CFG[k].name)}</option>`).join('')}</select>
   ${code ? `<label for="s-aclub">Club</label><select id="s-aclub">${clubs.map(c => `<option value="${c.id}">${esc(c.name)}${world.clubs[c.id] ? ' (scouted)' : ''}, ${esc(CFG[code].tiers[c.t].name)}</option>`).join('')}</select>
   <button type="button" data-tr="scoutclub">Send the scouts</button>` : ''}`;
@@ -271,7 +273,7 @@ export function playerTransferBlock(p) {
   const scouted = knowsExactly(world, p);
   const scouting = world.scouting.some(s => s.pid === p.id);
   let html = `<h3>Transfer</h3><p>Rating ${estimateText(world, p)}${scouted ? '' : ' (not scouted)'}.`;
-  if (c) html += ` Contract until June ${p.con.end}. Asking price about ${money(askingPrice(world, p))}.${hasClause(world, p) ? ` Release clause ${money(releaseClause(world, p))}: offer that and ${esc(c.name)} cannot refuse.` : ''}`;
+  if (c) html += ` On ${wageText(world, p)}, contract until June ${p.con.end}. Asking price about ${money(askingPrice(world, p))}.${hasClause(world, p) ? ` Release clause ${money(releaseClause(world, p))}: offer that and ${esc(c.name)} cannot refuse.` : ''}`;
   else html += ' Free agent.';
   html += '</p>';
   html += `<div class="actions">${!scouted && !scouting ? `<button type="button" data-tr-scout="${p.id}">Scout him (one week)</button>` : scouting ? '<span>Scouting report on the way.</span>' : ''}</div>`;
@@ -461,6 +463,7 @@ export function handleClick(b) {
     const sellOn = +document.getElementById(`sell-${p.id}`).value;
     const aoFee = Math.max(0, Math.round(fromLocal(+(document.getElementById(`ao-${p.id}`) || {}).value || 0)));
     const addon = parseAddon(aoFee, (document.getElementById(`aoa-${p.id}`) || {}).value);
+    if (fee > 0 && me.embargo === world.season) { X.announce('We are under a signing ban this season: we can sign free agents and borrow players, but not pay fees.'); return true; }
     if (fee > me.fin.tBudget) { X.announce(`That is more than your transfer budget of ${money(me.fin.tBudget)}.`); return true; }
     const reg = canRegister(world, me, p, false);
     if (!reg.ok) { X.announce(`We could not register him: ${reg.reason}.`); return true; }

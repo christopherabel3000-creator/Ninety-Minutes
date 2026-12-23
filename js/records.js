@@ -3,6 +3,7 @@
 import { COUNTRY, seasonLabel, divisionName } from './world.js';
 import { POSITIONS, playerName } from './players.js';
 import { levelQuality } from './levels.js';
+import { stars, honour } from './track.js';
 import { hooks } from './hooks.js';
 import { addXp, bumpStand } from './ability.js';
 import { nationName, natCompName } from './national.js';
@@ -259,6 +260,7 @@ function giveAward(world, key, p, what) {
   p.aw.push([key, what]);
   p.prest = (p.prest || 0) + (PRESTIGE[key] || 0);
   p.mor = Math.min(100, (p.mor || 60) + (key === 'potm' ? 4 : 10));
+  if (!world.players[p.id]) honour(world, p);
 }
 function myAward(world, key, what, xp, stand) {
   const r = myRec(world);
@@ -325,12 +327,17 @@ function worldRows(world, young) {
   const R = rec(world), out = [];
   const since = world.date - 365;
   const tro = R.trophies.filter(t => t.d >= since);
+  const pool = [];
   for (const p of Object.values(world.players)) {
     const c = p.club && world.clubs[p.club];
-    if (!c || c.nt || c.guest || p.acad) continue;
+    if (!c || c.nt || c.guest || p.acad || p.guest) continue;
     if (young ? p.age > 21 || p.ovr < 66 : p.ovr < 77) continue;
-    const q = levelQuality(c), lf = clamp((q - 55) / 20, 0, 1.1);
-    const x = R.year[p.id];
+    pool.push([p, c, levelQuality(c), R.year[p.id]]);
+  }
+  // Players at the rest of the world's clubs, on what they have done this season.
+  for (const { p, club, q } of stars(world, young ? 66 : 77, young)) pool.push([p, club, q, [p.st.apps, p.st.min, p.st.g, p.st.a, p.st.rs, p.st.cs || 0]]);
+  for (const [p, c, q, x] of pool) {
+    const lf = clamp((q - 55) / 20, 0, 1.1);
     let perf = 0;
     if (x && x[0]) perf = ((x[4] / x[0] - 6.8) * 2.5 + 3 * x[2] / x[0] + 2 * x[3] / x[0] + (p.pos === 'GK' ? 1.5 * x[5] / x[0] : 0)) * Math.min(1, x[0] / 15);
     let t = 0;
@@ -338,7 +345,7 @@ function worldRows(world, young) {
       if (tr.cid === c.id && tr.kind !== 'intl') t += tr.w;
       else if (tr.kind === 'intl' && tr.code === p.nat && (p.caps || 0) >= 3) t += tr.w;
     }
-    out.push({ p, x, score: (p.ovr - 75) * 0.6 + perf * lf + 0.6 * t });
+    out.push({ p, c, x, score: (p.ovr - 75) * 0.6 + perf * lf + 0.6 * t });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -368,7 +375,7 @@ function worldManagers(world) {
 function shortlist(world, y) {
   const R = rec(world);
   const pl = worldRows(world, false).slice(0, 3), yg = worldRows(world, true).slice(0, 3), mg = worldManagers(world).slice(0, 3);
-  const W = { y, short: { wpoy: pl.map(r => [playerName(r.p), world.clubs[r.p.club].name]), wypoy: yg.map(r => [playerName(r.p), world.clubs[r.p.club].name]), wmoy: mg.map(m => [m.name, m.team]) }, list: [], team: [] };
+  const W = { y, short: { wpoy: pl.map(r => [playerName(r.p), r.c.name]), wypoy: yg.map(r => [playerName(r.p), r.c.name]), wmoy: mg.map(m => [m.name, m.team]) }, list: [], team: [] };
   R.world.push(W);
   if (R.world.length > 30) R.world.shift();
   const txt = k => W.short[k].map(([n, t]) => `${n} (${t})`).join(', ');
@@ -382,10 +389,10 @@ function worldWinners(world, y) {
   if (!W) { shortlist(world, y); W = R.world.find(x => x.y === y); }
   const pl = worldRows(world, false), yg = worldRows(world, true), mg = worldManagers(world);
   const lab = String(y);
-  if (pl.length) { const p = pl[0].p; W.list.push(entry('wpoy', p, world.clubs[p.club], `rated ${p.ovr}`)); giveAward(world, 'wpoy', p, lab); }
-  if (yg.length) { const p = yg[0].p; W.list.push(entry('wypoy', p, world.clubs[p.club], `rated ${p.ovr}, age ${p.age}`)); giveAward(world, 'wypoy', p, lab); }
+  if (pl.length) { const p = pl[0].p; W.list.push(entry('wpoy', p, pl[0].c, `rated ${p.ovr}`)); giveAward(world, 'wpoy', p, lab); }
+  if (yg.length) { const p = yg[0].p; W.list.push(entry('wypoy', p, yg[0].c, `rated ${p.ovr}, age ${p.age}`)); giveAward(world, 'wypoy', p, lab); }
   if (mg.length) { W.list.push({ a: 'wmoy', pid: null, name: mg[0].name, club: mg[0].team, v: '' }); if (mg[0].me) myAward(world, 'wmoy', lab, 60, 5); }
-  W.team = teamOf(pl).map(r => { giveAward(world, 'wtoy', r.p, lab); return entry('wtoy', r.p, world.clubs[r.p.club], POSITIONS[r.p.pos].name); });
+  W.team = teamOf(pl).map(r => { giveAward(world, 'wtoy', r.p, lab); return entry('wtoy', r.p, r.c, POSITIONS[r.p.pos].name); });
   news(world, `The ${y} world awards: ${W.list.map(e => `${AWARDS[e.a]}, ${e.name} (${e.club})`).join('; ')}.`);
   const ours = new Set(world.followed && world.clubs[world.followed] ? world.clubs[world.followed].squad : []);
   for (const e of W.team) if (ours.has(e.pid)) news(world, `${e.name} is in the ${AWARDS.wtoy} for ${y}.`);
@@ -417,12 +424,13 @@ export function closePlayerSeason(world, p) {
 }
 
 const MAJOR = new Set(['wpoy', 'wypoy', 'pots1', 'wtoy']);
-export function retired(world, p) {
+export function retired(world, p, club = null) {
   if (!p.aw || !p.aw.some(([k]) => MAJOR.has(k))) return;
   const c = world.clubs[p.club];
-  rec(world).hof.push({ name: playerName(p), nat: p.nat, pos: p.pos, age: p.age, y: world.season, last: c ? c.name : '', apps: p.car.apps, g: p.car.g, a: p.car.a || 0, caps: p.caps || 0, aw: p.aw.slice() });
+  rec(world).hof.push({ name: playerName(p), nat: p.nat, pos: p.pos, age: p.age, y: world.season, last: c ? c.name : club || '', apps: p.car.apps, g: p.car.g, a: p.car.a || 0, caps: p.caps || 0, aw: p.aw.slice() });
 }
 
+hooks.recRetired = retired;
 hooks.recMatch = noteMatch;
 hooks.recOurMatch = ourMatch;
 hooks.recTook = tookClub;

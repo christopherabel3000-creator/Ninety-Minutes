@@ -33,6 +33,7 @@ import { bTeamPlayerBlock } from './bteam.js';
 import { guideView, handleGuideClick } from './guide.js';
 import { initSearchUI, searchView, handleClick as srClick, handleSubmit as srSubmit } from './search.js';
 import { tieText as koText } from './ko.js';
+import { initPlayersUI, playersView, trackedPlayer, handleClick as plClick, handleSubmit as plSubmit } from './playersui.js';
 import { initRecordsUI, recordsView, playerCareer, handleClick as rcClick, handleChange as rcChange } from './recordsui.js';
 
 let world = null;
@@ -110,10 +111,10 @@ function autosave() {
 // ---------- Navigation ----------
 
 const NAV = [
-  ['home', 'Home'], ['search', 'Search'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['tactics', 'Tactics'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
+  ['home', 'Home'], ['search', 'Search'], ['players', 'Players worldwide'], ['tables', 'Tables'], ['fixtures', 'Fixtures'], ['cups', 'Cups'], ['continental', 'Continental'], ['international', 'International'], ['club', 'Squad'], ['tactics', 'Tactics'], ['dressing', 'Dressing room'], ['training', 'Training'], ['transfers', 'Transfers'], ['scouting', 'Scouting'], ['clubpage', 'Club'],
   ['career', 'Career'], ['records', 'Records and awards'], ['review', 'Season review'], ['news', 'News'], ['names', 'Names'], ['saves', 'Save and load'], ['guide', 'How to play'],
 ];
-const NAV_NO_CLUB = ['home', 'search', 'tables', 'cups', 'continental', 'international', 'career', 'records', 'review', 'news', 'names', 'saves', 'guide'];
+const NAV_NO_CLUB = ['home', 'search', 'players', 'tables', 'cups', 'continental', 'international', 'career', 'records', 'review', 'news', 'names', 'saves', 'guide'];
 
 function renderNav() {
   if (!world || !world.mgr || view === 'live' || view === 'report' || view === 'press' || view === 'newcareer') { $nav.hidden = true; return; }
@@ -150,7 +151,8 @@ VIEWS.live = () => liveView();
 VIEWS.report = () => reportView();
 VIEWS.skills = () => skillsView();
 VIEWS.tactics = () => tacticsView();
-VIEWS.player = (id) => playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + bTeamPlayerBlock(world, world.players[id], esc) + playerTransferBlock(world.players[id]) + playerCareer(world, world.players[id]) : '');
+VIEWS.players = () => playersView();
+VIEWS.player = (id) => (!world.players[id] && trackedPlayer(id)) || playerView(id) + (world.players[id] ? playerDressing(world.players[id]) + bTeamPlayerBlock(world, world.players[id], esc) + playerTransferBlock(world.players[id]) + playerCareer(world, world.players[id]) : '');
 VIEWS.dressing = () => dressingView();
 VIEWS.search = (arg) => searchView(arg);
 VIEWS.guide = () => guideView() + (world && world.mgr ? '' : '<div class="actions"><button type="button" data-act="title">Back</button></div>');
@@ -181,7 +183,7 @@ VIEWS.title = () => `
     <li>The dressing room: personalities, a captain and leaders, playing time, player talks with promises, squad meetings and press questions.</li>
     <li>Transfers and rules: scouting networks, squad registration, release clauses, add-ons, loan options, solidarity payments, B teams, and the North American league's salary budget, SuperDraft, trades, waivers and Re-Entry Draft.</li>
     <li>Your career: board expectations, finances, staff, an academy, job offers at home and abroad, and national team jobs with their youth sides.</li>
-    <li>Finding your way: a news digest of what changed since you last played, and search for any player, club or competition.</li>
+    <li>Finding your way: a news digest of what changed since you last played, search for any player, club or competition, and a search of every player in the world by skill, wage, age and contract.</li>
   </ul>
   <div class="actions">
     <button type="button" data-act="continue" id="btn-continue" hidden>Continue</button>
@@ -381,6 +383,7 @@ VIEWS.tables = (arg) => {
     const rows = table(world, div);
     body = `
     ${leagueTable(world, COUNTRY.code, div, rows, { caption: `${tier.slots[s].name} table, ${seasonLabel(world.season)}`, button: clubButton, esc, mine: world.followed })}
+    ${div.ded ? `<p>Points deducted for debts: ${Object.entries(div.ded).map(([id, n]) => `${esc(cname(id))}, ${n}`).join('; ')}.</p>` : ''}
     ${rulesText(tier, s)}
     ${playoffBlock(div)}
     ${latestResults(div)}
@@ -553,7 +556,7 @@ VIEWS.saves = (saves) => {
   <div class="actions">
     ${world && world.followed ? '<button type="button" data-act="export">Export this game to a file</button>' : ''}
     <label for="import-file">Import a save file</label>
-    <input type="file" id="import-file" accept=".json,application/json">
+    <input type="file" id="import-file" accept=".json,.gz,application/json,application/gzip">
   </div>
   ${world && world.followed ? '<h3>Start again</h3><button type="button" data-act="new">New game</button>' : '<button type="button" data-act="title">Back</button>'}`;
 };
@@ -706,6 +709,7 @@ document.addEventListener('click', async (e) => {
   if (scClick(b)) return;
   if (srClick(b)) return;
   if (rcClick(b)) return;
+  if (world && plClick(b)) return;
   if (sqClick(b)) return;
   const d = b.dataset;
   if (world && ['next-match', 'next-day', 'next-week', 'start-season'].includes(d.act)) markSeen(world);
@@ -784,7 +788,7 @@ document.addEventListener('click', async (e) => {
       play(d.act);
       return;
     case 'export':
-      try { exportSave(world, `ninety-minutes-${meta().club.replace(/\W+/g, '-').toLowerCase()}-${world.season}.json`); }
+      try { await exportSave(world, `ninety-minutes-${meta().club.replace(/\W+/g, '-').toLowerCase()}-${world.season}.json`); }
       catch { announce('The save file could not be made. Try again, or free some space on the device.'); return; }
       announce('Save file exported.');
       return;
@@ -860,8 +864,9 @@ document.addEventListener('change', async (e) => {
 
 initTransfersUI({ world: () => world, esc, announce, withRng, autosave, view: () => view, go: (v, arg, focus = true) => go(v, arg, focus) });
 
+initPlayersUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 initSearchUI({ world: () => world, esc, go: (v, arg, focus = true) => go(v, arg, focus) });
-document.addEventListener('submit', e => { if (world) srSubmit(e); else e.preventDefault(); });
+document.addEventListener('submit', e => { if (world) { if (!plSubmit(e)) srSubmit(e); } else e.preventDefault(); });
 initScoutUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });
 initDressingUI({ world: () => world, esc, announce, withRng, autosave, go: (v, arg, focus = true) => go(v, arg, focus), renew: pid => trClick({ dataset: { trRenew: String(pid) } }) });
 initClubUI({ world: () => world, esc, announce, autosave, go: (v, arg, focus = true) => go(v, arg, focus) });

@@ -25,6 +25,7 @@ import { liteAdvance, liteStep, liteTable, overallDiv, CFG } from './lite.js';
 import { attach as attachAbroad, nextLiteUserDay, liteMatchDay, abroadWeek, partialWeek } from './abroad.js';
 import { contAdvance, playContDay, nextContDay, nextClubContDay, englishContDates, dropGuests } from './continental.js';
 import { clearContClashes } from './cups.js';
+import { trackWeek, trackYear, trackSummer, grow } from './track.js';
 import { clearLiteClashes } from './clashes.js';
 import { intlAdvance, intlBlankDays } from './national.js';
 
@@ -89,6 +90,8 @@ export function startSeason(world) {
       world.divisions.push({ key: divKey(t, s), t, s, clubs, fx, st, done: false, po: null, lastDay: dates[dates.length - 1] });
     });
   });
+  // Points taken off clubs whose debts got out of hand (track.js).
+  for (const d of world.divisions) for (const id of d.clubs) { const c = world.clubs[id]; if (c.pen) { d.st[id][6] -= c.pen; (d.ded = d.ded || {})[id] = c.pen; delete c.pen; } }
   newSeasonState(world);
   residencyYear(world);
   trainingYear(world);
@@ -366,6 +369,7 @@ export function prepareDay(world, day) {
     if (world.phase === 'season') managerWeek(world, positionsMap(world)); else managerWeek(world, {});
     if (world.mgr) abroadWeek(world);
     partialWeek(world);
+    trackWeek(world);
     world.nextWeek += 7;
   }
   world.date = day;
@@ -394,6 +398,7 @@ export function advanceDay(world, override = null) {
       return report;
     }
     summerDay(world);
+    trackSummer(world);
     managerSummer(world);
     if (world.followed) ensureMinimum(world, world.clubs[world.followed]);
     startSeason(world);
@@ -533,6 +538,7 @@ export function endSeason(world, report) {
   });
 
   offseasonSquads(world, new Set(moves.up), new Set(moves.down));
+  trackYear(world);
   tierStrengths(world);
   calibrate(world);
 
@@ -553,6 +559,12 @@ function offseasonSquads(world, promoted, relegated) {
   for (const club of Object.values(world.clubs)) {
     // Reputation drifts toward the level the club now plays at (its own country's), plus its natural size.
     club.rep = club.rep * 0.72 + (levelQuality(club) + (club.size - 50) / 50 * levelSpread(club)) * 0.28;
+    // Success makes a club bigger over the years, and failure smaller.
+    if (!club.nt && !club.guest) {
+      const h = club.hist[club.hist.length - 1], ll = club.abroad ? club.lastLite : h && h[0] === world.season ? { pos: h[3], n: h[4] } : null;
+      grow(club, promoted.has(club.id) || (club.abroad && ll && /promot/i.test(ll.note)), relegated.has(club.id) || (club.abroad && ll && /relegat/i.test(ll.note)), ll && ll.n > 1 ? (ll.pos - 1) / (ll.n - 1) : 0.5);
+      if (club.own && --club.own.left <= 0) delete club.own;
+    }
     if (promoted.has(club.id)) club.rep += 0.8;
     if (relegated.has(club.id)) club.rep -= 0.5;
     for (const id of club.squad.slice()) {

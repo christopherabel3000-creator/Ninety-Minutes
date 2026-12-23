@@ -50,7 +50,7 @@ Per-country data is researched country by country and stored in data files, one 
 To keep a 210-country world fast (as built; section 20 has the detail):
 - **Full detail:** England always, plus the country you manage in and the one before it. Every club has a squad, staff, finances and a board; every match is played from the squads.
 - **Partial detail:** while you manage a top-division club, every top division in your confederation; while you manage a national team, every top division in the world. Clubs have full squads and finances, but their leagues are played from squad strength, and they train, develop youth and trade every other week.
-- **Results only:** everything else. Scores, tables, champions, promotions and relegations still happen, from each club's strength, so the world stays alive and coefficients stay accurate. Players at these clubs do not exist until a club is scouted.
+- **Results only:** everything else. Real squads with contracts and budgets (section 43), quick results worked out from each club's best eleven, and who played, scored and assisted.
 - Taking a job in a results-only country brings it up to full detail straight away.
 
 ## 4. Competitions
@@ -926,3 +926,39 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Tested on the live engine: all 121 league systems (184 divisions), all 217 national teams, clubs of different countries against each other, and ratings from 20 to 90. Goals average 2.68 a match worldwide and between 2.65 and 2.72 in every band of ratings.
 - Matches that are not played by the engine (leagues that are not being followed, their cups, and continental ties between clubs without squads in the game) use `clubGoals` in `comp.js`, fitted to the engine and limited in a hopeless mismatch. Before, it made rating gaps count far too much, with scores up to 30-0. **If the engine changes, fit it again**, so that a league behaves the same whether or not it is being followed.
 - National teams use their own scale (`eloStr`) and formula, which already agreed with the engine.
+
+## 43. Every player in the world (December 2026)
+
+About 65,000 players at every club in a level that is played out, about 2,800 clubs in 121 countries, outside full detail (`js/track.js`, screens in `js/playersui.js`). Clubs in the regional leagues below have no squads.
+
+### Decisions (Christopher, 23 December 2026)
+- Players move clubs, age, improve, decline and retire everywhere, and a team's strength comes from its real players.
+- Wages follow skill, clubs have real budgets, and squads stay realistic.
+- Clubs can rise and fall freely. Whole leagues drift slowly, by about five points either way.
+- Money trouble brings forced sales and a signing ban, with points deducted only for serious, lasting debt. Clubs never fold.
+- Rich owners take over one or two clubs a season in the whole world, always reported.
+- Wages at other clubs are estimates until the player is scouted.
+- Regional leagues are not tracked: a promoted club gets a squad, and a relegated club's players become free agents.
+
+### The store
+- `world.wp` holds typed arrays, one entry a player: names (as numbers into one list), nationality, position, age, all 18 skills (to half a point), rating, potential, contract, season and career totals. About 65 bytes a player. Season-by-season history is kept only for players rated 75 or more, each division's three top scorers, capped players and anyone who has been in full detail.
+- A player is in the store or in `world.players`, never both, and keeps his number for life. `takeSquad` brings a club into full detail and `keepSquad` sends it back, players, balance and all. Visiting continental opponents are copies of the real squad, and their goals are written back.
+- Lists are kept in slot order so a loaded game carries on exactly like one that was not saved.
+- Save files hold the arrays as base64 and are compressed where the browser can; older plain files still load. Save version 16: older saves get squads made at each club's present strength.
+
+### Money
+- Income: England's five levels and its feeder leagues are points on one smooth curve of league standard against income (`leagueIncome` in club.js), by club size, so a league between two levels earns something between. It applies to clubs abroad in full detail too. League place moves it by up to 8% either way, and each country's economy wanders slowly.
+- Boards allow 45 to 65% of income for wages. A badly run club gambles on more. Budgets tighten when the bank is low and stop in debt.
+- 1 July: accounts settled (half of anything above a reserve of 40% of income goes to the owners), contracts ended, youngsters in, budgets set. March: renewals. Owing a quarter of a year's income brings a signing ban; owing half for two summers brings nine points off at the start of the next season, with part of the debt written off. The same rules apply to clubs in full detail, ours included.
+- Players take a 20% wage cut on relegation. Success makes a club bigger and failure smaller, slowly, with a pull back to its natural size.
+
+### The market
+- Each week in its country's window a club looks at its weakest position, mostly at home, among players it can pay who want to come: more money, a bigger club or more games. Foreign player limits apply. Clubs keep 20 to 28 players; one short of twenty signs free agents, then youngsters.
+- English and other full-detail computer clubs buy from tracked clubs, and about as many go the other way. Tracked clubs also bid for players we list.
+- Balance comes from `measure`: each level is compared with where it began, and its youngsters (and, beyond three points, a nudge of at most two points a year) ease it back. **After changing anything about player development, intake or the market, rerun a simulation of 20 seasons.**
+
+### Results (December 2026)
+- Two worlds of 22 seasons, and a third of 16 after the last change to how small leagues are held near their level: typical league within half a point of where it began, nine in ten within about 3, the furthest about 6 (tiny leagues such as Andorra's move most). England as before.
+- 150 to 165 tracked players rated 80 or more at any time, wages about 40 to 60% of income at the top levels, squads of 19 to 28, about 1% of clubs in debt, up to 30 under a signing ban.
+- Wages by rating after 22 seasons (middle player): 60s £5,600 a week, 70s £27,000, 80s £79,000 (many are young and on old deals).
+- A season takes about 35 seconds in testing against 27 before. A save grows from about 9 to 18 MB in the first year and to about 26 MB after 22 seasons; exported files are 3 to 4 MB early in a career.

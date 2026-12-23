@@ -9,6 +9,7 @@ import { allocate } from './geo.js';
 import { dayNumber, seasonLabel } from './world.js';
 import { tieLeg, applyLeg, tieText, roundNames } from './ko.js';
 import { clubGoals } from './comp.js';
+import { hooks } from './hooks.js';
 
 export const CFG = Object.fromEntries(COUNTRIES.map(c => [c.code, c]));
 // The stretched rating scale (scale.js) applies to every level's target rating.
@@ -34,6 +35,8 @@ export function createLite(world) {
     if (world.lite.c[C.code]) continue;
     const L = genCountry(world, C);
     world.lite.c[C.code] = L;
+    // Every club in a level that is played out has a real squad (track.js).
+    if (hooks.track) hooks.track.trackCountry(world, C.code);
     // A new world begins on 1 June, when a few seasons that end in June are still being finished: every country
     // is set up in the season it will be in on 1 July.
     const y = seasonFor(C, Math.max(world.date, dn(world.season, [7, 1])));
@@ -255,6 +258,7 @@ function newSeason(world, L, y) {
     divs.forEach(d => d.fx.sort((p, q) => p[D] - q[D]));
   });
   L.cups = (C.cups || []).map(cu => makeCup(L, C, cu, cal, y));
+  if (hooks.track && world.wp) hooks.track.penalties(world, L);
   if (liteHooks.seasonStart) liteHooks.seasonStart(world, L);
 }
 
@@ -378,8 +382,16 @@ export function averages(L, t) {
 
 const pois = l => poisson(Math.max(0.05, l));
 
-function sim(L, host, away, neutral, ko) {
+function sim(world, L, host, away, neutral, ko) {
   if (liteHooks.play) { const r = liteHooks.play(L, host, away, neutral, ko); if (r) return r; }
+  const res = simGoals(L, host, away, neutral, ko);
+  if (hooks.track && world.wp) {
+    const et = res.et || [0, 0];
+    hooks.track.played(world, host, res.hg + et[0], res.ag + et[1]); hooks.track.played(world, away, res.ag + et[1], res.hg + et[0]);
+  }
+  return res;
+}
+function simGoals(L, host, away, neutral, ko) {
   const a = L.clubs[host], b = L.clubs[away];
   const [lh, la] = clubGoals(a.str, b.str, neutral);
   const hg = pois(lh), ag = pois(la);
@@ -524,7 +536,7 @@ export function liteStep(world, L, day) {
         const f0 = div.fx[div.ptr];
         if (liteHooks.held && liteHooks.held(L, f0[H], f0[A], f0[D])) break;
         const f = div.fx[div.ptr++];
-        const r = sim(L, f[H], f[A], false, null);
+        const r = sim(world, L, f[H], f[A], false, null);
         f[HG] = r.hg; f[AG] = r.ag;
         record(L, f[H], f[A], r.hg, r.ag);
         progress = true;
@@ -541,8 +553,8 @@ export function liteStep(world, L, day) {
       progress = true;
     });
     if (makePost(L, C)) progress = true;
-    for (const K of L.ko) if (stepKO(L, K, day)) progress = true;
-    for (const cup of L.cups) if (stepCup(L, cup, day)) progress = true;
+    for (const K of L.ko) if (stepKO(world, L, K, day)) progress = true;
+    for (const cup of L.cups) if (stepCup(world, L, cup, day)) progress = true;
     if (!L.over && L.tdone.every(x => x !== null) && L.ko.every(K => K.done) && postComplete(L, C) && L.cups.every(c => c.done)) {
       finishSeason(world, L);
       progress = true;
@@ -825,7 +837,7 @@ function makeMLS(L, day) {
 
 function roundRule(K) { return (K.ruleByRound && K.ruleByRound[K.r]) || K.rule || {}; }
 
-function stepKO(L, K, day) {
+function stepKO(world, L, K, day) {
   if (K.done) return false;
   let prog = false;
   if (K.wait) { if (!tryRelFinal(L, K)) return false; prog = true; }
@@ -833,7 +845,7 @@ function stepKO(L, K, day) {
     for (const f of K.gfx) {
       if (f[HG] >= 0 || f[D] > day) continue;
       if (liteHooks.held && liteHooks.held(L, f[H], f[A], f[D])) continue;
-      const r = sim(L, f[H], f[A], false, null);
+      const r = sim(world, L, f[H], f[A], false, null);
       f[HG] = r.hg; f[AG] = r.ag; prog = true;
     }
     if (!K.gfx.every(f => f[HG] >= 0)) return prog;
@@ -862,7 +874,7 @@ function stepKO(L, K, day) {
     for (const t of R.ties) {
       const lg = tieLeg(t, K.leg, rule);
       if (!lg) continue;
-      applyLeg(t, K.leg, rule, lg, sim(L, lg.host, lg.away, lg.neutral, lg.ko));
+      applyLeg(t, K.leg, rule, lg, sim(world, L, lg.host, lg.away, lg.neutral, lg.ko));
     }
     K.leg++;
     prog = true;
@@ -977,7 +989,7 @@ function drawCup(L, cup) {
   R.drawn = true;
 }
 
-function stepCup(L, cup, day) {
+function stepCup(world, L, cup, day) {
   if (cup.done) return false;
   let prog = false;
   let R = cup.rounds[cup.r];
@@ -985,7 +997,7 @@ function stepCup(L, cup, day) {
     if (liteHooks.held && R.ties.some(t => liteHooks.held(L, t.h, t.a, R.days[cup.leg]))) break;
     for (const t of R.ties) {
       const lg = tieLeg(t, cup.leg, {});
-      if (lg) applyLeg(t, cup.leg, {}, lg, sim(L, lg.host, lg.away, lg.neutral, lg.ko));
+      if (lg) applyLeg(t, cup.leg, {}, lg, sim(world, L, lg.host, lg.away, lg.neutral, lg.ko));
     }
     cup.leg++;
     prog = true;
@@ -1119,18 +1131,24 @@ function finishSeason(world, L) {
     }
   };
   fill();
+  const before = {};
   for (const c of Object.values(L.clubs)) {
     const was = c.t;
+    before[c.id] = was;
     c.t = next[c.id] ?? c.t;
     const tier = C.tiers[c.t];
     const target = tier ? tier.quality + tier.spread * (c.size - 50) / 50 : C.feeder.quality + (c.size - 50) / 25;
-    if (C.roster) { rosterSummer(C, c); c.str = c.str * 0.45 + rosterStrength(C, c) * 0.55 + normal() * 1.2; }
+    // A club with a real squad is as strong as its players; only the regional leagues are still a formula.
+    if (C.roster) rosterSummer(C, c);
+    if (hooks.track && world.wp && hooks.track.isTracked(world, c.id)) { /* set by its squad */ }
+    else if (C.roster) { c.str = c.str * 0.45 + rosterStrength(C, c) * 0.55 + normal() * 1.2; }
     else c.str = c.str * 0.74 + target * 0.26 + normal() * 1.3 + (c.t < was ? 0.6 : c.t > was ? -0.4 : 0);
     if (c.t === n && was < n) c.hist.push({ s: L.label, t: n, div: 'Feeder leagues', pos: 0, n: 0, pts: 0, note: 'Dropped to the feeder leagues' });
     if (was === n && c.t < n) c.hist.push({ s: L.label, t: n, div: 'Feeder leagues', pos: 0, n: 0, pts: 0, note: 'Promoted from the feeder leagues' });
     if (!C.tiers[c.t] || !C.tiers[c.t].closed) c.gset = false;
   }
   if (L.history.length > 60) L.history.shift();
+  if (hooks.track && world.wp) hooks.track.trackSeason(world, L, before);
   if (liteHooks.seasonEnd) liteHooks.seasonEnd(world, L);
   newSeason(world, L, L.season + 1);
 }

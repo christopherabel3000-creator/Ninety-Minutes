@@ -14,12 +14,13 @@ import { setupClubs } from './club.js';
 import { tierStrengths } from './season.js';
 import { newSeasonState } from './squad.js';
 import { createLite, CFG as CFG_REF } from './lite.js';
+import { trackAll, startStore } from './track.js';
 import { createCont } from './continental.js';
 import { createIntl } from './national.js';
 import { COUNTRIES } from './data/countries.js';
 const COUNTRY_CODES = COUNTRIES.map(c => c.code);
 
-export const SAVE_VERSION = 15;
+export const SAVE_VERSION = 16;
 export const COUNTRY = ENGLAND;
 // The stretched rating scale (scale.js) for England's levels and feeder leagues.
 for (const t of COUNTRY.tiers) rescaleTier(t);
@@ -137,6 +138,7 @@ export function createWorld(seed) {
   world.nextWeek = world.date + 7;
   newSeasonState(world);
   for (const c of Object.values(world.clubs)) c.str = clubStrength(world, c);
+  startStore(world);
   createLite(world);
   createCont(world);
   setAllObjectives(world);
@@ -261,6 +263,14 @@ export function migrate(world) {
       }
     }
     world.version = 15;
+  }
+  if (world.version === 15) {
+    // Every club in the world gets a real squad, matching its present strength, with contracts and money.
+    seedRng(world.rng);
+    for (const L of Object.values(world.lite.c)) for (const lc of Object.values(L.clubs)) if (world.clubs[lc.id]) lc.rep = undefined;
+    trackAll(world);
+    world.rng = rngState();
+    world.version = 16;
   }
   // A save made in the middle of a match against a foreign club: take the visiting squad back out.
   for (const c of Object.values(world.clubs || {})) if (c.guest) { for (const id of c.squad) delete world.players[id]; delete world.clubs[c.id]; }

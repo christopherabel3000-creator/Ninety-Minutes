@@ -18,6 +18,7 @@ import { draftOrder } from './draft.js';
 import { abOf, grow } from './ability.js';
 import { eligibleForReentry, enterReentry, reentryWeek } from './reentry.js';
 import { countryOf } from './foreign.js';
+import { buyTracked, suitor, bigMove } from './track.js';
 import { hooks } from './hooks.js';
 import { playerValue, marketWage, yearsLeft, roundFee, money, setBudgets, totalWages, initialContract, statusForRank, STATUS_ORDER, STATUS, initFinances } from './money.js';
 
@@ -234,8 +235,9 @@ export function completeTransfer(world, p, buyer, fee, contract, opts = {}) {
   p.con = { wage: contract.wage, end: contractEnd(world, contract.years), status: contract.status };
   p.listed = false; p.loanListed = false; p.pre = null;
   p.mor = Math.min(100, p.mor + 10);
-  const how = seller ? `from ${seller.name} for ${fee ? money(fee) : 'nothing'}` : 'on a free transfer';
-  world.transfers.unshift({ d: world.date, pid: p.id, name: playerName(p), from: seller ? seller.name : 'Free agent', to: buyer.name, fee, loan: false });
+  const how = seller || opts.from ? `from ${seller ? seller.name : opts.from} for ${fee ? money(fee) : 'nothing'}` : 'on a free transfer';
+  world.transfers.unshift({ d: world.date, pid: p.id, name: playerName(p), from: seller ? seller.name : opts.from || 'Free agent', to: buyer.name, fee, loan: false });
+  if (seller && fee && world.wp) bigMove(world, playerName(p), p.id, seller.name, buyer.name, fee);
   if (world.transfers.length > 300) world.transfers.length = 300;
   news(world, buyer.id, `${playerName(p)} has signed for us ${how}${comp ? `, plus ${money(comp)} compensation` : ''}${opts.addon ? `, plus ${addonText(opts.addon)}` : ''}${opts.clause ? ', paying his release clause' : ''}.`);
   const regNote = onJoin(world, buyer, p);
@@ -521,6 +523,16 @@ function aiTry(world, club, kind) {
     const score = p.ovr + (p.age <= 23 ? Math.max(0, p.pot - p.ovr) * 0.3 : 0) - (p.age >= 30 ? (p.age - 29) * 1.5 : 0) - fee / Math.max(1, club.fin.tBudget) * 3;
     if (score > bestScore) { bestScore = score; best = { p, fee, d }; }
   }
+  // Some of their business is with the rest of the world's clubs.
+  if (kind === 'window' && need.q >= 40 && chance(best ? 0.25 : 0.6) && !noFeeInLeague(club, club)) {
+    const t = buyTracked(world, club, need.key, need.q, room, { demand: p => { const f = { ...p, club: 0, con: { wage: p.con.wage } }, d = playerDemand(world, f, club); return d.willing ? d : null; }, ok: p => canRegister(world, club, { ...p, club: 0 }, false).ok });
+    if (t) {
+      const { p, fee, d } = t;
+      p.club = 0; p.con = null; world.players[p.id] = p;
+      completeTransfer(world, p, club, fee, { wage: d.wage, years: d.years, status: d.status }, { from: t.f.lc.name });
+      return;
+    }
+  }
   if (!best) return;
   const { p, fee, d } = best;
   if (p.club === world.followed) {
@@ -614,6 +626,8 @@ export function marketWeek(world) {
   for (const club of clubs) {
     if (club.id === world.followed) continue;
     // Partly-detailed clubs abroad do their business every other week, twice as keenly.
+    // A club in debt puts its most valuable player up for sale.
+    if (w && club.fin.bal < 0) { const v = club.squad.map(id => world.players[id]).filter(p => p && p.con && !p.loan && !p.bt).sort((a, b) => playerValue(world, b) - playerValue(world, a))[0]; if (v) v.listed = true; }
     const slow = club.partial;
     if (slow && (wk + (+club.id || 0)) % 2) continue;
     const k = slow ? 2 : 1;
@@ -693,6 +707,14 @@ function aiLoanOpt(world, p) {
 }
 
 function offerFor(world, p, type) {
+  // Clubs anywhere in the world may want him: one that does is brought into full detail to make its offer.
+  if (type === 'buy' && chance(0.35)) {
+    const ask = askingPrice(world, p), c = suitor(world, p, ask * 0.7, hooks.scoutClub);
+    if (c && canRegister(world, c, p, false).ok) {
+      const fee = roundFee(Math.min(c.fin.tBudget, ask * (0.65 + rand() * 0.45)));
+      if (fee >= ask * 0.5) { world.offers.push({ id: world.nextOfferId++, pid: p.id, from: c.id, fee, type, share: 0, status: 'open', expires: world.date + 7, addon: aiAddon(fee) }); return; }
+    }
+  }
   const clubs = Object.values(world.clubs).filter(c => c.id !== world.followed && c.fin && !c.abroad && c.tier < COUNTRY.tiers.length);
   const fits = clubs.filter(c => (type === 'loan' ? p.ovr >= c.rep - 4 && c.tier >= world.clubs[world.followed].tier : p.ovr >= c.rep - 3) && canRegister(world, c, p, type === 'loan').ok);
   const c = pick(fits.length ? fits : clubs);
@@ -820,6 +842,14 @@ export function estimate(world, p) {
 export function estimateText(world, p) {
   const e = estimate(world, p);
   return e.exact ? `${p.ovr}` : `about ${e.lo} to ${e.hi}`;
+}
+
+// A player's wage in words: exact once we know him, otherwise what our scouts would guess. short: for a table cell.
+export function wageText(world, p, short = false) {
+  const w = p.con ? p.con.wage : 0, tail = short ? '' : ' a week';
+  if (knowsExactly(world, p)) return `${money(w)}${tail}`;
+  const mid = w * (0.9 + ((p.id * 7919) % 21) / 100);
+  return `about ${money(mid * 0.85)} to ${money(mid * 1.15)}${tail}`;
 }
 
 export function startScouting(world, p) {

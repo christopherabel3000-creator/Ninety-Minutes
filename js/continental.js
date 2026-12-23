@@ -18,6 +18,7 @@
 // Simplifications: qualifying losers are not passed down to the competition below, except the clubs losing
 // in the last European qualifying round, who drop into the next competition's league phase; league-phase
 // opponents are drawn at random (avoiding clubs from the same country) rather than from pots.
+import { hooks } from './hooks.js';
 import { shuffle, rand } from './rng.js';
 import { CFG } from './lite.js';
 import { COUNTRY, seasonLabel } from './world.js';
@@ -185,7 +186,8 @@ const PRIZE = {
 };
 function pay(world, key, amount) {
   if (!amount) return;
-  const c = world.clubs[parseKey(key)[1]];
+  const [code, id] = parseKey(key), c = world.clubs[id];
+  if (!c && code !== 'ENG') { const L = world.lite && world.lite.c[code], lc = L && L.clubs[id]; if (lc && lc.bal !== undefined) { lc.bal += amount; lc.tb = (lc.tb || 0) + Math.round(amount * 0.3); } }
   if (!c || !c.fin) return;
   c.fin.bal += amount;
   if (c.fin.led) c.fin.led.prize += amount;
@@ -1389,6 +1391,12 @@ function playOne(world, comp, m, override) {
   if (ov) res = ov;
   else if (isFullKey(world, m.h) && isFullKey(world, m.a)) res = playFast(world, parseKey(m.h)[1], parseKey(m.a)[1], { tier: COUNTRY.tiers[0], neutral: m.neutral, knockout: m.ko, uefa: comp.conf === 'UEFA' });
   else res = simClubs(strOf(world, m.h), strOf(world, m.a), m.neutral, m.ko);
+  // Appearances and goals for clubs at results level.
+  if (hooks.track && world.wp && !ov) {
+    const et = res.et || [0, 0], hg = res.hg + et[0], ag = res.ag + et[1];
+    if (!isFullKey(world, m.h)) hooks.track.played(world, parseKey(m.h)[1], hg, ag);
+    if (!isFullKey(world, m.a)) hooks.track.played(world, parseKey(m.a)[1], ag, hg);
+  }
   if (ov || (isFullKey(world, m.h) && isFullKey(world, m.a))) {
     const hId = m.hId, aId = m.aId;
     if (world.clubs[hId] && world.clubs[aId]) afterMatch(world, res, hId, aId, 0, true);
@@ -1543,7 +1551,11 @@ export function loadGuest(world, key) {
   const id = g ? g.id : GUEST_BASE + world.cont.nextGuest;
   const club = { id, guest: true, key, name: info.name, town: info.town || '', tier: 99, slot: 0, squad: [], academy: [], formation: '4-4-2', hist: [], rep: Math.round(info.str), str: info.str, lat: 0, lon: 0 };
   world.clubs[id] = club;
-  if (g && g.players) {
+  const own = hooks.track && world.wp ? hooks.track.guestSquad(world, parseKey(key)[1]) : null;
+  if (own) {
+    // The club's real squad, on loan from the worldwide store for the match.
+    for (const p of own) { p.club = id; p.guest = true; world.players[p.id] = p; club.squad.push(p.id); }
+  } else if (g && g.players) {
     for (const p of g.players) { world.players[p.id] = p; club.squad.push(p.id); }
   } else {
     for (const code of squadTemplate(22)) {
@@ -1563,6 +1575,7 @@ export function dropGuests(world) {
     const c = world.clubs[g.id];
     if (!c || !c.guest) continue;
     g.players = c.squad.map(pid => world.players[pid]).filter(Boolean);
+    if (hooks.track && world.wp && hooks.track.guestBack(world, g.players)) { for (const p of g.players) delete world.players[p.id]; g.players = null; delete world.clubs[g.id]; continue; }
     for (const p of g.players) { p.cond = 100; p.inj = null; p.ban = 0; delete world.players[p.id]; }
     delete world.clubs[g.id];
     void key;
