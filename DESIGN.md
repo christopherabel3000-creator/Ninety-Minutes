@@ -876,8 +876,13 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 ### How a match plays
 - About two possessions a minute. Each starts deep, in midfield, or where the ball was won, and has to get out from the back (or go long over it), through midfield, and past the defence on the right, the left or in the middle. Each step compares the players in that area. Attacks lean towards the side where the opponents are weakest.
 - A lost ball can become a counter-attack: more likely when the side that lost it had men forward or a high line, and when the other side is quick or plays on the counter. A ball won near goal by the press is a chance at once.
-- Skills: `Q` in `match.js` lists which skills count in each contest. Every one of the 14 outfield and 4 goalkeeping skills has an effect of its own; pace is the most valuable, by a small margin. Work rate helps pressing, covering and winning the ball, and does not tire a player. Crossing decides wide attacks and the delivery of corners and cut-backs. Dribblers can beat their man one against one.
-- Goalkeepers: reflexes stop shots; handling decides what is held, pushed wide or spilled; a keeper with command of his area comes out and claims crosses and corners; one with a good kick finds men with long balls and can start a quick counter from a catch.
+- **Nothing is judged against a fixed standard** (rule set 23 December 2026). Every check compares the two sides: what one player is trying, against whoever is trying to stop him. There is still luck, but never a test that looks at one player alone. New checks must follow the same rule.
+  - `Q` in `match.js` lists the skills of each area of the pitch (building up against the press, midfield against midfield, attack against defence in each lane).
+  - `DUEL` lists the man-against-man contests, with the skills on each side: a cross against the man closing it down, the final pass against the man reading it, dribbling past a man, running in behind him, finding space in the box, rising above him, a corner against the markers, a loose ball, a mistimed challenge (fouls, cards and penalties), and own goals.
+  - `EVEN` allows for different skills running at different levels, so that a duel between equally rated players is an even one at any level.
+- A chance is decided in two steps. First, does he get free of his marker: by his pace, dribbling, movement or leap, or because the ball he is given beats the defender? That sets how good the chance is and how likely a block is. Then the shot against that goalkeeper.
+- Goalkeepers: shots against reflexes; the power of the shot against his handling; his command of the area against the delivery and the men attacking it; his kicking against their press, their back line or how fast they get back; the offside line's timing against the runners'.
+- Things that are not contests stay as they are: which player is involved, tiredness, injuries, a manager's or assistant's own judgement, and luck such as the woodwork.
 - Tiredness takes the legs first (pace, strength, work rate), then the touch.
 
 ### Systems
@@ -910,9 +915,9 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Goalkeepers: a goal about once in 1,000 matches, and an assist from a long clearance about once in 200. With the keeper upfield, a cleared ball can end in an empty net.
 
 ### Balance (24,000 matches at every English level)
-- 2.7 goals and 2.75 expected goals a match, 44% home wins, 25% draws, 22 shots, 3.4 offsides.
+- 2.76 goals and 2.73 expected goals a match, 44% home wins, 24% draws, 22 shots, 3.7 offsides. Each English division averages between about 2.65 and 2.85 goals: before every check became a contest, the lower ones scored less because they were measured against a top-flight standard.
 - Tactics were balanced by tournament (23 December 2026): random set-ups against random set-ups at equal strength (15 formations and 29,160 combinations of instructions, 437,400 in all), then the 120 strongest predicted ones replayed about 3,300 times each with fresh matches. The final round was 830,801 matches.
   - An average set-up earns 1.36 points a match. Each formation, style and instruction averages between 1.34 and 1.38 against the field.
-  - The best set-up found earns about 1.54, and the 120 strongest average 1.48. Before this work they were about 1.65 and 1.61.
-  - The stronger side wins 46% of matches with a 3-point rating advantage, 54% with 5, 71% with 10, 84% with 15 and 93% with 20 (top-flight level; gaps count for less lower down).
+  - The best set-ups found earn about 1.55, and the 120 strongest average 1.47. Before this work they were about 1.65 and 1.61.
+  - The stronger side wins about 55% of matches with a 5-point rating advantage, 73% with 10 and 94% with 20 (top-flight level; gaps count for less lower down).
 - The numbers to adjust are in `K` at the top of `match.js`.

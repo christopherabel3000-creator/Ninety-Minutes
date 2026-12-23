@@ -250,6 +250,16 @@ export const commentary = {
   freekickShort: (m, A, k) => pk(m, 'fkS', [`${A.name} play the free kick short. ${N(m, k)} looks for an opening.`, `A short free kick from ${N(m, k)}.`]),
   cleared: (m, D, id) => pk(m, 'clr', [`${Nd(m, id, D)} heads it clear.`, `${D.name} clear their lines.`, `Cleared by ${Nd(m, id, D)}.`, `${Nd(m, id, D)} gets his head to it first.`, `${D.name} scramble it away.`, `${Nd(m, id, D)} hacks it to safety.`]),
 
+  // How the scorer-to-be got away from his man.
+  getsFree: (m, c) => {
+    const s = N(m, c.sid), d = N(m, c.did), by = c.cid && c.cid !== c.sid ? N(m, c.cid) : null;
+    if (c.how === 'ball' && by) return pk(m, 'fBall', [`The ball from ${by} takes ${d} out of the game.`, `${by} picks him out perfectly, away from ${d}.`, `${d} can't stop the delivery from ${by}.`]);
+    if (c.how === 'run') return pk(m, 'fRun', [`${s} has the pace to get away from ${d}.`, `${s} times his run and leaves ${d} behind.`, `${d} can't live with the run of ${s}.`]);
+    if (c.how === 'dribble') return pk(m, 'fDri', [`${s} goes past ${d}!`, `${s} leaves ${d} standing.`, `Quick feet from ${s}, and ${d} is beaten.`]);
+    if (c.how === 'aerial') return pk(m, 'fAir', [`${s} climbs above ${d}.`, `${d} loses ${s} in the air.`]);
+    return pk(m, 'fMov', [`${s} finds a yard on ${d}.`, `${s} slips away from ${d}.`]);
+  },
+  poorCross: (m, a, d) => pk(m, 'poorX', [`${N(m, d)} closes down ${N(m, a)}, and the cross is a poor one.`, `${N(m, a)} is hurried by ${N(m, d)} and overhits the cross.`, `${N(m, a)} tries to cross, but ${N(m, d)} gets a foot in.`, `Good pressure from ${N(m, d)}. ${N(m, a)} can't get the cross away cleanly.`]),
   // The goalkeeper comes out for a cross or a corner.
   claimed: (m, D, g, what) => pk(m, 'claim', [`${N(m, g)} comes off his line and claims the ${what}.`, `Good command of his area from ${N(m, g)}, who takes the ${what} under pressure.`, `${N(m, g)} rises above everyone to catch the ${what}.`, `The ${what} is too close to ${N(m, g)}, who gathers it.`]),
   // A loose ball in the box is hacked away.

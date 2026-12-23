@@ -23,16 +23,16 @@ export const X = {
   shape: 0.4, // how much a plan that hangs together is worth
   // What each choice is worth by itself, so that none is better than the others on average.
   base: {
-    formation: { '4-4-2': 0.02, '4-3-3': 0.007, '4-2-3-1': 0.041, '4-1-4-1': 0.0, '4-4-1-1': -0.019, '4-3-1-2': -0.008, '3-5-2': 0.009, '3-4-3': 0.008, '5-3-2': 0.007, '5-4-1': -0.01, '4-5-1': -0.02, '4-2-2-2': 0.011, '4-3-2-1': -0.018, '3-4-2-1': -0.037, '3-4-1-2': -0.032 },
-    style: { balanced: 0.01, possession: -0.066, counter: -0.008, direct: 0.027, press: 0.057, bus: -0.018 },
-    mentality: { 0: -0.004, 1: -0.04, 2: -0.029, 3: 0.011, 4: 0.064 },
-    press: { 0: -0.026, 1: -0.012, 2: 0.039 },
-    line: { 0: -0.042, 1: -0.015, 2: 0.058 },
-    tempo: { 0: -0.028, 1: -0.004, 2: 0.031 },
-    width: { 0: -0.018, 1: 0.0, 2: 0.019 },
-    build: { short: 0.015, mixed: -0.0, long: -0.015 },
-    lose: { regroup: -0.008, counterpress: 0.008 },
-    trap: 0.125,
+    formation: { '4-4-2': 0.011, '4-3-3': 0.024, '4-2-3-1': 0.05, '4-1-4-1': 0.000, '4-4-1-1': -0.035, '4-3-1-2': -0.004, '3-5-2': -0.005, '3-4-3': 0.012, '5-3-2': -0.015, '5-4-1': -0.031, '4-5-1': -0.024, '4-2-2-2': 0.010, '4-3-2-1': -0.017, '3-4-2-1': -0.035, '3-4-1-2': -0.037 },
+    style: { balanced: 0.021, possession: -0.074, counter: -0.024, direct: 0.032, press: 0.064, bus: -0.017 },
+    mentality: { 0: -0.041, 1: -0.058, 2: -0.041, 3: 0.021, 4: 0.121 },
+    press: { 0: -0.038, 1: -0.008, 2: 0.047 },
+    line: { 0: -0.043, 1: -0.018, 2: 0.062 },
+    tempo: { 0: -0.022, 1: -0.011, 2: 0.032 },
+    width: { 0: -0.009, 1: -0.001, 2: 0.011 },
+    build: { short: 0.017, mixed: -0.006, long: -0.011 },
+    lose: { regroup: -0.007, counterpress: 0.007 },
+    trap: 0.077,
   },
 };
 if (globalThis.__X) Object.assign(X, globalThis.__X);
@@ -68,11 +68,17 @@ function coherent(a) {
   if (S === 'direct') g += (a.build === 'long' ? 0.03 : a.build === 'short' ? -0.07 : 0) + (a.tempo === 0 ? -0.05 : 0);
   if (S === 'press') g += (a.press === 2 ? 0.05 : a.press === 0 ? -0.1 : 0) + (a.line === 0 ? -0.07 : 0);
   if (S === 'counter') g += (a.tempo === 2 ? 0.03 : a.tempo === 0 ? -0.04 : 0) + (a.line === 2 ? -0.06 : 0);
-  if (S === 'bus') g += (a.line === 2 ? -0.1 : 0) + (a.press === 2 ? -0.07 : 0) + (a.mentality >= 3 ? -0.05 * (a.mentality - 2) : 0);
+  if (S === 'bus') g += (a.line === 2 ? -0.1 : 0) + (a.press === 2 ? -0.07 : 0) + (a.mentality >= 3 ? -0.17 * (a.mentality - 2) : 0);
   // A gap between the lines: pressing high in front of a deep defence, or a high line with nobody on the ball.
   if (a.press === 2 && a.line === 0) g -= 0.07;
   if (a.press === 0 && a.line === 2) g -= 0.06;
+  // Told to stand off, and to hunt the ball the moment it is lost: the players cannot do both.
+  if (a.press === 0 && a.lose === 'counterpress') g -= 0.1;
   if (a.trap === 'on' && a.line === 0) g -= 0.03;
+  // A narrow side playing a trap is open to runs coming in from out wide, where nobody can hold the line.
+  if (a.trap === 'on' && a.width === 0) g -= 0.11;
+  // A side told to defend for its life has nobody to lead a high press.
+  if (a.press === 2 && a.mentality === 0) g -= 0.08;
   // Nobody out wide: a formation without wide midfielders, wingers or wing-backs, told to stay narrow, is open down
   // both sides, and the more men it sends forward the worse it gets.
   if (NO_WIDTH.has(a.formation) && a.width === 0) g -= 0.12 + 0.08 * Math.max(0, a.mentality - 2);
@@ -80,7 +86,7 @@ function coherent(a) {
   if (a.mentality === 4 && a.tempo === 0) g -= 0.1;
   if (a.mentality === 4 && S === 'possession') g -= 0.08;
   // Long balls with everyone already forward: nobody is left to win the second ball.
-  if (a.mentality === 4 && (S === 'direct' || a.build === 'long')) g -= S === 'direct' && a.build === 'long' ? 0.15 : 0.07;
+  if (a.mentality === 4 && (S === 'direct' || a.build === 'long')) g -= S === 'direct' && a.build === 'long' ? 0.3 : 0.2;
   return g;
 }
 
@@ -90,13 +96,13 @@ const base = (a, trap) => {
   for (const k of ['style', 'mentality', 'press', 'line', 'tempo', 'width', 'build', 'lose']) if (B[k]) g += B[k][a[k]] || 0;
   if (B.formation) g += B.formation[a.formation] || 0;
   // The trap is only worth anything to a side that has learned it.
-  if (a.trap === 'on' && B.trap) g += B.trap * Math.max(0, Math.min(1.25, (trap - 48) / 20));
+  if (a.trap === 'on' && B.trap) g += B.trap * Math.max(0, Math.min(1.25, 0.8 + trap / 20));
   return g;
 };
 
-// How far plan a gets the better of plan b (positive) or the other way round (negative). ta, tb: how good each side's
-// offside trap is.
-export function edge(a, b, ta = 60, tb = 60) {
+// How far plan a gets the better of plan b (positive) or the other way round (negative). ta, tb: how each
+// side's offside trap compares with the runners it faces (0 is even).
+export function edge(a, b, ta = 0, tb = 0) {
   const s = X.style * (beats(a.style, b.style) ? 1 : beats(b.style, a.style) ? -1 : 0);
   return s + against(a, b) - against(b, a) + X.shape * (coherent(a) - coherent(b)) + base(a, ta) - base(b, tb);
 }
