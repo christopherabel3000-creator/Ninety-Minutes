@@ -14,11 +14,23 @@ const wd = day => new Date(day * 86400000).getUTCDay();
 // The first given weekday on or after a date. md = [month, day, yearOffset].
 export function onDay(y, md, w) { let d = dayNumber(y + (md[2] || 0), md[0], md[1]); if (w === undefined) return d; while (wd(d) !== w) d++; return d; }
 
-// Results from two strengths, as in the lite leagues. ko: { agg, noET, noPens } for the deciding match of a tie.
-export function simStr(sa, sb, neutral, ko) {
+// Expected goals for two clubs, from their strengths, for matches that are not played by the full engine. Fitted to
+// the engine (match.js), so that a league behaves the same whether or not it is being followed: a point of rating
+// counts for less below 70, where the rating scale is stretched, and a mismatch stops growing once it is hopeless.
+const onPitch = x => (x >= 70 ? x : 70 - (70 - x) * 0.62);
+const limit = l => (l <= 3.5 ? l : 3.5 + 3 * (1 - Math.exp(-(l - 3.5) / 3)));
+export function clubGoals(sa, sb, neutral) {
+  const g = 0.07 * (onPitch(sa) - onPitch(sb) + normal() * 1.4);
+  return [limit((neutral ? 1.29 : 1.45) * Math.exp(g)), limit((neutral ? 1.29 : 1.12) * Math.exp(-g))];
+}
+// A match between two clubs at results level.
+export const simClubs = (sa, sb, neutral, ko) => simStr(sa, sb, neutral, ko, clubGoals(sa, sb, neutral));
+
+// Results from two strengths on the national team scale, or from given expected goals. ko: { agg, noET, noPens } for the deciding match of a tie.
+export function simStr(sa, sb, neutral, ko, goals = null) {
   const d = sa - sb + normal() * 1.6;
   const k = 0.07;
-  const lh = (neutral ? 1.31 : 1.48) * Math.exp(k * d), la = (neutral ? 1.31 : 1.14) * Math.exp(-k * d);
+  const [lh, la] = goals || [(neutral ? 1.31 : 1.48) * Math.exp(k * d), (neutral ? 1.31 : 1.14) * Math.exp(-k * d)];
   const hg = poisson(lh), ag = poisson(la);
   const res = { hg, ag, et: null, pens: null, winner: hg > ag ? 0 : ag > hg ? 1 : null };
   if (!ko) return res;

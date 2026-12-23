@@ -8,6 +8,7 @@ import { COUNTRIES } from './data/countries.js';
 import { allocate } from './geo.js';
 import { dayNumber, seasonLabel } from './world.js';
 import { tieLeg, applyLeg, tieText, roundNames } from './ko.js';
+import { clubGoals } from './comp.js';
 
 export const CFG = Object.fromEntries(COUNTRIES.map(c => [c.code, c]));
 // The stretched rating scale (scale.js) applies to every level's target rating.
@@ -380,9 +381,7 @@ const pois = l => poisson(Math.max(0.05, l));
 function sim(L, host, away, neutral, ko) {
   if (liteHooks.play) { const r = liteHooks.play(L, host, away, neutral, ko); if (r) return r; }
   const a = L.clubs[host], b = L.clubs[away];
-  const d = a.str - b.str + normal() * 1.6;
-  const k = 0.07;
-  const lh = (neutral ? 1.31 : 1.48) * Math.exp(k * d), la = (neutral ? 1.31 : 1.14) * Math.exp(-k * d);
+  const [lh, la] = clubGoals(a.str, b.str, neutral);
   const hg = pois(lh), ag = pois(la);
   const res = { hg, ag, et: null, pens: null, winner: hg > ag ? 0 : ag > hg ? 1 : null };
   if (!ko) return res;

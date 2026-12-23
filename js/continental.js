@@ -21,7 +21,7 @@
 import { shuffle, rand } from './rng.js';
 import { CFG } from './lite.js';
 import { COUNTRY, seasonLabel } from './world.js';
-import { onDay, simStr, rrStage, swissStage, koRound, koStage, seededPairs, drawPairs, stageTable, rankRows, compDays, matchesOn, settle, tieSummary } from './comp.js';
+import { onDay, simClubs, rrStage, swissStage, koRound, koStage, seededPairs, drawPairs, stageTable, rankRows, compDays, matchesOn, settle, tieSummary } from './comp.js';
 import { playFast } from './match.js';
 import { afterMatch } from './squad.js';
 import { makePlayer, squadTemplate } from './players.js';
@@ -1388,7 +1388,7 @@ function playOne(world, comp, m, override) {
   let res;
   if (ov) res = ov;
   else if (isFullKey(world, m.h) && isFullKey(world, m.a)) res = playFast(world, parseKey(m.h)[1], parseKey(m.a)[1], { tier: COUNTRY.tiers[0], neutral: m.neutral, knockout: m.ko, uefa: comp.conf === 'UEFA' });
-  else res = simStr(strOf(world, m.h), strOf(world, m.a), m.neutral, m.ko);
+  else res = simClubs(strOf(world, m.h), strOf(world, m.a), m.neutral, m.ko);
   if (ov || (isFullKey(world, m.h) && isFullKey(world, m.a))) {
     const hId = m.hId, aId = m.aId;
     if (world.clubs[hId] && world.clubs[aId]) afterMatch(world, res, hId, aId, 0, true);

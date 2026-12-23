@@ -921,3 +921,8 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
   - The best set-ups found earn about 1.55, and the 120 strongest average 1.47. Before this work they were about 1.65 and 1.61.
   - The stronger side wins about 55% of matches with a 5-point rating advantage, 73% with 10 and 94% with 20 (top-flight level; gaps count for less lower down).
 - The numbers to adjust are in `K` at the top of `match.js`.
+
+### Every country and level (23 December 2026)
+- Tested on the live engine: all 121 league systems (184 divisions), all 217 national teams, clubs of different countries against each other, and ratings from 20 to 90. Goals average 2.68 a match worldwide and between 2.65 and 2.72 in every band of ratings.
+- Matches that are not played by the engine (leagues that are not being followed, their cups, and continental ties between clubs without squads in the game) use `clubGoals` in `comp.js`, fitted to the engine and limited in a hopeless mismatch. Before, it made rating gaps count far too much, with scores up to 30-0. **If the engine changes, fit it again**, so that a league behaves the same whether or not it is being followed.
+- National teams use their own scale (`eloStr`) and formula, which already agreed with the engine.
