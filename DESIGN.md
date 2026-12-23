@@ -890,6 +890,14 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Mentality: more chances, but fewer men back. Between even sides every setting earns about the same number of points; very attacking brings about 3.6 goals a match against 2.3 for very defensive. Against a much weaker side attacking pays; against a much stronger one it backfires. Everyone forward with a deep back line leaves a hole in midfield.
 - Offside trap: learned separately, from use. Untrained it costs goals; learned, with alert defenders, it catches nearly twice as many.
 
+### Match-ups (`js/matchup.js`)
+- What two plans do to each other, added to the man-against-man contests. The winner of a match-up between styles earns about 1.5 points a match, the loser about 1.24.
+  - Possession beats park the bus and direct. Counter-attack beats possession and high press. Direct beats high press and counter-attack. High press beats possession and balanced. Park the bus beats counter-attack and direct. Balanced beats park the bus.
+- Width: wide stretches deep and narrow defences; narrow goes through a wide side and in behind a high line. Tempo: fast catches high lines and attacking sides; patient draws out a press but lets a deep side settle. Build-up: long beats a high press or line, not a deep one; short needs time on the ball. Counter-press works against sides that break, not against long balls.
+- Plans that hang together do a little better, and contradictory ones worse: pressing high in front of a deep line, a high line with nobody pressing, patient play with everyone forward, or a formation with nobody out wide told to stay narrow.
+- `X.base` holds small corrections, from the tournament, that keep every choice level on average. After changing anything tactical, run a tournament again and set them afresh.
+- The scouting report names the styles that trouble the opponents and those they cope with.
+
 ### Discipline, injuries, game state
 - About 4 yellow cards a match, and a red about every 9 or 10 matches. Booked players foul less and more carefully. Ten men from kick-off between even sides earns about 0.65 points a match, from the hour about 1.05.
 - Injuries are half as common, in matches, training and national team matches. About 8 a season for each club, against 15 before.
@@ -903,5 +911,8 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 
 ### Balance (24,000 matches at every English level)
 - 2.7 goals and 2.75 expected goals a match, 44% home wins, 25% draws, 22 shots, 3.4 offsides.
-- 170 random combinations of tactics were tried against four different kinds of opponent: the best earned about 1.5 points a match against an average of 1.4, so no combination wins by itself.
+- Tactics were balanced by tournament (23 December 2026): random set-ups against random set-ups at equal strength (15 formations and 29,160 combinations of instructions, 437,400 in all), then the 120 strongest predicted ones replayed about 3,300 times each with fresh matches. The final round was 830,801 matches.
+  - An average set-up earns 1.36 points a match. Each formation, style and instruction averages between 1.34 and 1.38 against the field.
+  - The best set-up found earns about 1.54, and the 120 strongest average 1.48. Before this work they were about 1.65 and 1.61.
+  - The stronger side wins 46% of matches with a 3-point rating advantage, 54% with 5, 71% with 10, 84% with 15 and 93% with 20 (top-flight level; gaps count for less lower down).
 - The numbers to adjust are in `K` at the top of `match.js`.

@@ -2,6 +2,7 @@
 // our eleven lines up against theirs. Words only, worked out from the likely elevens.
 import { POSITIONS, ratingAt, playerName } from './players.js';
 import { autoPick, formationLabel, STYLE_OPTIONS } from './tactics.js';
+import { beats } from './matchup.js';
 import { unavailableSet } from './squad.js';
 import { clubSystem, famValue, famWord } from './familiar.js';
 
@@ -53,9 +54,12 @@ export function scoutReport(world, club, ours) {
     const c = ours.find(x => (side === 'right' ? ['RB', 'RWB'] : ['LB', 'LWB']).includes(x.role)), d = xi.find(x => (side === 'right' ? ['LW', 'LM', 'LWB'] : ['RW', 'RM', 'RWB']).includes(x.role));
     if (c && d) { const h = (0.45 * d.p.a.pac + 0.55 * d.p.a.dri) - (0.5 * c.p.a.pac + 0.5 * c.p.a.tac); if (h >= 10) say(ideas, h, `Watch our ${side}: ${playerName(d.p)} could trouble ${playerName(c.p)}. Tight marking would help.`); }
   }
+  const names = k => STYLE_OPTIONS.style.values[k][0].toLowerCase(), all = Object.keys(STYLE_OPTIONS.style.values);
+  const good = all.filter(k => beats(k, S.s)).map(names), bad = all.filter(k => beats(S.s, k)).map(names);
+  say(ideas, 30, `Styles that trouble them: ${good.length ? good.join(' and ') : 'none in particular'}.${bad.length ? ` Styles they cope well with: ${bad.join(' and ')}.` : ''}`);
   if (S.s === 'press') say(ideas, 6, 'Going long would get us past their press.');
   if (S.s === 'bus' || S.s === 'counter') say(ideas, 5, 'Leaving too many men forward against them is a risk.');
   if (S.s === 'possession') say(ideas, 5, 'They push up when they have the ball, so there is room to counter.');
   const top = (l, n) => l.filter(x => x[1]).sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
-  return { play, strengths: top(strengths, 3), weak: top(weak, 3), ideas: top(ideas, 3) };
+  return { play, strengths: top(strengths, 3), weak: top(weak, 3), ideas: top(ideas, 4) };
 }

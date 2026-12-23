@@ -30,27 +30,28 @@ export const TACTIC_OPTIONS = {
   press: { label: 'Pressing', values: ['Stand off', 'Normal', 'Press high'], def: 1 },
   line: { label: 'Defensive line', values: ['Deep', 'Normal', 'High'], def: 1 },
   tempo: { label: 'Tempo', values: ['Patient', 'Normal', 'Fast'], def: 1 },
+  // (What each helps against is in matchup.js and the guide.)
   width: { label: 'Width', values: ['Narrow', 'Normal', 'Wide'], def: 1 },
 };
 
 // Team style, build-up and what to do on losing the ball (stored as words, not numbers).
 export const STYLE_OPTIONS = {
   style: { label: 'Team style', def: 'balanced', values: {
-    balanced: ['Balanced', 'A bit of everything.'],
-    possession: ['Possession', 'Short passing and patience: fewer but better chances, and it wears down pressing sides. Needs passing, vision and composure, above all in midfield and at the back.'],
-    counter: ['Counter-attack', 'Sits a little deeper and breaks fast: strong against sides who push up, weak against sides who sit back. Needs a strong defence and pace up front.'],
-    direct: ['Direct', 'Long balls to the forwards: gets past a high press and suits a target man, but gives up control of midfield.'],
-    press: ['High press', 'Wins the ball back near their goal: punishes poor passers, but tiring, and leaves gaps behind. Needs work rate and stamina: without them it fades after an hour.'],
-    bus: ['Park the bus', 'Everyone behind the ball: hard to break down, little threat, and it invites pressure. Needs disciplined defenders. For holding a lead or a hard away day.'],
+    balanced: ['Balanced', 'A bit of everything. Finds a way past a parked bus, but a high press unsettles it.'],
+    possession: ['Possession', 'Short passing and patience. Wears down a parked bus and starves direct sides of the ball; troubled by a high press and by counter-attacks. Suits a patient tempo and playing out from the back. Needs passing, vision and composure, above all in midfield and at the back.'],
+    counter: ['Counter-attack', 'Sits a little deeper and breaks fast. Punishes sides that push up, such as possession and high press; finds no room against a parked bus or a direct side. Needs a strong defence and pace up front.'],
+    direct: ['Direct', 'Long balls to the forwards. Goes over a high press and gives counter-attacking sides nothing to break from; struggles against possession and a parked bus. Suits going long, and a target man or quick forwards.'],
+    press: ['High press', 'Wins the ball back near their goal. Unsettles possession and balanced sides; beaten by direct play and by counter-attacks. Suits a high line and pressing high. Needs work rate and stamina: without them it fades after an hour.'],
+    bus: ['Park the bus', 'Everyone behind the ball. Smothers counter-attacks and direct play; possession and balanced sides find a way through in time. Little threat of its own. Needs disciplined defenders. For holding a lead or a hard away day.'],
   } },
   build: { label: 'Build-up', def: 'mixed', values: {
-    short: ['Play out from the back', 'Short passes from the goalkeeper and defenders: keeps the ball, but risky against a press with poor passers at the back.'],
+    short: ['Play out from the back', 'Short passes from the goalkeeper and defenders: keeps the ball and makes the most of a side that stands off, but risky against a high press.'],
     mixed: ['Mixed', 'Short or long as the moment suits.'],
-    long: ['Go long', 'Skips midfield and the press, at the cost of possession.'],
+    long: ['Go long', 'Skips midfield. Good against a high press or a high line; a deep defence sends it straight back.'],
   } },
   lose: { label: 'When we lose the ball', def: 'regroup', values: {
     regroup: ['Regroup', 'Drop back into shape.'],
-    counterpress: ['Counter-press', 'Hunt the ball straight away: stops counter-attacks, but tiring. Needs work rate and stamina.'],
+    counterpress: ['Counter-press', 'Hunt the ball straight away: best against sides that want to break, wasted on long balls, and tiring. Needs work rate and stamina.'],
   } },
   trap: { label: 'Offside trap', def: 'off', values: {
     off: ['Off', 'Defenders follow their men and hold a normal line.'],

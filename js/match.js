@@ -15,6 +15,7 @@ import { unavailableSet, TEAM_FOCUS, clubTraining } from './squad.js';
 import { ROLES, slotRole, roleFactor } from './roles.js';
 import { playerKnows, playerTrap, knowFactor, noteMatchFam, clubSystem, systemTactics } from './familiar.js';
 import { styleFactor, readFactor, setPieceFactor, disciplineFactor, abOf } from './ability.js';
+import { edge } from './matchup.js';
 import { cardFactor, bigGameFactor, harmonyFactor, captainOf, captainFactor } from './dressing.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -333,7 +334,8 @@ function computeUnits(m, t) {
   const top = (arr, c) => { arr.sort((a, b) => b - a); const x = arr.slice(0, c); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : 35; };
   U.airA = eng(top(headA, 2)) * k; U.airD = eng(top(headD, 3)) * k - sho;
   U.fpac = w.fpac ? u.fpac / w.fpac : 45; U.bpac = w.bpac ? u.bpac / w.bpac : 45;
-  U.trap = w.bpac ? u.trap / w.bpac : 40;
+  // (Judged by the standard of the match, so that a well-drilled trap works in the lower leagues too.)
+  U.trap = (w.bpac ? u.trap / w.bpac : 40) + 0.8 * (75 - (m.teams[0].avg + m.teams[1].avg) / 2);
 }
 
 // What counts as a good cross, kick or run at this level: partly fixed, partly set by the standard of the match.
@@ -394,6 +396,9 @@ export function step(m) {
   drain(m, A, B); drain(m, B, A);
   if (m.dirty || m.pmin % (m.detail ? 4 : 9) === 0) { computeUnits(m, A); computeUnits(m, B); m.dirty = false; }
 
+  // What the two plans do to each other.
+  A.edge = edge(planOf(A), planOf(B), A.units.trap, B.units.trap); B.edge = -A.edge;
+
   // The possessions of this minute.
   const tempo = ((A.tc.tempo + B.tc.tempo) / 2 - 1), slow = (A.tc.style === 'possession') + (B.tc.style === 'possession');
   let n = K.spells * (1 + 0.09 * tempo - 0.035 * slow);
@@ -437,6 +442,8 @@ function drain(m, t, o) {
     t.energy[s.pid] = Math.max(12, t.energy[s.pid] - 0.55 * team * roleF * (1.42 - 0.72 * a.sta / 100));
   }
 }
+
+const planOf = t => { t.tc.formation = t.formation; return t.tc; };
 
 // ---------- One possession ----------
 
@@ -570,7 +577,7 @@ function final(m, A, D, mv, kind) {
     }
   }
   const edge = a.att[l] - d.def[2 - l];
-  let x = K.final + edge / S * 1.25 + mv.bonus * 0.7 + 0.06 * (ta.line - 1);
+  let x = K.final + edge / S * 1.25 + mv.bonus * 0.7 + 0.06 * (ta.line - 1) + (A.edge || 0);
   // Space: a side caught upfield, a high line, a ball won near goal.
   if (gone) x += 0.62 + 0.24 * td.com + 0.1 * (td.line - 1) + (a.fpac - d.bpac) / 110;
   else if (kind === 'high') x += 0.86 + 0.1 * td.com;
