@@ -117,6 +117,7 @@ function buildLine(m, A, ctx) {
   const st = ctx.starter, c = ctx.cid && ctx.cid !== ctx.sid ? ctx.cid : null, D = ctx.D;
   if (mv.sprung) return pk(m, 'buTrap', [`${T(D)} step up for offside, but the trap is beaten!`, `The offside trap fails, and ${T(A)} are in behind!`, `${T(D)} try to catch them offside, but the timing is perfect.`]);
   if (mv.counter) {
+    if (st && P(m, st).pos === 'GK') return pk(m, 'buG', [`${N(m, st)} releases it early, and ${T(A)} are away${c ? ` through ${N(m, c)}` : ''}!`, `A superb long kick from ${N(m, st)} starts the break${c ? `, and ${N(m, c)} is on to it` : ''}!`, `Quick thinking from the keeper: ${N(m, st)} finds a man ${where} before ${T(D)} can get back.`]);
     if (st && c) return pk(m, 'buC1', [
       `${T(A)} break! ${Nd(m, st, A)} wins it and ${N(m, c)} carries it away ${where}.`,
       `Counter-attack! ${Nd(m, st, A)} nicks the ball and sets ${N(m, c)} running ${where}.`,
@@ -249,6 +250,8 @@ export const commentary = {
   freekickShort: (m, A, k) => pk(m, 'fkS', [`${A.name} play the free kick short. ${N(m, k)} looks for an opening.`, `A short free kick from ${N(m, k)}.`]),
   cleared: (m, D, id) => pk(m, 'clr', [`${Nd(m, id, D)} heads it clear.`, `${D.name} clear their lines.`, `Cleared by ${Nd(m, id, D)}.`, `${Nd(m, id, D)} gets his head to it first.`, `${D.name} scramble it away.`, `${Nd(m, id, D)} hacks it to safety.`]),
 
+  // The goalkeeper comes out for a cross or a corner.
+  claimed: (m, D, g, what) => pk(m, 'claim', [`${N(m, g)} comes off his line and claims the ${what}.`, `Good command of his area from ${N(m, g)}, who takes the ${what} under pressure.`, `${N(m, g)} rises above everyone to catch the ${what}.`, `The ${what} is too close to ${N(m, g)}, who gathers it.`]),
   // A loose ball in the box is hacked away.
   scramble: (m, D, id) => pk(m, 'scr', [`The ball drops loose in the box, and ${Nd(m, id, D)} gets there first to clear.`, `A scramble in the area! ${Nd(m, id, D)} hacks it away.`, `The rebound falls kindly for ${Nd(m, id, D)}, who clears.`, `${Nd(m, id, D)} reacts quickest to the loose ball.`, `Bodies everywhere, but ${D.name} get it clear.`]),
   // The goalkeeper goes up for a last-gasp set piece.

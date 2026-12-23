@@ -876,7 +876,8 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 ### How a match plays
 - About two possessions a minute. Each starts deep, in midfield, or where the ball was won, and has to get out from the back (or go long over it), through midfield, and past the defence on the right, the left or in the middle. Each step compares the players in that area. Attacks lean towards the side where the opponents are weakest.
 - A lost ball can become a counter-attack: more likely when the side that lost it had men forward or a high line, and when the other side is quick or plays on the counter. A ball won near goal by the press is a chance at once.
-- Skills: `Q` in `match.js` lists which skills count in each contest. All 14 outfield skills and the 4 goalkeeping skills help a side that has more of them (tested one at a time).
+- Skills: `Q` in `match.js` lists which skills count in each contest. Every one of the 14 outfield and 4 goalkeeping skills has an effect of its own; pace is the most valuable, by a small margin. Work rate helps pressing, covering and winning the ball, and does not tire a player. Crossing decides wide attacks and the delivery of corners and cut-backs. Dribblers can beat their man one against one.
+- Goalkeepers: reflexes stop shots; handling decides what is held, pushed wide or spilled; a keeper with command of his area comes out and claims crosses and corners; one with a good kick finds men with long balls and can start a quick counter from a catch.
 - Tiredness takes the legs first (pace, strength, work rate), then the touch.
 
 ### Systems
@@ -886,7 +887,7 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 - Older saves keep what the team already knew.
 
 ### Tactics
-- Mentality: more chances, but fewer men back. Between even sides every setting earns about the same number of points; very attacking brings about 3.3 goals a match against 2.1 for very defensive. Against a much weaker side attacking pays; against a much stronger one it backfires. Everyone forward with a deep back line leaves a hole in midfield.
+- Mentality: more chances, but fewer men back. Between even sides every setting earns about the same number of points; very attacking brings about 3.6 goals a match against 2.3 for very defensive. Against a much weaker side attacking pays; against a much stronger one it backfires. Everyone forward with a deep back line leaves a hole in midfield.
 - Offside trap: learned separately, from use. Untrained it costs goals; learned, with alert defenders, it catches nearly twice as many.
 
 ### Discipline, injuries, game state
@@ -897,10 +898,10 @@ Long runs (23 seasons in England, 14 in Scotland, five countries side by side) s
 ### Goals
 - Own goals about 1 in 40 goals. Assists on about 70% of goals.
 - Rebounds from parries, blocks and the woodwork: a race between the players in the box, for up to three shots in one attack. Expected goals for one attack never add up to more than one. About 6% of goals.
-- Corners: about 11 or 12 a match, roughly 3% to 4% of them leading to a goal, rebounds included.
+- Corners: about 10 or 11 a match, roughly 3% to 4% of them leading to a goal, rebounds included.
 - Goalkeepers: a goal about once in 1,000 matches, and an assist from a long clearance about once in 200. With the keeper upfield, a cleared ball can end in an empty net.
 
 ### Balance (24,000 matches at every English level)
-- 2.7 goals and 2.75 expected goals a match, 44% home wins, 25% draws, 23 shots, 3.4 offsides.
+- 2.7 goals and 2.75 expected goals a match, 44% home wins, 25% draws, 22 shots, 3.4 offsides.
 - 170 random combinations of tactics were tried against four different kinds of opponent: the best earned about 1.5 points a match against an average of 1.4, so no combination wins by itself.
 - The numbers to adjust are in `K` at the top of `match.js`.

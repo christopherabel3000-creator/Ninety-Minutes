@@ -24,8 +24,8 @@ const sig = x => 1 / (1 + Math.exp(-x));
 export const K = {
   spells: 1.95,          // possessions a minute, both sides together
   scale: 58,             // rating points that make a clear difference in one contest
-  build: 1.42, mid: 0.02, final: -1.8,
-  long: -0.5,
+  build: 1.42, mid: 0.02, final: -1.71,
+  long: -0.66,
   number: 9,             // what an extra man in an area is worth, in rating points
   finish: 98, keep: 105,  // finishing against marking, and against the goalkeeper
   goal: 0.97,            // chances turned into goals, against the quality shown
@@ -46,7 +46,7 @@ const UNIT_W = {
   RW: [0.1, 0.4, 1, 0.6], LW: [0.1, 0.4, 1, 0.6], ST: [0.05, 0.2, 0.6, 1],
 };
 // Playing out from the back, and pressing the side that is trying to.
-const BUILD_W = { GK: 0.6, CB: 1, RB: 0.6, LB: 0.6, RWB: 0.5, LWB: 0.5, DM: 0.9, CM: 0.45, RM: 0.1, LM: 0.1, AM: 0.1, RW: 0, LW: 0, ST: 0 };
+const BUILD_W = { GK: 0.9, CB: 1, RB: 0.6, LB: 0.6, RWB: 0.5, LWB: 0.5, DM: 0.9, CM: 0.45, RM: 0.1, LM: 0.1, AM: 0.1, RW: 0, LW: 0, ST: 0 };
 const PRESS_W = { GK: 0, CB: 0.05, RB: 0.2, LB: 0.2, RWB: 0.35, LWB: 0.35, DM: 0.35, CM: 0.6, RM: 0.65, LM: 0.65, AM: 0.85, RW: 0.85, LW: 0.85, ST: 1 };
 // Winning the ball in midfield.
 const MIDD_W = { GK: 0, CB: 0.15, RB: 0.3, LB: 0.3, RWB: 0.4, LWB: 0.4, DM: 1.1, CM: 0.95, RM: 0.6, LM: 0.6, AM: 0.45, RW: 0.3, LW: 0.3, ST: 0.15 };
@@ -66,15 +66,15 @@ const LANE = ['right', 'middle', 'left'];
 const PHYS = new Set(['pac', 'sta', 'str', 'wor']);
 const Q = {
   build: { pas: 0.4, cmp: 0.35, vis: 0.15, dri: 0.1 },
-  gkbuild: { kic: 0.45, pas: 0.25, cmp: 0.3 },
-  press: { wor: 0.35, sta: 0.25, tac: 0.15, pac: 0.25 },
+  gkbuild: { kic: 0.6, pas: 0.18, cmp: 0.22 },
+  press: { wor: 0.42, sta: 0.24, tac: 0.16, pac: 0.18 },
   mid: { pas: 0.32, vis: 0.18, wor: 0.14, dri: 0.14, cmp: 0.14, str: 0.08 },
   midPoss: { pas: 0.42, vis: 0.2, cmp: 0.24, dri: 0.14 },
-  midD: { tac: 0.38, pos: 0.18, wor: 0.24, str: 0.1, sta: 0.05, mar: 0.05 },
-  attW: { dri: 0.3, pac: 0.38, cro: 0.2, pas: 0.12 },
-  attC: { vis: 0.23, pas: 0.21, dri: 0.2, pac: 0.18, cmp: 0.1, str: 0.08 },
-  defW: { tac: 0.34, mar: 0.15, pos: 0.16, pac: 0.35 },
-  defC: { tac: 0.28, mar: 0.26, pos: 0.22, pac: 0.12, str: 0.12 },
+  midD: { tac: 0.34, pos: 0.18, wor: 0.28, str: 0.1, sta: 0.05, mar: 0.05 },
+  attW: { dri: 0.31, pac: 0.27, cro: 0.3, pas: 0.12 },
+  attC: { vis: 0.24, pas: 0.22, dri: 0.22, pac: 0.12, cmp: 0.1, str: 0.1 },
+  defW: { tac: 0.34, mar: 0.17, pos: 0.17, pac: 0.25, wor: 0.07 },
+  defC: { tac: 0.28, mar: 0.26, pos: 0.22, pac: 0.08, str: 0.12, wor: 0.04 },
   air: { hea: 0.6, str: 0.4 },
 };
 const QA = Object.fromEntries(Object.entries(Q).map(([k, q]) => [k, Object.entries(q)]));
@@ -274,7 +274,7 @@ function computeUnits(m, t) {
     if (R.buildUp) rx.build += R.buildUp;
     const bw = BUILD_W[s.role] + (R.buildUp ? 0.3 * R.buildUp : 0);
     if (bw) { u.build += bw * q(s.role === 'GK' ? QA.gkbuild : QA.build); w.build += bw; }
-    if (s.role === 'GK') { u.gk = eng(roleScore(p, 'GK') * s.tf); u.kic = a.kic * s.tf; u.aer = a.aer * s.tf; u.han = a.han * s.tf; continue; }
+    if (s.role === 'GK') { u.gk = eng((roleScore(p, 'GK') * 0.65 + a.ref * 0.25 + a.han * 0.1) * s.tf); u.kic = a.kic * s.tf; u.aer = a.aer * s.tf; u.han = a.han * s.tf; continue; }
     const uw = UNIT_W[s.role].map((v, i) => Math.max(0, v * (R.mul ? R.mul[i] : 1) + (R.add ? R.add[i] : 0)));
     s.w = uw;
     const pw = PRESS_W[s.role] * (1 + (R.press || 0) * 2);
@@ -335,6 +335,9 @@ function computeUnits(m, t) {
   U.fpac = w.fpac ? u.fpac / w.fpac : 45; U.bpac = w.bpac ? u.bpac / w.bpac : 45;
   U.trap = w.bpac ? u.trap / w.bpac : 40;
 }
+
+// What counts as a good cross, kick or run at this level: partly fixed, partly set by the standard of the match.
+const par = m => 33 + 0.5 * (eng((m.teams[0].avg + m.teams[1].avg) / 2) - 5);
 
 function onPitch(t) { return t.on.filter(s => s.pid); }
 
@@ -431,7 +434,7 @@ function drain(m, t, o) {
     if (!s.pid) continue;
     const a = P(m, s.pid).a;
     const roleF = (s.role === 'GK' ? 0.25 : s.role === 'CB' ? 0.86 : 1.03) * ((ROLES[s.rk] || {}).drain || 1);
-    t.energy[s.pid] = Math.max(12, t.energy[s.pid] - (0.5 + 0.08 * a.wor / 100) * team * roleF * (1.42 - 0.72 * a.sta / 100));
+    t.energy[s.pid] = Math.max(12, t.energy[s.pid] - 0.55 * team * roleF * (1.42 - 0.72 * a.sta / 100));
   }
 }
 
@@ -459,6 +462,8 @@ function possession(m) {
   if (kind === 'deep') {
     if (gkLaunch(m, A, D)) return;
     const pr = Math.max(-1, td.pr);
+    // A goalkeeper who kicks and throws well finds men already facing forward.
+    mv.bonus += clamp((eng(a.kic) - par(m)) / 45, -0.35, 0.45);
     let pl = ta.build === 'long' ? 0.62 : ta.build === 'short' ? 0.07 : 0.24;
     if (ta.style === 'direct') pl += 0.25; else if (ta.style === 'possession') pl *= 0.6; else if (ta.style === 'bus') pl += 0.15;
     if (ta.build !== 'short') pl += 0.07 * Math.max(0, pr);
@@ -468,7 +473,7 @@ function possession(m) {
       // In the air against the centre-backs, or over the top for the quick men.
       const fit = (A.rx.target ? 5 : 0) + (ta.style === 'direct' ? 12 : 0) + 18 * A.rx.long;
       const over = !A.rx.target && a.fpac - d.bpac > -4 && chance(0.45);
-      const edge = over ? (a.fpac - d.bpac) * 0.6 + 6 * (td.line - 1) + 0.12 * (a.kic - 55) : a.airA - d.airD + 0.1 * (a.kic - 55);
+      const edge = over ? (a.fpac - d.bpac) * 0.6 + 6 * (td.line - 1) + 1.3 * (eng(a.kic) - 67) : a.airA - d.airD + 1.3 * (eng(a.kic) - 67);
       if (chance(sig(K.long + (edge + fit) / S))) {
         const t = A.rx.target && A.on.find(s => s.pid === A.rx.target);
         mv.via = t || null; mv.start = kicker; mv.longball = true; mv.over = over;
@@ -529,8 +534,8 @@ function lanePick(A, D, x, y, wide, k) {
 // Losing the ball: the more men a side has forward, and the quicker the other side is, the worse it can get.
 function turnover(m, A, D, by, k) {
   const ta = A.tc, td = D.tc;
-  let p = K.counter * (1 + 0.55 * ta.com + 0.22 * (ta.line - 1)) + (td.style === 'counter' ? 0.055 : td.style === 'possession' ? -0.02 : 0)
-    + (D.units.fpac - A.units.bpac) / (td.style === 'counter' ? 200 : 450);
+  let p = K.counter * (1 + 0.55 * ta.com + 0.22 * (ta.line - 1)) + (td.style === 'counter' ? 0.036 : td.style === 'possession' ? -0.02 : 0)
+    + (D.units.fpac - A.units.bpac) / (td.style === 'counter' ? 330 : 750);
   if (ta.lose === 'counterpress') p *= 1 - clamp(0.1 + (A.units.press - D.units.mid[1]) / 90 + 0.12, 0, 0.45);
   if (td.style === 'bus') p *= 0.7;
   // A better side snuffs most breaks out; a weaker one is torn open.
@@ -567,22 +572,26 @@ function final(m, A, D, mv, kind) {
   const edge = a.att[l] - d.def[2 - l];
   let x = K.final + edge / S * 1.25 + mv.bonus * 0.7 + 0.06 * (ta.line - 1);
   // Space: a side caught upfield, a high line, a ball won near goal.
-  if (gone) x += 0.62 + 0.24 * td.com + 0.1 * (td.line - 1) + (a.fpac - d.bpac) / 70;
+  if (gone) x += 0.62 + 0.24 * td.com + 0.1 * (td.line - 1) + (a.fpac - d.bpac) / 110;
   else if (kind === 'high') x += 0.86 + 0.1 * td.com;
-  else { x += 0.05 * td.com + 0.045 * (ta.tempo - 1); if (ahead) x += 0.13 * (td.line - 1) + (a.fpac - d.bpac) / 130 + 0.1 * (td.line - 1) * (a.fpac - d.bpac) / 25; }
+  else { x += 0.05 * td.com + 0.045 * (ta.tempo - 1); if (ahead) x += 0.13 * (td.line - 1) + (a.fpac - d.bpac) / 220 + 0.1 * (td.line - 1) * (a.fpac - d.bpac) / 25; }
   if (knock) x += 0.18 + (td.style === 'press' || td.style === 'possession' ? 0.14 : 0);
   if (td.style === 'bus' && !gone) x -= 0.1;
   // Against ten men there is always someone free.
   x += 0.16 * (d.n < 11 ? 11 - d.n : 0);
+  // A goalkeeper who commands his area comes out and takes the cross before anyone can reach it.
+  if (type === 'cross' && claims(m, A, D, 0.13, l)) return;
   const def = man(D, 'def', 2 - l);
   const cre = knock && mv.via ? mv.via : pickCreator(m, A, D, type, l, null);
   touch(A, cre, 2.6, 0.62 + 0.2 * sig(x + 1));
   if (!cre || !def) return give(m, D.side, 'deep');
+  // One against one: a gifted dribbler can go past his man.
+  if (type === 'dribble') x += clamp((eng(P(m, cre.pid).a.dri * cre.tf) - par(m)) / 28, -0.5, 0.6);
   A.lane[l][0]++;
   if (!chance(sig(x))) {
     rate(A, cre.pid, -0.025); tackle(D, def, 0.045);
     // A low cross turned into his own net.
-    if ((type === 'cross' || type === 'cutback') && chance(0.0012 * ownRisk(m, def, D))) return ownGoal(m, A, D, def, cre, 'cross', mv);
+    if ((type === 'cross' || type === 'cutback') && chance(0.0014 * ownRisk(m, def, D))) return ownGoal(m, A, D, def, cre, 'cross', mv);
     if (chance(K.corner * (type === 'cross' || type === 'dribble' ? 1.25 : 0.85))) return setPiece(m, A, D, 'corner');
     if (m.detail && chance(0.11)) ev(m, 'move', A.side, C.breakdown(m, A, D, def.pid, LANE[l]), false);
     return turnover(m, A, D, def, 1.15);
@@ -610,6 +619,23 @@ function attackShot(m, A, D, shooter, creator, type, def, mul, mv) {
   if (!shooter) return give(m, D.side, 'deep');
   if (type === 'cross' && chance(0.62)) type = 'header';
   shot(m, A, D, shooter, creator && creator !== shooter ? creator : null, type, def, mul, mv);
+}
+
+// The ball in the goalkeeper's hands: with a good kick he can start a break before the other side is back.
+function release(m, t, g) {
+  const o = m.teams[1 - t.side], st = t.tc.style;
+  const p = 0.12 * Math.exp((eng(t.units.kic) - 68) / 9) * (st === 'counter' || st === 'direct' ? 1.15 : st === 'possession' || st === 'bus' ? 0.6 : 1) * (1 + 0.25 * o.tc.com);
+  give(m, t.side, g && chance(clamp(p, 0.01, 0.45)) ? 'counter' : 'deep', g);
+}
+
+// Does the goalkeeper come and claim it?
+function claims(m, A, D, p, l) {
+  const g = D.on.find(s => s.pid && s.role === 'GK');
+  if (!g || !chance(clamp(p * Math.exp((eng(D.units.aer) - 68) / 17), 0.02, 0.45))) return false;
+  rate(D, g.pid, 0.05);
+  if (m.detail && chance(l === null ? 0.75 : 0.4)) ev(m, 'claim', D.side, C.claimed(m, D, g.pid, l === null ? 'corner' : 'cross'), false);
+  release(m, D, g);
+  return true;
 }
 
 // How each style likes to attack.
@@ -907,15 +933,16 @@ function setPiece(m, A, D, kind) {
     if (gkUp) ev(m, 'gkup', A.side, C.keeperUp(m, A, gkUp.pid, kind, taker.pid), true, { sound: 'ooh' });
     else ev(m, kind === 'corner' ? 'corner' : 'fk', A.side, kind === 'corner' ? C.corner(m, A, taker.pid, rt) : C.freekickCross(m, A, taker.pid), false);
   }
+  if (claims(m, A, D, 0.13, null)) return;
   // Aerial battle: our best six in the air for this routine against their six for their marking, their keeper coming
   // for it, and the quality of the delivery.
   const best6 = (t, f) => { const v = onPitch(t).filter(x => x.role !== 'GK').map(x => f(P(m, x.pid).a) * (x.tf || 1)).sort((a, b) => b - a).slice(0, 6); return v.reduce((a, b) => a + b, 0) / Math.max(1, v.length); };
-  const air = eng(best6(A, R.air)) + (P(m, taker.pid).a.cro - 62) * 0.22 + (gkUp ? 2.5 : 0);
-  const dair = eng(best6(D, mk.air)) * 0.85 + eng(D.units.aer) * 0.15 - 2.6 * (11 - D.units.n);
-  if (!chance(clamp(R.win * 0.93 * Math.exp((air - dair) / 34) * (A.spF || 1) / vs, 0.08, 0.7))) {
+  const air = eng(best6(A, R.air)) + (eng(P(m, taker.pid).a.cro) - 68) * 0.55 + (gkUp ? 2.5 : 0);
+  const dair = eng(best6(D, mk.air)) - 2.6 * (11 - D.units.n);
+  if (!chance(clamp(R.win * 1.06 * Math.exp((air - dair) / 34) * (A.spF || 1) / vs, 0.08, 0.7))) {
     // A scramble can end with a defender putting it in his own net.
     const od = man(D, 'def', 1);
-    if (chance(0.00095 * ownRisk(m, od, D))) return ownGoal(m, A, D, od, taker, 'corner', mv);
+    if (chance(0.0011 * ownRisk(m, od, D))) return ownGoal(m, A, D, od, taker, 'corner', mv);
     return cleared();
   }
   const fw = s => (R.w[s.role] || R.other) * Math.pow(R.air(P(m, s.pid).a) / 50, 2) * markF(D, s.pid);
@@ -982,7 +1009,7 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1, mv = {}
     const d = P(m, defSlot.pid).a, dt = defSlot.tf || 1, dl = defSlot.lf || 1;
     defSkill = isHeader ? (d.hea * 0.5 + d.mar * 0.3) * dt + d.str * 0.2 * dl : (d.mar * 0.4 + d.tac * 0.25 + d.pos * 0.35) * dt;
   }
-  if (creatorSlot && creatorSlot.pid) { const c = P(m, creatorSlot.pid).a; cp = ((type === 'cross' || type === 'corner' || type === 'header' || type === 'cutback' ? c.cro : c.pas * 0.6 + c.vis * 0.4) * (creatorSlot.tf || 1) - 62) / 260; }
+  if (creatorSlot && creatorSlot.pid) { const c = P(m, creatorSlot.pid).a; const wide = type === 'cross' || type === 'corner' || type === 'header' || type === 'cutback'; cp = clamp((eng((wide ? c.cro : c.pas * 0.6 + c.vis * 0.4) * (creatorSlot.tf || 1)) - par(m)) / (wide ? 75 : 150), -0.4, 0.6); }
   const gkSlot = D.on.find(s => s.pid && s.role === 'GK');
   // The chance as an expected-goals model sees it: what kind it is and how it came about, not who is involved.
   const ta = A.tc, td = D.tc;
@@ -1036,7 +1063,7 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1, mv = {}
   if (r < bl) {
     rate(D, ctx.did, 0.1);
     // A deflection can wrong-foot everyone.
-    if (ctx.did && !isHeader && chance(0.0027 * ownRisk(m, defSlot, D))) return ownGoal(m, A, D, defSlot, null, 'deflect', mv, pre);
+    if (ctx.did && !isHeader && chance(0.003 * ownRisk(m, defSlot, D))) return ownGoal(m, A, D, defSlot, null, 'deflect', mv, pre);
     if (big || ctx.again || pre || !m.detail || chance(0.4)) ev(m, 'block', A.side, pre + C.blocked(m, ctx), big, { sound: big ? 'ooh' : null });
     return loose(m, A, D, ctx, 0.3, 0.17);
   }
@@ -1054,14 +1081,14 @@ function shot(m, A, D, shooterSlot, creatorSlot, type, defSlot, mul = 1, mv = {}
   rate(D, ctx.gid, big ? 0.35 : 0.12);
   rate(A, sid, 0.05);
   const power = (a.str * 0.5 + a.fin * 0.5) * lf;
-  const spill = clamp((type === 'pen' ? 0.45 : big ? 0.36 : isHeader ? 0.2 : 0.27) * Math.exp((power - D.units.han) / 60), 0.06, 0.65);
+  const spill = clamp((type === 'pen' ? 0.45 : big ? 0.36 : isHeader ? 0.2 : 0.27) * Math.exp((eng(power) - eng(D.units.han)) / 16), 0.05, 0.75);
   const rr = rand();
-  ctx.out = rr < spill ? 'loose' : rr < spill + 0.27 ? 'corner' : 'held';
+  ctx.out = rr < spill ? 'loose' : rr < spill + 0.27 * (1 - spill) * clamp(1 - (eng(D.units.han) - 66) / 40, 0.5, 1.4) ? 'corner' : 'held';
   ctx.line = big && type !== 'pen' && ctx.did && chance(0.05);
   if (big || ctx.again || pre || type === 'pen' || ctx.out !== 'held' || !m.detail || chance(0.6)) ev(m, 'save', A.side, pre + C.save(m, ctx), big || type === 'pen', { sound: big || type === 'pen' ? 'ooh' : null });
   if (ctx.out === 'corner') return setPiece(m, A, D, 'corner');
   if (ctx.out === 'loose') return loose(m, A, D, ctx, 1, 0.12);
-  give(m, D.side, 'deep', gkSlot);
+  release(m, D, gkSlot);
 }
 
 // A loose ball in the box: a race between the men around it. It can lead to a second shot, and now and then a third.
